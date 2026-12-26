@@ -108,7 +108,7 @@ function colours(a, layers, soot, g, star) {
   const tan = i => blend([1, 1, 1], brown, soot * i); light = light.map((v, i) => v * tan(.25)[i]); dark = dark.map((v, i) => v * tan(.75)[i]);
   dark = dark.map(v => v * .74);      // more air over the lower bands
   // Own glow of the hot side, as the eye sees it beside the light of the star.
-  const glow = c => { const l = [610e-9, 550e-9, 465e-9][c], b = t => 1 / (Math.exp(.0143878 / (l * t)) - 1), hot = Math.max(T * 1.19, a.inner); return b(hot) / (b(star.kelvin) * g.fluxEarth * 2.1646e-5 * (5772 / star.kelvin) ** 4); };
+  const glow = c => { const l = [610e-9, 550e-9, 465e-9][c], b = t => 1 / (Math.exp(.0143878 / (l * t)) - 1), hot = g.dayK || Math.max(T * 1.19, a.inner); return b(hot) / (b(star.kelvin) * g.fluxEarth * 2.1646e-5 * (5772 / star.kelvin) ** 4); };
   const bright = [0, 1, 2].map(glow), most = Math.max(...bright), own = bright.map(v => v * Math.min(1, .9 / most));      // the eye would not see more than white
   return { light, dark, own: most > .004 ? own : null, bare };
 }
@@ -219,16 +219,21 @@ function breathing(g) {
   return { a: { rows, mu: 28.9, m: 0, G: g.gravityG * 9.80665, inner: 120, deep: true }, list, soot: 0, pal: [[.80, .74, .70], [.24, .34, .45], [.40, .55, .52], [.44, .40, .55]] };
 }
 
+/// How long a planet turns, hours. Heavy planets turn faster (Snellen and others 2014); by how much one differs from the next is a guess.
+function spin(planet, luck = dice(hash(planet.id + (planet.gas.seed ?? '')) ^ 0x2c1b3c6d)) {
+  return planet.gas.hours || +clamp(10.5 * (planet.gas.massEarth / 318) ** -.12 * mix(.62, 1.7, luck()), 5, 24).toFixed(1);
+}
+
 function of(planet, star, wide = 512) {
   const g = planet.gas, name = planet.id + (g.seed ?? ''), own = g.breath && breathing(g), a = own ? own.a : air(g, planet.id), { list, soot } = own || decks(a, g), R0 = planet.radiusEarth * 6.371e6, luck = dice(hash(name) ^ 0x2c1b3c6d), scale = R * a.rows.find(r => r[0] >= 1)[1] / (a.mu * 1e-3 * a.G);
-  // Heavy planets turn faster (Snellen and others 2014); by how much one differs from the next is a guess.
-  const hours = g.hours || +clamp(10.5 * (g.massEarth / 318) ** -.12 * mix(.62, 1.7, luck()), 5, 24).toFixed(1);
+  const hours = spin(planet, luck);
   // Cold giants: tens of metres a second to four hundred; where one side always looks at the star, kilometres a second (Showman and others).
   const wind = g.locked ? mix(150, 2400, smooth(300, 1500, g.teqK)) * mix(.75, 1.2, luck()) : mix(45, 420, luck() ** 1.8), c = colours(a, list, soot, g, star), omega = 2 * Math.PI / (hours * 3600), n = clamp(Math.sqrt(2 * omega * R0 / wind) * .62, 1.3, 11);
   const q = character(g, name, soot, c); if (own) q.pal = own.pal;
   const swirl = clamp((1.25 - hours / 60) * mix(.45, 1.1, luck()) * (1 - .6 * q.veil), g.locked && hours > 60 ? 0 : .1, 1), bold = clamp((.25 + .6 * swirl) * mix(.6, 1.15, luck()) * (1 - .55 * q.veil), .08, .95);
   const bands = belts(n, q), storms = spots(R0, wind, q, bands, swirl), rows = []; for (let i = 0; i < a.rows.length; i += 6) rows.push(a.rows[i].map(v => +v.toPrecision(5)));
-  const deck = list.map(({ q, ...l }) => l), unlike = (v, k) => v.map((x, i) => clamp(x * k[i], .02, 1)), [light, dark, , cold] = q.pal;
+  const deck = list.map(({ q, ...l }) => l); if (g.quartz) Object.assign(deck[0], { name: 'Кварцевая дымка', en: 'Quartz haze', note: 'Мельчайшие крупинки кварца, того же, из которого состоит песок. Их увидел телескоп «Джеймс Уэбб».', tau: deck[0].tau + 1.5, tint: [.92, .96, 1.04] });
+  const unlike = (v, k) => v.map((x, i) => clamp(x * k[i], .02, 1)), [light, dark, , cold] = q.pal;
   return {
     dayHours: g.locked ? null : hours, detail: [.007, (.06 + .07 * swirl) * (1 - .5 * q.veil), 1.6 + 1.6 * (1 - swirl)], haze: blend([.45, .58, .85], [.8, .7, .5], clamp(soot * .7 + q.veil * .25, 0, 1)), rim: clamp(2.2 * scale / R0, .0006, .013), mapGain: 1.05, ringGain: 1,
     storm: [swirl, bold], tones: [unlike(dark, [.42, .36, .3]), unlike(cold, [.32, .4, .5]), unlike(light, [1.08, 1.05, 1]), unlike(blend(cold, light, .6), [1, 1.02, 1.06])], seed: (1 + q.seed % 16000) * 1024, lean: q.lean, spots: storms,
@@ -237,25 +242,50 @@ function of(planet, star, wide = 512) {
     map: map(q, bands, storms, R0, .6 + swirl, wide, wide), notes: { innerK: Math.round(a.inner), heavy: +(10 ** a.m).toFixed(1), scaleKm: Math.round(scale / 1000), windMs: Math.round(wind), hours, bands: bands.length, look: q.kind, veil: +q.veil.toFixed(2), storms: storms.length, basis: 'computed' }
   };
 }
+/* Shape of a planet that keeps one side to its star: half-axes towards it, along the way it flies and through the poles, in its mean radius. A fluid ball
+ * gives way to the pull of the star and to its own turning: the first order of both, with the Love number h = 1.5 (Jupiter 1.57; WASP-121 b 1.39 +.71 -.81,
+ * Hellard and others 2020). WASP-121 b comes out 1.127 times longer than high, by its Roche model 1.124 +- .026 (Delrez and others 2016).
+ * null: round to the eye, or so near that the first order says nothing. */
+function shape(planet, star) {
+  const g = planet.gas; if (!g || !g.locked || !planet.au || !star.massSun) return null;
+  const q = 1.5 * star.massSun * 332946 / g.massEarth * (planet.radiusEarth * 6.371e6 / (planet.au * 1.495978707e11)) ** 3; return q > .01 && q < .2 ? [1 + q * 7 / 6, 1 - q / 3, 1 - q * 5 / 6].map(v => +v.toFixed(4)) : null;
+}
 /// The planet as a small picture for a list or a card, painted from the same map as the ball in the scene, so that both are one planet. A canvas, 10 to 20 ms.
 function face(planet, star, n = 192, fill = .92) {
   const { map: { width: W, height: H, rgba }, glow } = shaded(planet, star, 160), canvas = document.createElement('canvas'), g = canvas.getContext('2d'); canvas.width = canvas.height = n;
-  const im = g.createImageData(n, n), r = n / 2 * fill, L = [-.52, .36, .775], tilt = .2, ct = Math.cos(tilt), st = Math.sin(tilt), back = new Float32Array(256); for (let i = 0; i < 256; i++) back[i] = (i / 255) ** 2.2;
+  const im = g.createImageData(n, n), L = [-.52, .36, .775], tilt = .2, ct = Math.cos(tilt), st = Math.sin(tilt), back = new Float32Array(256); for (let i = 0; i < 256; i++) back[i] = (i / 255) ** 2.2;
+  // A stretched planet points at the light. p . M p = 1 with M = 1/b2 + (1/a2 - 1/b2) L L + (1/c2 - 1/b2) N N, N: its poles.
+  const s = shape(planet, star), r = n / 2 * fill / (s ? s[0] : 1), l = Math.hypot(...L), l1 = L.map(v => v / l), n0 = [0, ct, st], along = n0[1] * l1[1] + n0[2] * l1[2], n1 = n0.map((v, i) => v - along * l1[i]), nl = Math.hypot(...n1), [ka, kb, kc] = s ? s.map(v => 1 / v / v) : [1, 1, 1];
+  const M = [0, 1, 2].map(i => [0, 1, 2].map(j => (i === j ? kb : 0) + (ka - kb) * l1[i] * l1[j] + (kc - kb) * n1[i] * n1[j] / nl / nl));
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const u = (x + .5 - n / 2) / r, v = (n / 2 - y - .5) / r, d = Math.hypot(u, v), alpha = clamp((1 - d) * r + .5, 0, 1); if (!alpha) continue; const z = Math.sqrt(Math.max(1 - d * d, 0)), Y = v * ct + z * st, Z = z * ct - v * st;
+    let u = (x + .5 - n / 2) / r, v = (n / 2 - y - .5) / r, z, d, m0;
+    if (s) {
+      const b = M[0][2] * u + M[1][2] * v, c = M[0][0] * u * u + 2 * M[0][1] * u * v + M[1][1] * v * v, e = c - b * b / M[2][2]; d = Math.sqrt(Math.max(e, 0)); if ((1 - d) * r < -.5) continue;
+      z = (-b + Math.sqrt(Math.max(b * b - M[2][2] * (c - 1), 0))) / M[2][2]; const q = M.map(k => k[0] * u + k[1] * v + k[2] * z), w = Math.hypot(...q), h = Math.hypot(u, v, z); m0 = (q[0] * L[0] + q[1] * L[1] + q[2] * L[2]) / w; u /= h; v /= h; z /= h;
+    } else { d = Math.hypot(u, v); z = Math.sqrt(Math.max(1 - d * d, 0)); m0 = u * L[0] + v * L[1] + z * L[2]; }
+    const alpha = clamp((1 - d) * r + .5, 0, 1); if (!alpha) continue; const Y = v * ct + z * st, Z = z * ct - v * st;
     const a = (Math.atan2(u, Z) / (2 * Math.PI) + .5) * W - .5, b = clamp((.5 - Math.asin(clamp(Y, -1, 1)) / Math.PI) * H - .5, 0, H - 1.001), i = Math.floor(a), j = Math.floor(b), p = a - i, q = b - j, at = (k, l) => ((l * W + (k + W) % W) * 4), o = (y * n + x) * 4;
-    const m0 = u * L[0] + v * L[1] + z * L[2], day = Math.max(m0, 0) ** .85 * 1.12 + .012;
+    const day = Math.max(m0, 0) ** .85 * 1.12 + .012;
     for (let c = 0; c < 3; c++) { const t = mix(mix(back[rgba[at(i, j) + c]], back[rgba[at(i + 1, j) + c]], p), mix(back[rgba[at(i, j + 1) + c]], back[rgba[at(i + 1, j + 1) + c]], p), q); im.data[o + c] = srgb(t * day + (glow ? glow[c] * mix(glow[3], 1, smooth(-.35, .75, m0)) * (.45 + .4 * z) : 0)); }
     im.data[o + 3] = 255 * alpha;
   }
   g.putImageData(im, 0, 0); return canvas;
 }
 /// gas.dark 0..1: how much of the usual brightness is left of a planet under dark haze, as TrES-2 b and its like, which send back a few hundredths of the light.
+/// gas.albedo: where a telescope has measured it, the geometric albedo, one number or red, green and blue: the map is made as bright as that. A ball that scatters
+/// evenly sends back 2/3 of what its surface does. Without it the clouds decide: 34 planets with a measurement come out .09 bright on the average, .11 are seen (each weighed by its error).
 function shaded(planet, star, wide) {
-  const v = of(planet, star, wide), k = planet.gas && planet.gas.dark; if (!k) return v;
-  const m = k ** (1 / 2.2), d = v.map.rgba; for (let i = 0; i < d.length; i++) if (i % 4 < 3) d[i] *= m; return { ...v, haze: v.haze.map(x => x * k), tones: v.tones.map(t => t.map(x => x * k)) };
+  const v = of(planet, star, wide), g = planet.gas || {}; if (g.dark) return dim(v, [g.dark, g.dark, g.dark]); if (g.albedo == null) return v;
+  const d = v.map.rgba, W = v.map.width, H = v.map.height, sum = [0, 0, 0], step = Math.max(1, W >> 6), light = [.2126, .7152, .0722]; let all = 0;
+  for (let y = 0; y < H; y += step) { const k = Math.cos(Math.PI * (.5 - (y + .5) / H)); for (let x = 0; x < W; x += step) { all += k; for (let c = 0; c < 3; c++) sum[c] += k * line[d[(y * W + x) * 4 + c]]; } }
+  const mean = sum.map(s => s / all), full = mean.reduce((s, m, i) => s + m * light[i], 0), want = (Array.isArray(g.albedo) ? g.albedo : [0, 1, 2].map(() => g.albedo)).map(a => clamp(a * 1.5, .006, .92));
+  if (Array.isArray(g.albedo) || want[0] <= full) return dim(v, want.map((w, i) => w / (Array.isArray(g.albedo) ? mean[i] : full)));
+  // Brighter than the clouds worked out: pale clouds nobody foresaw lie over them. What is left of the drawing shows through.
+  const k = (want[0] - full) / (1 - full); return { ...v, map: { ...v.map, rgba: d.map((x, i) => i % 4 < 3 ? srgb(mix(line[x], .985, k)) : x) }, tones: v.tones.map(t => t.map(x => mix(x, .95, k))) };
 }
+const line = Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+function dim(v, k) { const d = v.map.rgba; for (let i = 0; i < d.length; i++) if (i % 4 < 3) d[i] = srgb(line[d[i]] * k[i % 4]); return { ...v, haze: v.haze.map((x, i) => Math.min(x * k[i], 1)), tones: v.tones.map(t => t.map((x, i) => Math.min(x * k[i], 1))) }; }
 /// For who could live in it: the temperature at one bar, K, the pressure where water is as warm as 15 C (1e6: nowhere) and the mean weight of a molecule of its gas.
 const level = (gas, id) => { const a = air(gas, id), at = a.rows.find(r => r[1] >= 288); return { barK: a.rows.find(r => r[0] >= 1)[1], bar: at ? Math.max(at[0], .01) : 1e6, mu: a.mu }; };
-const api = { of: shaded, face, level }; if (typeof window !== 'undefined') window.GenesisGas = api; if (typeof module !== 'undefined') module.exports = api;
+const api = { of: shaded, face, level, shape, spin }; if (typeof window !== 'undefined') window.GenesisGas = api; if (typeof module !== 'undefined') module.exports = api;
 })();

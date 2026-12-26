@@ -115,5 +115,6 @@ GENESIS_LANG({
 "Слышна крылатая машина":"Eine geflügelte Maschine ist zu hören",
 "Шумят её вентиляторы, а после пуска двигатель ракеты. Громкость падает с расстоянием и с высотой, где воздух реже.":"Ihre Gebläse rauschen, nach dem Abwurf das Triebwerk der Rakete. Es wird leiser mit der Entfernung und der Höhe, wo die Luft dünner ist.",
 "Пар гонит сани":"Dampf treibt den Schlitten",
-"Шипит пар, который поршни выталкивают из труб, потом включается двигатель ракеты. Звук приходит с опозданием на расстояние.":"Der Dampf zischt, den die Kolben aus den Rohren drücken, dann zündet das Triebwerk der Rakete. Der Schall kommt um die Entfernung verspätet an."
+"Шипит пар, который поршни выталкивают из труб, потом включается двигатель ракеты. Звук приходит с опозданием на расстояние.":"Der Dampf zischt, den die Kolben aus den Rohren drücken, dann zündet das Triebwerk der Rakete. Der Schall kommt um die Entfernung verspätet an.",
+"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"Ein Schwarzes Loch klingt nur, wenn etwas hineinfällt. Hier hat es nichts zu fangen."
 });

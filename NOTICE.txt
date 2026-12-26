@@ -1,10 +1,10 @@
 AIVERSE GENESIS SDK
 Copyright 2026 The AIVERSE GENESIS SDK authors
 
-The SDK is licensed under the Apache License, Version 2.0 (LICENSE-APACHE.txt). The site, the
-common scene, the demos and their models and pictures, which lie in the same repository but not
-in the plugin, are for noncommercial use only: LICENSE in the repository says which folder is
-which.
+The SDK is licensed under the PolyForm Noncommercial License 1.0.0 (LICENSE-NONCOMMERCIAL.txt):
+it may not be sold or used to earn money. The site, the common scene, the demos and their models
+and pictures, which lie in the same repository but not in the plugin, are for noncommercial use
+only too: LICENSE in the repository says which folder has which licence.
 
 These licences cover the work of the GENESIS authors. Maps, pictures, recordings, models,
 catalogues and code of other people named below and in examples/solar/CREDITS.md and
@@ -12,7 +12,7 @@ examples/site/sound/CREDITS.md keep their own terms and are not relicensed. File
 share-alike licence (CC BY-SA, ODbL) stay under it, in changed form too.
 
 Names and logos. GENESIS and AIVERSE, their logos and the artwork in brand/ are not covered
-by these licences (see section 6, Trademarks, of the Apache License). You may use the names to say truthfully
+by these licences. You may use the names to say truthfully
 where the work comes from, not as the name or the mark of your own product, nor in a way
 that suggests approval by the authors.
 

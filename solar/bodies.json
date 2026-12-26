@@ -3885,7 +3885,7 @@
     "massKg": 5.6834e+26,
     "gravityMs2": 10.44,
     "densityKgM3": 687,
-    "dayHours": 10.656,
+    "dayHours": 10.561,
     "yearDays": 10759.22,
     "tiltDeg": 26.73,
     "distanceKm": 1426666422,
@@ -3972,7 +3972,8 @@
     "drawn": "вихри и колечки мельче 8 км",
     "links": [
      "https://bjj.mmedia.is/data/s_rings/index.html",
-     "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html"
+     "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html",
+     "https://www.jpl.nasa.gov/news/scientists-finally-know-what-time-it-is-on-saturn/"
     ]
    },
    "caption": "Облака: снимки «Кассини» и «Вояджера». Кольца: измеренные цвет и прозрачность. Вблизи тонкие колечки и вихри дорисованы.",
@@ -5250,7 +5251,7 @@
     "massKg": 8.6813e+25,
     "gravityMs2": 8.87,
     "densityKgM3": 1270,
-    "dayHours": 17.24,
+    "dayHours": 17.248,
     "yearDays": 30685.4,
     "tiltDeg": 97.77,
     "distanceKm": 2870658186,
@@ -5320,7 +5321,8 @@
     "drawn": "мелкая рябь облаков",
     "links": [
      "https://doi.org/10.17189/2bp8-k793",
-     "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html"
+     "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html",
+     "https://esahubble.org/news/heic2503/"
     ]
    },
    "caption": "Цвет посчитан по измеренному спектру, таким планету увидел бы глаз. Ширина и плотность колец измерены, на общем виде они осветлены: на деле кольца чёрные, как уголь.",

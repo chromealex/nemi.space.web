@@ -1,7 +1,7 @@
 // The laws of a system somebody has put together: what a star of this mass is, how large a planet of this mass, and whether the orbits hold.
 // Only numbers, no page: the tab (forge.js), the worker (model.js) and tests/forge.mjs use it.
 //
-//   GenesisOrbits.star(1)            {mass, kelvin, radius, light, kind: 'G2V'}, the Sun's units
+//   GenesisOrbits.star(1)            {mass, kelvin, radius, light, kind: 'G2V'}, the Sun's units; of what is left of a star (d, see DEAD) also dead: 'hole' | 'neutron' | 'dwarf'
 //   GenesisOrbits.radius(m, 'rock')  Earth radii of `iron`, `rock`, `water` or `gas` of m Earth masses
 //   GenesisOrbits.check(system)      at once, by known rules: [{at: planet, moon, what, ...}]
 //   GenesisOrbits.future(system)     the bodies pull each other: call .run(ms) until .done; .events, .years, .frame()
@@ -20,7 +20,16 @@ const DWARFS = [['M9V', .079, 2380, .102], ['M8V', .085, 2570, .114], ['M7V', .0
   ['G0V', 1.06, 5930, 1.1], ['F8V', 1.18, 6180, 1.221], ['F5V', 1.33, 6550, 1.473], ['F2V', 1.46, 6820, 1.622], ['F0V', 1.61, 7220, 1.728], ['A7V', 1.77, 7760, 1.75], ['A5V', 1.88, 8100, 1.785], ['A2V', 1.98, 8800, 2.117], ['A0V', 2.18, 9700, 2.193],
   ['B8V', 3.38, 12300, 2.86], ['B5V', 4.7, 15700, 3.36], ['B2V', 7.3, 20600, 4.06], ['B0V', 18.7, 31400, 7.16], ['O8V', 23.6, 35100, 8.47], ['O5V', 43, 41400, 11.45], ['O3V', 59, 44900, 13.43]];      // G2V is the Sun itself
 const LIGHTEST = DWARFS[0][1], HEAVIEST = DWARFS[DWARFS.length - 1][1];
+// What is left of a star, by its number d in a system: the masses it can have here and, but for a white dwarf, its size. The lightest hole found is of some three Suns; between a neutron star
+// of 1.1 and one of 2.4 lie all that are weighed (Ozel & Freire 2016, ARA&A 54, 401). A hole without gas gives no light: a millionth of the Sun's stands for that of the other stars, the least the model takes.
+// The warmth of a neutron star goes out as X-rays: R^2 T^4 of the whole ball is what falls on the planets. The wind of a pulsar is left out.
+const DEAD = { 1: { of: 'hole', m: [3, HEAVIEST] }, 2: { of: 'neutron', m: [1.1, 2.4], k: [1e5, 2e6] }, 3: { of: 'dwarf', m: [.17, 1.4], k: [3000, 2e5], r: [.003, .05] } }, FAINT = 1e-6;
+function rest(s, d) {
+  const mass = clamp(s.m || 1, ...d.m), radius = d.of === 'hole' ? 2 * 1.476625 * mass / SUN : d.of === 'neutron' ? 12 / SUN : clamp(s.r || .0126 * Math.cbrt(.6 / mass), ...d.r), hot = d.k ? clamp(s.k || (d.of === 'neutron' ? 6e5 : 1e4), ...d.k) : 0;
+  return { mass, kelvin: hot ? Math.min(hot, 5e4) : 5772, hot, radius, light: Math.max(FAINT, radius ** 2 * (hot / 5772) ** 4), kind: d.of === 'hole' ? 'BH' : d.of === 'neutron' ? 'NS' : 'D', lives: 2e4, dead: d.of };
+}
 function star(q) {
+  if (DEAD[q.d]) return rest(q, DEAD[q.d]);
   const s = typeof q === 'number' ? { m: q } : q, m = clamp(s.m || 1, LIGHTEST, HEAVIEST); let i = 0; while (i < DWARFS.length - 2 && DWARFS[i + 1][1] < m) i++;
   const a = DWARFS[i], b = DWARFS[i + 1], t = Math.log(m / a[1]) / Math.log(b[1] / a[1]), mix = k => a[k] * (b[k] / a[k]) ** t;
   // A star brightens while it burns its hydrogen: 1 / (1 + .4 (1 - t)), t against the Sun's place in its life (Gough 1981, Solar Physics 74, 21). Its size carries that here.
@@ -178,6 +187,6 @@ function future(q, { orbits = 1e5, frames = 0 } = {}) {
   it.energy = () => { if (calm) helio(); const all = M + bodies.reduce((n, b) => n + b.m, 0), c = [0, 1, 2].map(k => bodies.reduce((n, b) => n + b.m * b.v[k], 0) / all); let E = .5 * M * (c[0] ** 2 + c[1] ** 2 + c[2] ** 2); bodies.forEach((b, i) => { E += .5 * b.m * ((b.v[0] - c[0]) ** 2 + (b.v[1] - c[1]) ** 2 + (b.v[2] - c[2]) ** 2) - G * M * b.m / hypot(...b.x); for (let j = 0; j < i; j++) E -= G * b.m * bodies[j].m / hypot(...b.x.map((x, k) => x - bodies[j].x[k])); }); return E; };
   return it;
 }
-const out = { AU, RE, SUN, EARTH, G, DWARFS, LIGHTEST, HEAVIEST, star, radius, limits, made, density, period, roche, hill, leash, torn, moonMass, breakup, locking, node, MOON, gaps, check, future };
+const out = { AU, RE, SUN, EARTH, G, DWARFS, DEAD, LIGHTEST, HEAVIEST, star, radius, limits, made, density, period, roche, hill, leash, torn, moonMass, breakup, locking, node, MOON, gaps, check, future };
 root.GenesisOrbits = out; if (typeof module !== 'undefined') module.exports = out;
 })(typeof self !== 'undefined' ? self : globalThis);

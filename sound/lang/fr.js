@@ -115,5 +115,6 @@ GENESIS_LANG({
 "Слышна крылатая машина":"On entend un engin ailé",
 "Шумят её вентиляторы, а после пуска двигатель ракеты. Громкость падает с расстоянием и с высотой, где воздух реже.":"Ses soufflantes grondent, puis le moteur de la fusée après le largage. Le son faiblit avec la distance et l'altitude, où l'air est plus rare.",
 "Пар гонит сани":"La vapeur pousse le traîneau",
-"Шипит пар, который поршни выталкивают из труб, потом включается двигатель ракеты. Звук приходит с опозданием на расстояние.":"La vapeur que les pistons chassent des tubes siffle, puis le moteur de la fusée s'allume. Le son arrive avec le retard de la distance."
+"Шипит пар, который поршни выталкивают из труб, потом включается двигатель ракеты. Звук приходит с опозданием на расстояние.":"La vapeur que les pistons chassent des tubes siffle, puis le moteur de la fusée s'allume. Le son arrive avec le retard de la distance.",
+"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"Un trou noir ne résonne que lorsque quelque chose y tombe. Ici, il n’a rien à attraper."
 });

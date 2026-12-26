@@ -115,5 +115,6 @@ GENESIS_LANG({
 "Слышна крылатая машина":"A craft with wings is heard",
 "Шумят её вентиляторы, а после пуска двигатель ракеты. Громкость падает с расстоянием и с высотой, где воздух реже.":"Its fans roar, and after the release the engine of the rocket. It grows fainter with distance and with height, where the air is thinner.",
 "Пар гонит сани":"Steam drives the sledge",
-"Шипит пар, который поршни выталкивают из труб, потом включается двигатель ракеты. Звук приходит с опозданием на расстояние.":"Steam hisses as the pistons push it out of the tubes, then the engine of the rocket starts. The sound comes late by the distance."
+"Шипит пар, который поршни выталкивают из труб, потом включается двигатель ракеты. Звук приходит с опозданием на расстояние.":"Steam hisses as the pistons push it out of the tubes, then the engine of the rocket starts. The sound comes late by the distance.",
+"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"A black hole rings only when something falls into it. Here it has nothing to catch."
 });

@@ -14,13 +14,13 @@
 .explore.phone .sound .turn{width:40px;height:40px;min-height:0;padding:0}.explore.phone .sound .turn svg{width:19px;height:19px}.explore.phone .langs .langs-now span{display:none}.explore.phone .langs .langs-now{padding:0;width:32px;justify-content:center}.explore.phone .langs .langs-now svg{width:19px;height:19px}
 #top.slim .dial{position:absolute;inset:auto 0 calc(14px + var(--b));width:auto;height:calc(var(--wheel) + var(--moons) + 34px)}
 #top.slim .sets{display:flex;left:0;right:0;padding:0 14px;-webkit-mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 30px),transparent);mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 30px),transparent);top:0;height:34px;flex-wrap:nowrap;justify-content:safe center;gap:0 14px;overflow:auto hidden;scrollbar-width:none}#top.slim .sets button{flex:none;text-underline-offset:5px;min-height:32px;font-size:13px;white-space:nowrap}
-.explore.slim .sets::-webkit-scrollbar,.explore.slim .spots div::-webkit-scrollbar,.explore.slim .gauges::-webkit-scrollbar{display:none}
+.explore.slim .sets::-webkit-scrollbar,.explore.slim .spots .kinds::-webkit-scrollbar,.explore.slim .gauges::-webkit-scrollbar{display:none}
 #top.slim #wheel{inset:34px 0 auto;height:var(--wheel);margin:0;touch-action:none}#top.slim #moons{inset:calc(34px + var(--wheel)) 0 auto;height:var(--moons);touch-action:none}
 .explore.slim .world-item img{width:64px;height:64px}.explore.slim .world-item.moon img{width:40px;height:40px}.explore.slim label.crafts span{font-size:11px;top:12px}
 .explore.slim .name{position:absolute;z-index:3;left:0;right:0;top:auto;bottom:calc(var(--panel) + 40px);padding:0;max-width:none;text-align:center;pointer-events:none}.explore.slim .name p{display:none}.explore.slim .modes{margin:0}.explore.slim .modes button{min-height:30px;padding:0 12px;font-size:13px}
 .explore.slim .spots,.explore.slim.near .spots{position:absolute;left:0;right:0;bottom:var(--panel);padding:0;text-align:center}
-.explore.slim .spots div{flex-wrap:nowrap;justify-content:safe center;gap:6px;padding:0 12px;overflow:auto hidden;scrollbar-width:none;pointer-events:auto}
-.explore.slim .spots div>button{flex:none;min-height:32px;padding:0 12px;border:0;border-radius:99px;background:var(--pill);box-shadow:var(--pill-rim);font-size:13px;white-space:nowrap}.explore.slim .spots div>button[aria-pressed=true]{background:#f3f6fb;color:#0a0f1f;text-shadow:none}
+.explore.slim .spots .kinds{flex-wrap:nowrap;justify-content:safe center;gap:6px;padding:0 12px;overflow:auto hidden;scrollbar-width:none;pointer-events:auto}
+.explore.slim .spots .kinds>button{flex:none;min-height:32px;padding:0 12px;border:0;border-radius:99px;background:var(--pill);box-shadow:var(--pill-rim);font-size:13px;white-space:nowrap}.explore.slim .spots .kinds>button[aria-pressed=true]{background:#f3f6fb;color:#0a0f1f;text-shadow:none}
 .explore.slim .spots p{margin:0 12px 6px;padding:8px 12px;font-size:13px;line-height:1.35;max-width:none}.explore.slim .spots .clock{display:none}.explore.slim:not(.pilot):has(#home:not([hidden])) .spots p{margin:0 86px 50px 12px}
 /* Plates under the logo and the round buttons at the right */
 .explore.slim:not(.pilot) .to-spots{display:none!important}
@@ -106,7 +106,7 @@ body:has(.explore.slim:not(.facts)) .build{display:none}
 .explore.slim.pilot .to-spots{display:none;left:var(--l);right:auto;top:auto;bottom:var(--row2);width:44px;height:44px}.explore.slim.pilot.spotted .to-spots{display:grid}
 .explore.slim>.lamp.lamp{width:44px;height:44px;left:var(--l);top:auto;bottom:calc(var(--panel) + 90px)}.explore.slim.pilot>.lamp.lamp{left:var(--first);bottom:var(--row2)}
 .explore.slim>.lamp.ready~.skies{margin-left:52px}.explore.slim .skies>button{width:44px;height:44px}.explore.slim .lamp svg{width:26px;height:26px}.explore.slim .skies .row{bottom:52px}
-.explore.slim.pilot.going .spots{display:block!important;left:0;right:0;bottom:calc(var(--low) + var(--stick) + 12px);z-index:7}.explore.slim.near.pilot.going .spots:has(.film-years) button{display:inline-block}.explore.slim.pilot.going .spots div>button{min-height:44px;padding:0 16px;font-size:14px}
+.explore.slim.pilot.going .spots{display:block!important;left:0;right:0;bottom:calc(var(--low) + var(--stick) + 12px);z-index:7}.explore.slim.pilot.going .spots .kinds>button{min-height:44px;padding:0 16px;font-size:14px}
 .explore.slim.pilot.going :is(.to-spots,.lamp,.spot,.here){visibility:hidden}
 .explore.slim.pilot:has(.craft-panel:not([hidden])) :is(.sticks,.spot,.here,.foot,.lamp,.to-spots,.thermo){display:none!important}
 /* The clocks of a black hole and of Miller: one line, the whole panel by a press. */

@@ -759,8 +759,8 @@
       "gravityG": 1.27,
       "fluxEarth": 36.8,
       "teqK": 686.2,
-      "locked": true,
-      "hours": 63.453,
+      "locked": false,
+      "hours": 56.906,
       "estimated": []
      }
     }
@@ -882,7 +882,14 @@
       "teqK": 1194.6,
       "locked": true,
       "hours": 53.246,
-      "estimated": []
+      "estimated": [],
+      "albedo": [
+       0.04,
+       0.076,
+       0.226
+      ],
+      "dayK": 1220,
+      "quartz": 1
      }
     }
    ]
@@ -952,7 +959,8 @@
       "teqK": 1478.4,
       "locked": true,
       "hours": 84.594,
-      "estimated": []
+      "estimated": [],
+      "albedo": 0.096
      }
     }
    ]
@@ -986,7 +994,8 @@
       "teqK": 2412.2,
       "locked": true,
       "hours": 30.598,
-      "estimated": []
+      "estimated": [],
+      "albedo": 0.26
      }
     }
    ]
@@ -1054,7 +1063,8 @@
       "teqK": 3791.4,
       "locked": true,
       "hours": 35.547,
-      "estimated": []
+      "estimated": [],
+      "dayK": 4600
      }
     }
    ]

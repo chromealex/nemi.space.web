@@ -21,13 +21,13 @@ function show(name) {
   if (name === 'facts') { $('#gauges').scrollTop = 0; dispatchEvent(new Event('genesis:panel')); }      // the drawings had no size while they were hidden
   if (name === 'seeking') { const i = $('#seek input'); if (i) i.focus({ preventScroll: true }); }
 }
-facts.addEventListener('click', () => show('facts')); find.addEventListener('click', () => show('seeking')); spots.addEventListener('click', () => show('going')); shade.addEventListener('click', () => show(''));
+facts.addEventListener('click', () => show('facts')); find.addEventListener('click', () => show('seeking')); spots.addEventListener('click', () => { show('going'); if (open === 'going' && window.GenesisMenu) window.GenesisMenu.open(); }); shade.addEventListener('click', () => show(''));
 box.addEventListener('click', e => { const d = e.target.closest('.daytime'); if (d && box.classList.contains('slim') && open !== 'hours') { e.preventDefault(); e.stopPropagation(); show('hours'); } }, true);
 addEventListener('pointerdown', e => { if (open === 'hours' && !e.target.closest('.daytime')) show(''); }, true);
 // Near the ground the buttons of the places wait behind one: they come in its place, and go with the choice, with the ground and with a touch beside them
 addEventListener('pointerdown', e => { if (open === 'going' && !e.target.closest('#spots,.to-spots')) show(''); }, true);
-$('#spots').addEventListener('click', e => { if (open === 'going' && e.target.closest('button')) show(''); });
-const choice = () => box.classList.toggle('spotted', !$('#spots').hidden && !!$('#spots').querySelector('div>button:not([hidden])'));
+$('#spots').addEventListener('click', e => { if (open === 'going' && e.target.closest('div>button')) show(''); });
+const choice = () => box.classList.toggle('spotted', !$('#spots').hidden && !!$('#spots').querySelector('.menu-ways:not([hidden])'));
 new MutationObserver(choice).observe($('#spots'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); choice();
 addEventListener('keydown', e => { if (e.key === 'Escape' && open) show(''); });
 for (const n of ['genesis:leave', 'genesis:card']) addEventListener(n, () => { if (open && open !== 'seeking') show(''); });
