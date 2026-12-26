@@ -162,11 +162,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) cross
 // ready behind the film (view.aside) from AHEAD seconds before.
 // The glade takes nearly all the memory Safari gives a page on an iPhone, and a page that is given up there takes the whole film with it. So a phone writes down that it goes there and strikes it out when it is over, when the page is left or goes out of sight. Where the
 // note still stands when the page comes again, Safari gave it up: for a month that phone sees the film without the glade. ?dive=1 goes down all the same, ?dive=0 does not.
+// In this release a phone goes down only with ?dive=1: how its memory comes back after the glade is still being measured (December 26 2026).
 const GOES = 'genesis-film-dive', minds = v => { try { v == null ? localStorage.removeItem(GOES) : localStorage.setItem(GOES, v); } catch (e) {} };
 const LOST = (() => { try { const v = localStorage.getItem(GOES) || ''; if (v === 'on') { minds(String(Date.now())); return true; } return +v > Date.now() - 30 * 864e5; } catch (e) { return false; } })();
 const marks = () => { if (view && view.lean && !LOST) minds(visit && !visit.kind && !document.hidden ? 'on' : null); };
 document.addEventListener('visibilitychange', marks); addEventListener('pagehide', () => { if (view && view.lean && !LOST) minds(null); });
-const GLADE = { body: 'earth', lat: 53.703037, lon: -66.66825 }, AHEAD = 100, ROUND = 60, DIVES = () => !view.lean || /[?&]dive=1\b/.test(location.search) || !LOST && !/[?&]dive=0\b/.test(location.search); let visit = null; const hand = { on: false, turn: 0, tilt: 0, near: 1, up: 0 };      // what the hand has added while the film stands; up: how far it has looked up into the sky, as a share of the height
+const GLADE = { body: 'earth', lat: 53.703037, lon: -66.66825 }, AHEAD = 100, ROUND = 60, DIVES = () => !view.lean || /[?&]dive=1\b/.test(location.search); let visit = null; const hand = { on: false, turn: 0, tilt: 0, near: 1, up: 0 };      // what the hand has added while the film stands; up: how far it has looked up into the sky, as a share of the height
 async function prepare() {
   const mine = visit = { ready: false, herds: false, was: null }, x = window.GENESIS_EXPLORE, e = window.GenesisEpochs, gone = () => visit !== mine; if (!e || !window.GenesisEra || x.at !== 'earth') return;
   const { body, lat, lon, distance, tilt, heading } = view.state(); mine.was = { body, lat, lon, distance, tilt, heading }; view.aside(1); e.set(window.GenesisEra.NOW - .067);
