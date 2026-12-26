@@ -117,6 +117,8 @@ const make=({T,fmt,near2})=>{
   const stars=list=>list.map(q=>{known.set(q.key,q);return world(q);}).sort((a,b)=>a.order-b.order);
   const load=async()=>{const b=reads(),keys=await b.keys();return(await b.rows(keys.map((k,i)=>i))).filter(q=>q.ru&&q.kind!=='home');};
   const open=async id=>{const q=await reads().id(id);return q&&q.kind!=='home'?world(q):null;};
+  /// The same by its row in galaxies.bin, for the map of the Universe (cone.js).
+  const row=async i=>{const q=await reads().row(i);return q&&q.kind!=='home'?world(q):null;};
   async function more(text,only){const b=reads(),t=text.trim(),known=Object.keys(CALLED).filter(k=>t.length>2&&T(CALLED[k]).toLowerCase().includes(t));
     const rows=t?[...await b.find(t),...(await Promise.all(known.map(k=>b.find(k,3)))).flat()]:only?await b.told():[];return(await b.rows([...new Set(rows)])).filter(q=>q&&q.kind!=='home').map(world);}
   const day=d=>{const [y,m,n]=d.split('-').map(Number);return new Date(Date.UTC(y,(m||1)-1,n||1)).toLocaleDateString(T.locale,{timeZone:'UTC',year:'numeric',...m?{month:'long'}:{},...n?{day:'numeric'}:{}});};
@@ -155,7 +157,7 @@ const make=({T,fmt,near2})=>{
     span(g,w,W,H){const q=w.galaxy,rnd=chance(q),r=Math.min(H*.46,(W-36)/2/(1+HOME/q.kpc)),R=r*HOME/q.kpc,f=Math.min(1,H*.46/R),x=12+r*f;one(g,{...q,flat:Math.max(q.flat,.5),turn:90},x,H/2,Math.max(r*f,1.5),rnd);
       const X=Math.min(W-12-R*f,x+r*f+12+R*f);g.strokeStyle='#ffffff70';g.setLineDash([3,3]);g.lineWidth=1;g.beginPath();g.ellipse(X,H/2,R*f,R*f*.5,0,0,7);g.stroke();g.setLineDash([]);if(R*f>24){g.fillStyle='#ffffffa0';g.font='11px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';const t=T('Млечный Путь');if(g.measureText(t).width<R*f*1.8)g.fillText(t,X,H/2);}}
   };
-  return Object.assign(self,{load,stars,home,learn,abroad:w=>!!place(w),world,open,more,title,words,cells,draw});
+  return Object.assign(self,{load,stars,home,learn,abroad:w=>!!place(w),world,open,row,more,title,words,cells,draw});
 };
 if(typeof module!=='undefined')module.exports=make;else root.GenesisGalaxies=make;
 })(typeof window!=="undefined"?window:globalThis);
