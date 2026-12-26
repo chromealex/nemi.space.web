@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head><script>window.GENESIS_V='?v=1071e5ae5c';window.GENESIS_PAIR='?e=96fd319a28';window.GENESIS_PACKED=true</script>
+<head><script>window.GENESIS_V='?v=c75ac3646a';window.GENESIS_PAIR='?e=0bacf8cf93';window.GENESIS_PACKED=true</script>
 <script>// Shared links to the lunar demo, which had a page of its own: they open the Moon here, at the landing place they name
 if(/[?&](site|track|crater|orbit|profile|distance|time|gfx|gpuStats)=/.test(location.search)){window.GENESIS_LUNAR=new URLSearchParams(location.search);const q=new URLSearchParams();for(const k of ['gfx','profile'])if(GENESIS_LUNAR.has(k))q.set('moon-'+k,GENESIS_LUNAR.get(k));history.replaceState(null,'',location.pathname+(q.size?'?'+q:'')+'#moon');}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="pinch.js?v=1071e5ae5c"></script>
+<script src="pinch.js?v=c75ac3646a"></script>
 <title>GENESIS: другие миры вблизи</title>
 <meta name="description" content="Атлас планет GENESIS: по измеренным числам планеты модель считает её атмосферу, климат и тела, которые могли бы там жить.">
 <meta property="og:title" content="GENESIS: какая жизнь возможна на других планетах">
@@ -551,7 +551,7 @@ body:has(.explore.near) .build{padding:3px 6px;margin:-3px -6px;border-radius:6p
 .epochs .dots i{position:absolute;top:36px;width:2px;height:5px;margin-left:-1px;border-radius:1px;background:#ffffffb0}
 .epochs .today{position:absolute;top:14px;width:2px;height:28px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #0008}
 .epochs .years{margin-top:4px;padding-top:8px;border-top:1px solid #ffffff24}.epochs .years .rail{margin-right:8px!important}.epochs .told{display:flex;align-items:center;gap:6px;min-height:98px}@container (max-width:470px){.epochs .told{min-height:137px}}.epochs .years p{flex:1;margin:0;color:#dbe3f3;text-wrap:pretty}.epochs .years small{display:block;font-size:13px;color:#d3dbec;font-variant-numeric:tabular-nums}
-.epochs .stages{display:flex;gap:3px;margin:6px 0 0}.epochs .stages button{flex:1;min-width:0;height:32px;padding:0;border-radius:8px;background:#ffffff1f;font-size:13px;font-variant-numeric:tabular-nums}.epochs .stages button:hover:not(:disabled){background:#ffffff45}.epochs .stages [aria-current]{background:var(--star);color:#0b1024;font-weight:600}
+.epochs .stages{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0 0}.epochs .stages button{flex:1 1 24px;min-width:0;height:32px;padding:0;border-radius:8px;background:#ffffff1f;font-size:13px;font-variant-numeric:tabular-nums}.epochs .stages button:hover:not(:disabled){background:#ffffff45}.epochs .stages [aria-current]{background:var(--star);color:#0b1024;font-weight:600}
 .epochs .years b{font-weight:600;color:#fff}
 .epochs .years .line{position:absolute;left:0;right:0;top:21px;height:9px;border-radius:5px;background:linear-gradient(90deg,#c98f4e,#e8d6a0 var(--end),#5a5f70 var(--end))}.epochs .years .dots i{top:33px;height:8px}
 .ep-blur{position:absolute;top:21px;height:9px;pointer-events:none;background:repeating-linear-gradient(115deg,#fffb 0 1.5px,transparent 1.5px 6px)}
@@ -608,6 +608,19 @@ body:has(.explore.near) .build{padding:3px 6px;margin:-3px -6px;border-radius:6p
 @media(min-width:821px){.explore.mine:not(.near) .epochs{bottom:144px}.explore.mine:not(.near) .epochs.folded{bottom:200px}.explore.mine.ages .forge-pill{opacity:0;pointer-events:none}}
 /* A world with the years of a people and no story of billions. */
 .epochs.folk .head,.epochs.folk>.rail,.epochs.folk .say{display:none!important}.epochs.folk .years{margin-top:0;padding-top:0;border-top:0}.epochs .years summary{width:fit-content;font-size:12px;color:#aab4c9;cursor:pointer;padding:4px 0}.epochs .years small{display:block;margin:0 0 4px;font-size:12px;line-height:1.35;color:#aab4c9;text-wrap:pretty}
+/* What a people came upon (finds.js): the button beside its stages, and the window. */
+.epochs .finds-open{min-height:36px;margin:2px 0 6px;padding:0 14px;border-radius:18px;background:#ffffff1f;font-size:14px;font-variant-numeric:tabular-nums}.epochs .finds-open:hover{background:#ffffff45}.epochs .finds-open[hidden]{display:none}
+.finds.glass{--glass-r:28px;width:min(1040px,calc(100vw - 24px));height:min(88svh,900px);max-height:none;margin:auto;padding:0;border:0;overflow:hidden;color:#f6f8fc}.finds[open]{display:flex}.finds::backdrop{background:#0006}
+.finds .scrolls{flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain;padding:24px 26px 28px}.finds .shut{position:absolute;z-index:3;right:20px;top:18px;width:44px;height:44px;padding:0;border-radius:50%;font-size:26px;line-height:1;background-color:#2b3550}
+.finds h2{margin:0;padding-right:56px;font-size:26px;line-height:1.2}.finds h3{margin:0;font-size:15px;font-weight:600}.finds .how{margin:8px 56px 18px 0;font-size:15px;line-height:1.45;color:#d3dbec;text-wrap:pretty}
+.finds .hand{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:28px;align-items:center}.finds .side{display:grid;gap:6px;position:relative}.finds .side p{margin:0;font-size:14px;color:#aab4c9}
+.finds .side::after{content:'';position:absolute;top:50%;width:20px;height:2px;border-radius:1px;background:#ffffff59;left:calc(100% + 4px)}.finds .side:last-child::after{left:-24px}
+.finds article{padding:18px 20px;border-radius:20px;background:#ffffff14;border:1px solid color-mix(in srgb,var(--of) 70%,#0000)}.finds article small{font-size:13px;color:#d3dbec}.finds article h3{margin:4px 0 8px;font-size:21px;line-height:1.25;text-wrap:balance}.finds article ol{margin:0 0 8px;padding-left:20px;font-size:15px;line-height:1.45}.finds article p{margin:4px 0 0;font-size:15px;line-height:1.4}
+.finds .find{display:block;width:100%;min-height:40px;padding:7px 12px 7px 14px;text-align:left;border-radius:12px;background:#ffffff14;box-shadow:inset 4px 0 0 var(--of);font-size:14px;line-height:1.3;color:#f6f8fc}.finds .find:hover{background:#ffffff2e}.finds .find b{font-weight:500}.finds .find small{display:block;font-size:13px;color:#aab4c9}.finds [aria-current]{background:#ffffff38}
+.finds summary{padding:6px 2px;font-size:14px;color:#d3dbec;cursor:pointer}.finds details .find+.find{margin-top:6px}
+.finds .kinds{display:flex;flex-wrap:wrap;gap:6px;margin:24px 0 16px}.finds .kinds button{min-height:36px;padding:0 14px;border-radius:18px;background:#ffffff14;font-size:14px;font-variant-numeric:tabular-nums}.finds .kinds [aria-pressed=true]{background:var(--of);color:#0b1024}
+.finds .all ul{list-style:none;margin:8px 0 20px;padding:0;display:grid;gap:4px}.finds .all li{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:center}.finds .all li>span{font-size:13px;color:#aab4c9;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.finds .scrolls{padding:18px 14px 24px}.finds h2{font-size:22px}.finds .hand{grid-template-columns:1fr;gap:18px}.finds .side::after{display:none}.finds article{order:-1}.finds .all li{grid-template-columns:1fr;gap:2px}.finds .all li>span{text-align:left;padding-left:14px}.epochs .finds-open,.finds .find{min-height:44px}.finds .kinds button{min-height:44px}}
 </style>
 <style>/* «Собрать свою систему» (forge.js): the panel of the chosen world, the row of planets with the warm belt, and whether the orbits hold */
 .forge{position:absolute;z-index:3;right:var(--edge);top:78px;bottom:20px;width:clamp(330px,27vw,430px);display:flex;flex-direction:column;gap:12px;transition:opacity .5s,transform .5s;pointer-events:none}.forge>*{pointer-events:auto}
@@ -981,11 +994,11 @@ still.fetchPriority = 'high'; still.dataset.square = 1; still.src = src; still.h
 Object.assign(still.style, { width: r * 5 / 2 + 'px', height: r * 5 / 2 + 'px', left: x - r * 5 / 4 + 'px', top: y - r * 5 / 4 + 'px' });
 })();
 </script>
-<script fetchpriority="high" src="atlas/i18n.js?v=1071e5ae5c"></script>
+<script fetchpriority="high" src="atlas/i18n.js?v=c75ac3646a"></script>
   <nav class="bar" aria-label="Разделы">
     <a class="logo" href="./" aria-label="GENESIS, главная"><span style="position:relative;display:block;line-height:0"><img src="genesis.svg" alt="GENESIS" width="126" height="48"><span class="powered" translate="no" style="position:absolute;left:9.7%;top:74%;font:400 10.2px/1 Geologica,sans-serif;letter-spacing:0;white-space:nowrap;color:#F3EFE8;opacity:.8">powered by AIVERSE</span></span></a>
     <div class="tabs" id="tabs"><a href="./" data-tab="planets" aria-current="page">Планеты</a><a href="#atlas/earth" data-tab="atlas">Атлас</a></div>
-    <a class="code" href="https://github.com/chromealex/AIVERSE-SDK-GENESIS">GitHub</a>
+    <a class="code" href="https://github.com/chromealex/nemi.space">GitHub</a>
   </nav>
   <div class="dial" id="dial">
     <div class="sets" id="sets" role="group" aria-label="Какие миры показать"></div>
@@ -1007,42 +1020,42 @@ Object.assign(still.style, { width: r * 5 / 2 + 'px', height: r * 5 / 2 + 'px', 
   <button type="button" class="here glass" id="here" hidden></button>
   <div class="spots" id="spots" hidden><div class="clock" id="clock" hidden><span></span></div></div>
   <aside class="gauges" id="gauges" aria-label="Показания"></aside>
-  <p class="terms"><a href="https://github.com/chromealex/AIVERSE-SDK-GENESIS/blob/main/examples/solar/CREDITS.md">Источники</a> <a href="LICENSE.txt">Условия</a></p>
-  <div class="foot" id="foot"><p class="guess" id="guess" hidden>Облик условный: жизнь здесь не обнаружена</p><details id="about"><summary>Что измерено</summary><p><span id="cap"></span> <span id="how" hidden>Измерены только размер или масса планеты, её орбита и звезда. Атмосферу, температуру, моря и рельеф посчитала модель. Растения и животные нарисованы по земному образцу.</span> <a href="https://github.com/chromealex/AIVERSE-SDK-GENESIS/blob/main/examples/solar/CREDITS.md">Авторы снимков, карт и каталогов</a> · <a href="LICENSE.txt">Условия использования: продавать нельзя</a></p></details><button type="button" id="home" hidden>Вернуться на орбиту</button></div>
+  <p class="terms"><a href="https://github.com/chromealex/nemi.space/blob/main/examples/solar/CREDITS.md">Источники</a> <a href="LICENSE.txt">Условия</a></p>
+  <div class="foot" id="foot"><p class="guess" id="guess" hidden>Облик условный: жизнь здесь не обнаружена</p><details id="about"><summary>Что измерено</summary><p><span id="cap"></span> <span id="how" hidden>Измерены только размер или масса планеты, её орбита и звезда. Атмосферу, температуру, моря и рельеф посчитала модель. Растения и животные нарисованы по земному образцу.</span> <a href="https://github.com/chromealex/nemi.space/blob/main/examples/solar/CREDITS.md">Авторы снимков, карт и каталогов</a> · <a href="LICENSE.txt">Условия использования: продавать нельзя</a></p></details><button type="button" id="home" hidden>Вернуться на орбиту</button></div>
   <article class="article" id="article" tabindex="-1"></article>
 </header>
 <script>T.live=true;T.page();document.querySelector('nav.bar').append(T.menu())</script>
-<script fetchpriority="high" src="site.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="atlas/star.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="atlas/glass.js?v=1071e5ae5c"></script><script fetchpriority="high" src="atlas/slide.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="atlas/daytime.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="atlas/lamp.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="atlas/weather.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="atlas/touch.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="atlas/detail.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="atlas/manometer.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="atlas/gases.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="atlas/thermometer.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="article.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="satellites.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="arc.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="skies.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="holes.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="neutrons.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="suns.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="nest.js?v=1071e5ae5c"></script>
-<script src="lives.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="rogues.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="guests.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="clusters.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="nebulae.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="galaxies.js?v=1071e5ae5c"></script>
-<script fetchpriority="high" src="address.js?v=1071e5ae5c"></script>
+<script fetchpriority="high" src="site.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="atlas/star.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="atlas/glass.js?v=c75ac3646a"></script><script fetchpriority="high" src="atlas/slide.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="atlas/daytime.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="atlas/lamp.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="atlas/weather.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="atlas/touch.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="atlas/detail.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="atlas/manometer.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="atlas/gases.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="atlas/thermometer.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="article.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="satellites.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="arc.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="skies.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="holes.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="neutrons.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="suns.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="nest.js?v=c75ac3646a"></script>
+<script src="lives.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="rogues.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="guests.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="clusters.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="nebulae.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="galaxies.js?v=c75ac3646a"></script>
+<script fetchpriority="high" src="address.js?v=c75ac3646a"></script>
 <script>document.write((GENESIS_SCENE==='new'?'<script>GENESIS_LOAD("explore.js","GENESIS_BEGUN").catch(e=>GENESIS_HALT(e))<\/script>':'<script fetchpriority="high" src="explore-old.js'+(window.GENESIS_V||'')+'"><\/script>')+(GENESIS_SCENE==='new'?'<script fetchpriority="low" src="works.js'+(window.GENESIS_V||'')+'"><\/script><script fetchpriority="high" src="epochs.js'+(window.GENESIS_V||'')+'"><\/script><script fetchpriority="high" src="phone.js'+(window.GENESIS_V||'')+'"><\/script>':''));</script>
-<script fetchpriority="high" src="sound.js?v=1071e5ae5c"></script>
-<script src="own.js?v=1071e5ae5c"></script><script fetchpriority="high" src="wildlife.js?v=1071e5ae5c"></script><script src="grottos.js?v=1071e5ae5c"></script>
-<script src="ancient/ancient.js?v=1071e5ae5c"></script>
-<script src="journal.js?v=1071e5ae5c"></script>
-<small class="build" aria-hidden="true" style="position:fixed;left:8px;bottom:3px;z-index:9;pointer-events:none;font:11px/1 sans-serif;color:#fff;opacity:.85;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 5px #000">26.12.2026 20:55 · 16ccead · 16ccead</small>
+<script fetchpriority="high" src="sound.js?v=c75ac3646a"></script>
+<script src="own.js?v=c75ac3646a"></script><script fetchpriority="high" src="wildlife.js?v=c75ac3646a"></script><script src="grottos.js?v=c75ac3646a"></script>
+<script src="ancient/ancient.js?v=c75ac3646a"></script>
+<script src="journal.js?v=c75ac3646a"></script>
+<small class="build" aria-hidden="true" style="position:fixed;left:8px;bottom:3px;z-index:9;pointer-events:none;font:11px/1 sans-serif;color:#fff;opacity:.85;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 5px #000">26.12.2026 20:22 · 5ab2e25 · 5ab2e25</small>
 </body>
 </html>
