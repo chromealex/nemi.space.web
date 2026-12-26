@@ -184,7 +184,7 @@ const BLANKS=Array.from({length:6},(_,i)=>({blank:true,id:'blank-'+i,title:'',su
 let setOut=false;                           // the camera has left the chosen world, and nobody has said yet where to
 function depart(){if(!scene||calm||flat(now))return;setOut=true;mine++;scene.lift(true);}
 function stay(){host=null;if(setOut){setOut=false;stage='';land(now);}else company(now);}
-$('#sets').addEventListener('click',async e=>{const b=e.target.closest('[data-set]');if(!b||b.dataset.set===set)return;if(b.dataset.set==='birth'){universe();return;}const k=set=b.dataset.set,s=SETS[k];sets();
+$('#sets').addEventListener('click',async e=>{const b=e.target.closest('[data-set]');if(!b||b.dataset.set===set)return;if(b.dataset.set==='birth'){cone();return;}const k=set=b.dataset.set,s=SETS[k];sets();
   if(s&&!s.here()){wheel.fill(BLANKS,'blank-0');moons.fill([]);$('#dial').classList.remove('two');box2();place();depart();const came=await s.load();if(set!==k)return;if(!came){const old=await newer();if(set!==k)return;if(old){afresh(k);return;}offer('Вкладка не загрузилась. Открыть её заново',()=>afresh(k));offered.lost=true;set=host?host.set:'solar';sets();wheel.fill(row(),host&&host.id);stay();return;}}
   if(offered&&offered.lost){offered.remove();offered=null;}if(k==='far')stars.reset();
   if(k==='life'){const w=alien.find(alien.lead);wheel.fill(row(),w.parent);choose(w);return;}
@@ -200,7 +200,7 @@ const FACE='"AIVERSE Display"';let faces=null;const lettered=()=>faces=faces||((
 const film=window.GENESIS_FILM_TONGUE=T.tongue();
 const kept=(k,d)=>{try{return localStorage.getItem(k)??d;}catch(e){return d;}},silent=()=>kept('genesis-film-voice')==='off'||kept('genesis-film-sound')==='off',spokenFor={};
 const voiced=()=>{const l=film.code;if(silent())return {};return spokenFor[l]=spokenFor[l]||Object.fromEntries(['t0','t1','00','01'].map(n=>[n,fetch(new URL(`universe-voice/${l}/${n}.mp3`,document.baseURI).href+(window.GENESIS_V||'')).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).catch(()=>{delete spokenFor[l];return null;})]));};
-for(const n of ['pointerover','focusin','pointerdown'])$('#sets').addEventListener(n,e=>{if(e.target.closest('[data-set=birth]')){lettered();voiced();}},{passive:true});
+for(const n of ['pointerover','focusin','pointerdown'])box.addEventListener(n,e=>{if(e.target.closest('.cone .roll')){lettered();voiced();}},{passive:true});
 let telling=null,curtain=null;function darken(at,again){
   if(curtain||!again&&window.GenesisUniverse&&GenesisUniverse.on)return;const el=document.createElement('div'),said=!at;el.className='cosmos-curtain';el.lang=film.code;el.setAttribute('role','status');el.style.cssText='position:fixed;inset:0;z-index:3000;background:#000;color:#f6f8fc;display:grid;place-items:center;cursor:default';
   const p=document.createElement('p'),x=document.createElement('button');p.style.cssText='margin:0;padding:0 28px;max-width:min(780px,calc(100vw - 16px));box-sizing:border-box;text-align:center;font-size:clamp(17px,1.8vw,25px);line-height:1.6;text-wrap:balance;opacity:0;transition:opacity .8s';if(said)p.textContent=film('Это рассказ по теории Большого взрыва. Он основан на фактах, но не претендует на точную научную достоверность.');
@@ -257,6 +257,9 @@ let telling=null,curtain=null;function darken(at,again){
 // Wound back to its very beginning, or seen again from the end, the film opens with both screens anew (universe.js).
 window.GENESIS_PREFACE=()=>{darken(0,true);return curtain;};
 const universe=window.GENESIS_UNIVERSE=at=>{darken(at);const mine=curtain;return (telling=telling||(()=>{const l=document.createElement('link'),styled=new Promise((ok,no)=>{l.onload=ok;l.onerror=no;});l.rel='stylesheet';l.href='universe.css'+(window.GENESIS_V||'');document.head.append(l);return Promise.all([styled,need('world/cosmos.js').then(()=>need('universe-sound.js')).then(()=>need('universe-voice.js')).then(()=>need('stampede.js')).then(()=>need('universe.js'))]);})()).then(()=>mine&&mine.off?false:window.GenesisUniverse.open(at,mine)).catch(e=>{telling=null;if(mine)mine.drop();console.warn(e);});};
+// The tab «Большой взрыв»: the map of the Universe (cone.js, docs/cone.md) stands over the whole screen, the scene under it sleeps; the film begins from its button «Смотреть ролик».
+let mapping=null;const cone=()=>(mapping=mapping||(()=>{const l=document.createElement('link'),styled=new Promise((ok,no)=>{l.onload=ok;l.onerror=no;});l.rel='stylesheet';l.href='cone.css'+(window.GENESIS_V||'');document.head.append(l);return Promise.all([styled,need('world/cosmos.js').then(()=>need('cone.js'))]);})()).then(()=>window.GenesisCone.open()).catch(e=>{mapping=null;console.warn(e);offer('Карта не загрузилась. Открыть её заново',cone);});
+const mapped=()=>!!(window.GenesisCone&&GenesisCone.on);
 // The tab «Неземная жизнь» (alien/alien.js): invented systems, on the wheel like all others.
 let alien=null,inventing=null,wanted=null;const strange=()=>inventing=inventing||Promise.all([need('invented.js'),need('faces.js'),need('alien/alien.js'),need('alien/wave.js').then(()=>GenesisWave.know(),()=>0)]).then(()=>window.GenesisAlien({wanted:()=>{const f=wanted;wanted=null;return f;},dive:f=>descend(()=>{const w=now.main?alien.find(now.main):now;if(w===now)alien.visit(f);else{wanted=f;choose(w);}})})).then(a=>{alien=a;worlds.push(...a.worlds);return a;}).catch(e=>{inventing=null;console.warn(e);return null;});
 // The tab «Планеты из фильмов» (films/films.js): places that films have made up.
@@ -391,10 +394,10 @@ const sight=()=>scene&&active()===scene&&landed&&landed===ground(now)&&now.kind!
 const spell=p=>p&&(now.set==='mine'?(q=>q&&'#'+q)(forge.at(now.id,p)):'#'+Address.write(p.craft?now.id:ground(now).id,p));
 const own=w=>w.set==='mine'&&forge&&forge.at(w.id,null)||w.id;      // a system somebody has put together lies in its address whole: whoever gets it opens the same
 /// The system has changed under the same camera: so does the address.
-function recode(){if(!now||now.set!=='mine'||reading||standing||telling_())return;const h=location.hash.includes('@')&&spell(sight())||where2();if(h!==location.hash)try{history.replaceState(null,'',h);}catch(e){console.warn(e);}}
+function recode(){if(!now||now.set!=='mine'||reading||standing||telling_()||mapped())return;const h=location.hash.includes('@')&&spell(sight())||where2();if(h!==location.hash)try{history.replaceState(null,'',h);}catch(e){console.warn(e);}}
 for(const n of ['pointerdown','wheel','keydown'])addEventListener(n,()=>{moved=true;if(standing&&sky.classList.contains('on'))standing=null;},{capture:true,passive:true});      // a hand on the picture has its way
 setInterval(()=>{
-  if(document.hidden||reading||standing||!landed||telling_())return;const p=sight(),quiet=Address.same(p,last),t=performance.now();last=p;if(!p||p.craft&&(now.kind!=='craft'||now.group))return;
+  if(document.hidden||reading||standing||!landed||telling_()||mapped())return;const p=sight(),quiet=Address.same(p,last),t=performance.now();last=p;if(!p||p.craft&&(now.kind!=='craft'||now.group))return;
   if(!moved){rest=p;return;}if(!quiet&&!(p.way==='r'&&t-wrote>5e3)||Address.same(p,written)&&location.hash.includes('@'))return;      // among the blocks of a ring nothing ever stands
   const h=Address.same(p,rest)?where2():spell(p);written=p;wrote=t;if(h===location.hash||h===location.pathname+location.search&&!location.hash)return;
   try{history.replaceState(null,'',h);if(descent&&descent.steps===history.length)descent.hash=location.hash;}catch(e){console.warn(e);}
@@ -806,7 +809,7 @@ const paper=window.GenesisArticle($('#article'),{gauges:$('#gauges'),worlds,age:
   onpick(w,id){history.replaceState(null,'','#atlas/'+w.id+'/'+id);}});
 const sheet=(w,species,part)=>{if(w.moonlet){paper.leave();paper.shelf(w);window.GenesisInvented.paper($('#article'),w,up(w));}else if(w.invented){paper.leave();paper.shelf(w);(w.film?films:alien).paper($('#article'),w);}else if(w.rogue){paper.leave();paper.shelf(w);strays.paper($('#article'),w);}else if(w.cat||w.kids||w.sun){paper.leave();paper.shelf(w);stars.paper($('#article'),w);}else paper.show(w,species,part);};
 const telling_=()=>!!(window.GenesisUniverse&&GenesisUniverse.on);
-const where2=()=>{if(telling_())return '#universe';if(standing&&!reading&&standing.id===now.id)return standing.hash;const id=now.group?now.parent:now.id;return reading?'#atlas/'+id:now.set==='mine'?'#'+own(now):id==='earth'?location.pathname+location.search:'#'+id;};
+const where2=()=>{if(telling_())return '#universe';if(mapped())return '#cone';if(standing&&!reading&&standing.id===now.id)return standing.hash;const id=now.group?now.parent:now.id;return reading?'#atlas/'+id:now.set==='mine'?'#'+own(now):id==='earth'?location.pathname+location.search:'#'+id;};
 let sliding=0;
 function slide(to){cancelAnimationFrame(sliding);const a=aside,t0=performance.now(),ms=calm?0:1100;(function step(){const u=ms?Math.min(1,(performance.now()-t0)/ms):1;aside=a+(to-a)*(u<.5?4*u*u*u:1-Math.pow(2-2*u,3)/2);lay();if(u<1)sliding=requestAnimationFrame(step);})();}
 function tab(on,species,quiet){
@@ -829,7 +832,7 @@ addEventListener('genesis:panel',()=>requestAnimationFrame(()=>paint()));
   document.addEventListener('visibilitychange',ask);addEventListener('pageshow',e=>{if(e.persisted){asked=-1e9;ask();}});setInterval(ask,18e5);window.GENESIS_RENEW=()=>{asked=-1e9;return ask();};}
 // Addresses: #mars, #mars@lat,lon,…, #atlas/mars, #atlas/mars/<species>. The blocks that stood under the first screen are in the article of the Earth now.
 async function route(hash){
-  let h=hash.replace(/^#/,'');try{h=decodeURIComponent(h);}catch(e){}if(h==='universe'){darken(0);if(!now)await go('earth');universe();return;}if(telling_())GenesisUniverse.close();const m=/^atlas(?:\/([^/]*)(?:\/(.+))?)?$/.exec(h),old=/^(planets|gravity|world)$/.test(h);
+  let h=hash.replace(/^#/,'');try{h=decodeURIComponent(h);}catch(e){}if(h==='universe'){darken(0);if(!now)await go('earth');universe();return;}if(h==='cone'){if(!now)await go('earth');cone();return;}if(mapped())GenesisCone.close();if(telling_())GenesisUniverse.close();const m=/^atlas(?:\/([^/]*)(?:\/(.+))?)?$/.exec(h),old=/^(planets|gravity|world)$/.test(h);
   if(old)return route(h==='planets'?'':'#atlas/earth');
   if(m){const id=m[1]||(now?now.id:'earth'),species=m[2];if(!await go(id))await go('earth');tab(true,species,true);history.replaceState(null,'',where2()+(species?'/'+species:''));return;}
   if(reading)tab(false,null,true);if(!h||!await go(h)){if(!now||!h)await go('earth');}
@@ -843,7 +846,7 @@ if(window.GENESIS_LUNAR)(async()=>{
   for(let i=0;i<150&&!(window.GenesisCraft&&window.GenesisCraft.has(c.id));i++)await new Promise(ok=>setTimeout(ok,100));
   if(window.GenesisCraft&&now&&now.id==='moon')window.GenesisCraft.card(c.id);
 })().catch(e=>console.warn(e));
-addEventListener('popstate',()=>route(location.hash));addEventListener('genesis:universe',()=>history.replaceState(null,'',where2()));      // the history of the Universe has come or gone
+addEventListener('popstate',()=>route(location.hash));for(const n of ['genesis:universe','genesis:cone'])addEventListener(n,()=>history.replaceState(null,'',where2()));      // the history of the Universe has come or gone
 window.GENESIS_EXPLORE={all:()=>Promise.all([S.alien&&strange(),S.films&&cinema()]),link,tab,get forge(){return forge;},get reading(){return reading;},get flight(){return scene;},get at(){return now&&(now.card||now.group?now.parent:now.id);},go,worlds,sorted,pairOf,renew(){wheel.renew();moons.renew();},again(w){if(scene&&landed===w&&now===w)scene.show(w,!calm);},get view(){return active();}};
 dispatchEvent(new Event('genesis-worlds'));
 T.onchange(async()=>{                      // another language: the same world, the same view, other words
