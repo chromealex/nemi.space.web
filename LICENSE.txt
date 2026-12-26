@@ -1,6 +1,6 @@
 AIVERSE GENESIS: which licence covers what
 
-Required Notice: Copyright 2026 The AIVERSE GENESIS SDK authors (https://github.com/chromealex/AIVERSE-SDK-GENESIS)
+Required Notice: Copyright 2026 The AIVERSE GENESIS SDK authors (https://github.com/chromealex/nemi.space)
 
 This repository holds four things under four licences.
 
@@ -52,4 +52,4 @@ among it, came out under the Apache License 2.0 and stays under it. The terms ab
 what is published since.
 
 Commercial use of points 2 and 3 needs a separate permission. Ask for it in an issue at
-https://github.com/chromealex/AIVERSE-SDK-GENESIS/issues.
+https://github.com/chromealex/nemi.space/issues.
