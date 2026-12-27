@@ -6799,7 +6799,7 @@ GENESIS_LANG({
 "Новое в журнале":"Nuevo en el diario",
 "Новое в журнале, {a} из {b}":"Nuevo en el diario, {a} de {b}",
 "{a} из {b}":"{a} de {b}",
-"ещё не найдено: {n}":"aún por descubrir: {n}",
+"Сбросить отбор":"Quitar filtros",
 "Морские животные":"Animales marinos",
 "Далёкое прошлое":"Pasado remoto",
 "настоящий вид":"especie real",

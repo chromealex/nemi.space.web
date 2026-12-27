@@ -6702,7 +6702,7 @@ GENESIS_LANG({
 "Новое в журнале":"New in the journal",
 "Новое в журнале, {a} из {b}":"New in the journal, {a} of {b}",
 "{a} из {b}":"{a} of {b}",
-"ещё не найдено: {n}":"not found yet: {n}",
+"Сбросить отбор":"Clear filters",
 "Морские животные":"Sea animals",
 "Далёкое прошлое":"Distant past",
 "настоящий вид":"real species",

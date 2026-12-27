@@ -135,7 +135,7 @@ setInterval(()=>{
 // ---- the button and the quiet mark -------------------------------------------------------------------------------------------------------------------
 const BOOK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.7v13.6C7 18 10 18.6 12 20c2-1.4 5-2 8.5-1.7V4.7C17 4.5 14 5 12 6.5zM12 6.5V20"/></svg>';
 const button=document.createElement('button');button.type='button';button.className='journal-open';button.setAttribute('aria-haspopup','dialog');button.innerHTML=BOOK+'<span></span><b hidden></b>';bar.insertBefore(button,bar.querySelector('.sound,.langs'));button.addEventListener('click',()=>show());
-const note=document.createElement('button');note.type='button';note.className='journal-note glass';note.hidden=true;note.innerHTML='<img alt="" width="64" height="40"><span><b></b><small></small></span>';box.append(note);note.addEventListener('click',()=>show());
+const note=document.createElement('button');note.type='button';note.className='journal-note glass';note.hidden=true;note.innerHTML='<img alt="" width="64" height="40"><span><b></b><small></small></span>';box.append(note);note.addEventListener('click',()=>{plain();show();});      // a filter would hide what is new
 const live=document.createElement('p');live.className='journal-live';live.setAttribute('aria-live','polite');box.append(live);
 function count(){button.children[1].textContent=T('Журнал');button.title=T('Журнал открытий');button.setAttribute('aria-label',T('Журнал открытий'));const b=button.lastChild;b.hidden=!rows.size;b.textContent=rows.size;}
 const of=r=>[...rows.values()].filter(o=>o.world===r.world&&o.past===r.past&&o.sort===r.sort).length;
@@ -145,34 +145,61 @@ let hides=0;function tell(r){
 }
 
 // ---- the journal: a sheet over the page, a chapter for every world ------------------------------------------------------------------------------------
-const sheet=document.createElement('section');sheet.className='journal glass window';sheet.hidden=true;sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.innerHTML='<header><h2></h2><button type="button" class="glass-round" data-shut>×</button></header><div class="scrolls"></div>';
+// The head stays while the finds scroll: how much is explored and what is shown. The sheet lets nothing through and the scene rests under it: a blur over a living picture was reckoned anew at every step of the scroll.
+const sheet=document.createElement('section');sheet.className='journal';sheet.hidden=true;sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
+sheet.innerHTML='<header><h2></h2><div class="journal-sum"></div><button type="button" class="glass-round" data-shut>×</button></header><div class="journal-sift" role="group"></div><div class="scrolls"><div class="journal-list"></div><details class="journal-rest"><summary></summary><ol></ol></details><p class="fine"></p></div>';
 const veil=document.createElement('div');veil.className='journal-veil';veil.hidden=true;box.append(veil,sheet);veil.addEventListener('click',()=>shut());
+const part=q=>sheet.querySelector(q),written=new Map(),write=(q,html)=>{if(written.get(q)===html)return;written.set(q,html);part(q).innerHTML=html;};      // what has not changed is left alone, with its pictures
+let slept=null,roused=0;
+/// The view that rests while nobody sees it. Not in a flight, and not before its first picture is there.
+function rest(){
+  const s=E()&&E().flight,v=!sheet.hidden&&s&&!s.flying&&performance.now()>=roused&&sky.classList.contains('on')&&s.view,want=v&&v.sleep?v:null;if(want===slept)return;if(slept)slept.sleep(false);slept=want;if(want)want.sleep(true);
+}
+setInterval(()=>{if(!sheet.hidden)rest();},500);addEventListener('resize',()=>{if(!slept)return;roused=performance.now()+700;rest();});      // of another size the picture has to be drawn once more
+/// Pictures are kept as long lines of text; the page gets short addresses of them, made once.
+const shots=new Map(),picture=r=>{let u=shots.get(r.key);if(!u){try{const [head,data]=r.pic.split(','),b=Uint8Array.from(atob(data),c=>c.charCodeAt(0));u=URL.createObjectURL(new Blob([b],{type:head.slice(5).split(';')[0]}));}catch(_){u=r.pic;}shots.set(r.key,u);}return u;};
 const nameOf=r=>{const w=r.home&&E()&&E().worlds.find(w=>w.id===r.home);return w?w.title:r.title;};
 const day=ms=>new Date(ms).toLocaleDateString(T.locale||T.code,{day:'numeric',month:'short',year:'numeric'});
 /// The first reason of why.js; without it the line of the table of kinds.
 const because=r=>{let q=null;try{q=r.kind&&window.GenesisWhy&&window.GenesisWhy.of(r.kind);}catch(e){console.warn('journal:',e);}return q&&q.why&&q.why[0]?q.why[0].text:r.why?T(r.why):'';};
 const card=r=>{const tag=T(FROM[r.from]||FROM.model),cause=because(r);
-  return `<li><button type="button" data-find="${esc(r.key)}"${r.way?'':' disabled'}>${r.pic?`<img src="${esc(r.pic)}" alt="" width="${WIDE}" height="${TALL}">`:'<i></i>'}<b>${esc(T(r.name))}</b>${r.latin?`<em lang="la">${esc(r.latin)}</em>`:''}${cause?`<span>${esc(cause)}</span>`:''}<small><mark>${esc(tag)}</mark> <time>${esc(day(r.when))}</time></small></button></li>`;};
+  return `<li><button type="button" data-find="${esc(r.key)}"${r.way?'':' disabled'}><i>${r.pic?`<img src="${esc(picture(r))}" alt="" width="${WIDE}" height="${TALL}" loading="lazy" decoding="async">`:''}</i><b>${esc(T(r.name))}</b>${r.latin?`<em lang="la">${esc(r.latin)}</em>`:''}${cause?`<span>${esc(cause)}</span>`:''}<small><mark>${esc(tag)}</mark> <time>${esc(day(r.when))}</time></small></button></li>`;};
+const sift={sorts:new Set(),at:'',from:''},plain=()=>{sift.sorts.clear();sift.at=sift.from='';};      // what is shown: sorts (none: all of them), the key of a world, a key of FROM
 function fill(){
-  sheet.setAttribute('aria-label',T('Журнал открытий'));sheet.querySelector('h2').textContent=T('Журнал открытий');sheet.querySelector('[data-shut]').setAttribute('aria-label',T('Закрыть'));
-  const H=herds(),now=H&&H.at&&mark(H.at.world),here=now&&now+(past()?'~':''),newest=q=>q.finds[0]?q.finds[0].when:0,all=atlas(),had=all.filter(q=>q.finds.length||q.key===here).sort((a,b)=>(b.key===here)-(a.key===here)||newest(b)-newest(a)),rest=all.filter(q=>q.title&&!had.includes(q)).sort((a,b)=>nameOf(a).localeCompare(nameOf(b),T.code)||a.past-b.past);
-  const bar=q=>`<i class="journal-bar" aria-hidden="true"><i style="width:${q[1]?Math.max(q[0]?.6:0,100*q[0]/q[1]).toFixed(2):0}%"></i></i>`,kinds=q=>T('Открыто видов: {a} из {b}',{a:T.num(q[0]),b:T.num(q[1])}),some=(s,q)=>T(SORTS[s])+': '+T('{a} из {b}',{a:T.num(q[0]),b:T.num(q[1])}),whole=Object.keys(SORTS),total=sum(all,whole),alive=sum(all,LIFE),spots=sum(all,['place']);
-  const title=q=>esc(nameOf(q))+(q.past?`<small>${esc(T('Далёкое прошлое'))}</small>`:'');
-  const rolled=sheet.lastChild.querySelector('details'),wide=!!rolled&&rolled.open;
-  sheet.lastChild.innerHTML=(all.length?`<div class="journal-sum"><b>${esc(T('Исследовано {p} %',{p:percent(total)}))}</b>${bar(total)}<p>${[alive[1]&&kinds(alive),spots[1]&&some('place',spots)].filter(Boolean).map(esc).join('<br>')}</p><p class="fine">${esc(T('Планет и лун в счёте: {n}. Это готовые миры и те, где вы уже были.',{n:T.num(all.length)}))}</p></div>`:'')
-    +had.map(q=>{const t=sum([q],whole),l=sum([q],LIFE);if(!t[1])return '';
-      const sorts=whole.filter(s=>q.sorts[s]).map(s=>{const [a,b]=q.sorts[s];return some(s,[a,b])+(b>a?', '+T('ещё не найдено: {n}',{n:T.num(b-a)}):'');});
-      return `<h3>${title(q)}</h3><p class="journal-part"><b>${esc(T('Исследовано {p} %',{p:percent(t)}))}</b>${bar(t)}</p><p>${[l[1]&&kinds(l),...sorts].filter(Boolean).map(esc).join('<br>')}</p>${q.finds.length?`<ul>${q.finds.map(card).join('')}</ul>`:''}`;}).join('')
-    +(rows.size?'':`<p class="journal-none">${esc(T('Пока пусто. Спуститесь к животному, подойдите ближе и задержите на нём взгляд: оно попадёт сюда само.'))}</p>`)
-    +(rest.length?`<details class="journal-rest"${wide?' open':''}><summary>${esc(T('Планеты и луны без находок: {n}',{n:T.num(rest.length)}))}</summary><ol>${rest.map(q=>{const l=sum([q],LIFE),p=q.sorts.place,go=q.way||q.home;return `<li><button type="button" data-go="${esc(q.key)}"${go?'':' disabled'}><b>${title(q)}</b><span>${[l[1]&&kinds(l),p&&some('place',p)].filter(Boolean).map(esc).join('<br>')}</span></button></li>`;}).join('')}</ol></details>`:'')
-    +`<p class="fine">${esc(T(full?'В браузере кончилось место: последние находки пропадут, когда вы закроете страницу.':'Журнал хранится только в этом браузере. Нажмите на находку, чтобы вернуться туда, где вы её увидели.'))}</p>`;
+  const H=herds(),now=H&&H.at&&mark(H.at.world),here=now&&now+(past()?'~':''),newest=q=>q.finds[0]?q.finds[0].when:0,all=atlas(),whole=Object.keys(SORTS);
+  const had=all.filter(q=>q.finds.length||q.key===here).sort((a,b)=>(b.key===here)-(a.key===here)||newest(b)-newest(a));if(sift.at&&!had.some(q=>q.key===sift.at))sift.at='';
+  const rest=all.filter(q=>q.title&&!had.includes(q)).sort((a,b)=>nameOf(a).localeCompare(nameOf(b),T.code)||a.past-b.past),sorts=whole.filter(s=>!sift.sorts.size||sift.sorts.has(s)),life=LIFE.filter(s=>sorts.includes(s)),places=sorts.includes('place');
+  const ab=q=>T('{a} из {b}',{a:T.num(q[0]),b:T.num(q[1])}),bar=q=>`<i class="journal-bar" aria-hidden="true"><i style="width:${q[1]?Math.max(q[0]?.6:0,100*q[0]/q[1]).toFixed(2):0}%"></i></i>`,kinds=q=>T('Открыто видов: {a} из {b}',{a:T.num(q[0]),b:T.num(q[1])}),some=(s,q)=>T(SORTS[s])+': '+ab(q),part_=q=>esc(T('Исследовано {p} %',{p:percent(q)}));
+  const plainName=q=>nameOf(q)+(q.past?', '+T('Далёкое прошлое'):''),title=q=>esc(nameOf(q))+(q.past?`<small>${esc(T('Далёкое прошлое'))}</small>`:'');
+  sheet.setAttribute('aria-label',T('Журнал открытий'));part('h2').textContent=T('Журнал открытий');part('[data-shut]').setAttribute('aria-label',T('Закрыть'));
+  // The head: of all worlds and sorts, or of those that are chosen.
+  const one=sift.at&&had.find(q=>q.key===sift.at),scope=one?[one]:all,total=sum(scope,sorts),alive=sum(scope,life),spots=sum(scope,['place']);
+  write('.journal-sum',all.length?`<p><b>${part_(total)}</b><span>${[one&&plainName(one),...(sift.sorts.size?sorts.map(s=>[s,sum(scope,[s])]).filter(([,q])=>q[1]).map(([s,q])=>some(s,q)):[alive[1]&&kinds(alive),spots[1]&&some('place',spots)])].filter(Boolean).map(s=>`<span>${esc(s)}</span>`).join(' ')}</span></p>${bar(total)}`:'');
+  // The filters: only those that part something.
+  const fits=(r,s)=>(s||!sift.sorts.size||sift.sorts.has(r.sort))&&(!sift.from||r.from===sift.from),finds=[...rows.values()],of_=k=>had.filter(q=>!sift.at||q.key===sift.at).reduce((n,q)=>n+q.finds.filter(r=>r.sort===k&&fits(r,true)).length,0),there_=whole.filter(s=>finds.some(r=>r.sort===s)),origins=Object.keys(FROM).filter(k=>finds.some(r=>r.from===k)),worlds_=had.filter(q=>q.finds.length||q.key===sift.at);
+  const pick=(name,first,list)=>`<select data-sift="${name}" aria-label="${esc(first)}"${sift[name]?' class="on"':''}><option value="">${esc(first)}</option>${list.map(([k,t])=>`<option value="${esc(k)}"${k===sift[name]?' selected':''}>${esc(t)}</option>`).join('')}</select>`,cap=t=>t.charAt(0).toUpperCase()+t.slice(1),held=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.sift;
+  const html=(there_.length>1?there_.map(s=>`<button type="button" data-sift="${s}" aria-pressed="${sift.sorts.has(s)}">${esc(T(SORTS[s]))} <small>${T.num(of_(s))}</small></button>`).join(''):'')+(worlds_.length>1?pick('at',T('Все планеты'),worlds_.map(q=>[q.key,plainName(q)])):'')+(origins.length>1?pick('from',T('Откуда это известно'),origins.map(k=>[k,cap(T(FROM[k]))])):'')
+    +(sift.sorts.size||sift.at||sift.from?`<button type="button" data-sift="reset">${esc(T('Сбросить отбор'))}</button>`:'');
+  part('.journal-sift').hidden=!html;if(written.get('.journal-sift')!==html){write('.journal-sift',html);if(held){const e=part(`[data-sift="${held}"]`)||part('[data-shut]');e.focus({preventScroll:true});}}
+  // The chapters. One with few finds takes as many columns as it has pictures, and others stand beside it (--n).
+  const chapters=had.filter(q=>!sift.at||q.key===sift.at).map(q=>{
+    const seen=q.finds.filter(r=>fits(r)),t=sum([q],sorts),l=sum([q],life);if(!t[1]||!seen.length&&(sift.from||q.key!==here&&q.key!==sift.at))return '';
+    return `<section style="--n:${Math.min(4,Math.max(1,seen.length))}" data-n="${Math.min(4,Math.max(1,seen.length))}"><div class="journal-head"><h3>${title(q)}</h3><b>${part_(t)}</b>${bar(t)}</div><p>${[life.length>1&&l[1]&&kinds(l),...sorts.filter(s=>q.sorts[s]).map(s=>some(s,q.sorts[s]))].filter(Boolean).map(s=>`<span>${esc(s)}</span>`).join(' ')}</p>${seen.length?`<ul>${seen.map(card).join('')}</ul>`:''}</section>`;}).join('');
+  write('.journal-list',chapters+(rows.size?chapters?'':`<p class="journal-none">${esc(T('Ничего не нашлось'))}</p>`:`<p class="journal-none">${esc(T('Пока пусто. Спуститесь к животному, подойдите ближе и задержите на нём взгляд: оно попадёт сюда само.'))}</p>`));
+  const left=sift.at||sift.from?[]:rest.filter(q=>sorts.some(s=>q.sorts[s]));part('.journal-rest').hidden=!left.length;write('.journal-rest summary',esc(T('Планеты и луны без находок: {n}',{n:T.num(left.length)})));
+  write('.journal-rest ol',left.map(q=>{const l=sum([q],life),p=places&&q.sorts.place,go=q.way||q.home;return `<li><button type="button" data-go="${esc(q.key)}"${go?'':' disabled'}><b>${title(q)}</b><span>${[l[1]&&kinds(l),p&&some('place',p)].filter(Boolean).map(esc).join('<br>')}</span></button></li>`;}).join(''));
+  write('.scrolls>.fine',(all.length?esc(T('Планет и лун в счёте: {n}. Это готовые миры и те, где вы уже были.',{n:T.num(all.length)}))+'<br>':'')+esc(T(full?'В браузере кончилось место: последние находки пропадут, когда вы закроете страницу.':'Журнал хранится только в этом браузере. Нажмите на находку, чтобы вернуться туда, где вы её увидели.')));
+}
+function sifted(k,v){
+  if(k==='reset')plain();else if(k==='at'||k==='from')sift[k]=v;else if(!sift.sorts.delete(k))sift.sorts.add(k);fill();part('.scrolls').scrollTop=0;
 }
 let before=null;
-async function show(){await Promise.all([ready,given]);await census().catch(()=>{});note.hidden=true;fill();before=document.activeElement;sheet.hidden=veil.hidden=false;box.classList.add('journaling');sheet.lastChild.scrollTop=0;sheet.querySelector('[data-shut]').focus();if(E()&&E().all)E().all().then(()=>{if(!sheet.hidden)fill();}).catch(e=>console.warn('journal:',e));}
-function shut(){if(sheet.hidden)return;sheet.hidden=veil.hidden=true;box.classList.remove('journaling');if(before&&before.isConnected)before.focus();}
-sheet.addEventListener('click',e=>{if(e.target.closest('[data-shut]'))return shut();const g=e.target.closest('[data-go]'),q=g&&atlas().find(q=>q.key===g.dataset.go),b=e.target.closest('[data-find]'),r=q?{way:q.way||q.home}:b&&rows.get(b.dataset.find);if(r&&r.way){shut();hand=false;E().go(r.way).then(ok=>{if(ok===false)console.warn('journal: no way to '+r.way);});}});
+async function show(){await Promise.all([ready,given]);await census().catch(()=>{});note.hidden=true;fill();before=document.activeElement;sheet.hidden=veil.hidden=false;box.classList.add('journaling');rest();part('.scrolls').scrollTop=0;part('[data-shut]').focus({preventScroll:true});if(E()&&E().all)E().all().then(()=>{if(!sheet.hidden)fill();}).catch(e=>console.warn('journal:',e));}
+function shut(){if(sheet.hidden)return;sheet.hidden=veil.hidden=true;rest();box.classList.remove('journaling');if(before&&before.isConnected)before.focus({preventScroll:true});}
+sheet.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.sift;if(k)sifted(k,e.target.value);});
+sheet.addEventListener('click',e=>{if(e.target.closest('[data-shut]'))return shut();const c=e.target.closest('button[data-sift]');if(c)return sifted(c.dataset.sift);const g=e.target.closest('[data-go]'),q=g&&atlas().find(q=>q.key===g.dataset.go),b=e.target.closest('[data-find]'),r=q?{way:q.way||q.home}:b&&rows.get(b.dataset.find);if(r&&r.way){shut();hand=false;E().go(r.way).then(ok=>{if(ok===false)console.warn('journal: no way to '+r.way);});}});
 sheet.addEventListener('keydown',e=>{      // the keys of the camera stay out of it, Tab stays in it
-  e.stopPropagation();if(e.key==='Escape')return shut();if(e.key!=='Tab')return;const all=[...sheet.querySelectorAll('button:not(:disabled),summary')].filter(b=>b.tagName!=='BUTTON'||!b.closest('details:not([open])')),a=all[0],z=all[all.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}});
+  e.stopPropagation();if(e.key==='Escape')return shut();if(e.key!=='Tab')return;const all=[...sheet.querySelectorAll('button:not(:disabled),select,summary')].filter(b=>b.getClientRects().length),a=all[0],z=all[all.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}});
 T.onchange(()=>{count();if(!sheet.hidden)fill();});for(const n of ['genesis-worlds','genesis:kinds'])addEventListener(n,()=>{if(!sheet.hidden)fill();});      // the worlds take their names in another language after the pagecount();
 window.GENESIS_JOURNAL={show,shut,add,mark,found,FROM,get finds(){return [...rows.values()];},get worlds(){return atlas();}};
 })();

@@ -6800,7 +6800,7 @@ GENESIS_LANG({
 "Новое в журнале":"Neu im Journal",
 "Новое в журнале, {a} из {b}":"Neu im Journal, {a} von {b}",
 "{a} из {b}":"{a} von {b}",
-"ещё не найдено: {n}":"noch nicht gefunden: {n}",
+"Сбросить отбор":"Filter löschen",
 "Морские животные":"Meerestiere",
 "Далёкое прошлое":"Ferne Vergangenheit",
 "настоящий вид":"echte Art",
