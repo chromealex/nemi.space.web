@@ -263,7 +263,7 @@ label.crafts span{position:absolute;left:26px;top:0;width:118px;padding:8px 0;tr
 .explore.near{--plate:linear-gradient(160deg,#ffffff29,#ffffff0a 45%,#ffffff17),#0c1222bd;--pill:var(--plate)}
 @media(pointer:fine){.explore.near .glass{background-color:#0c1222a8}}
 .explore.near .bar>*{background:var(--plate);border-radius:99px}.explore.near .bar [aria-current=page]{text-shadow:none}
-.explore.near .bar>.code{padding:0 14px;margin:0 -14px}.explore.near .bar>:is(.sound,.langs){box-shadow:none}@media(min-width:1001px){.explore.near .bar>.sound:has(.tell:not([hidden])){padding-left:18px}}
+.explore.near .bar>:is(.sound,.langs){box-shadow:none}@media(min-width:1001px){.explore.near .bar>.sound:has(.tell:not([hidden])){padding-left:18px}}
 .explore.near .bar>.logo{position:relative;background:none}.explore.near .bar>.logo::before{content:"";position:absolute;z-index:-1;inset:calc(50% - 23px) -27px calc(50% - 23px) -2px;border-radius:99px;background:var(--plate)}.explore.near .bar>.logo img{filter:none}
 .explore.near .rod span{color:#fff;padding:4px 6px;margin:-10px -6px 0 0;border-radius:99px;background:var(--plate)}
 .explore.near .lift output{align-self:flex-end;width:max-content;margin:0 -10px 0 -999px;padding:4px 10px;border-radius:12px;background:var(--plate)}

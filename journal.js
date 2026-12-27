@@ -134,7 +134,7 @@ setInterval(()=>{
 
 // ---- the button and the quiet mark -------------------------------------------------------------------------------------------------------------------
 const BOOK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.7v13.6C7 18 10 18.6 12 20c2-1.4 5-2 8.5-1.7V4.7C17 4.5 14 5 12 6.5zM12 6.5V20"/></svg>';
-const button=document.createElement('button');button.type='button';button.className='journal-open';button.setAttribute('aria-haspopup','dialog');button.innerHTML=BOOK+'<span></span><b hidden></b>';bar.insertBefore(button,bar.querySelector('.code'));button.addEventListener('click',()=>show());
+const button=document.createElement('button');button.type='button';button.className='journal-open';button.setAttribute('aria-haspopup','dialog');button.innerHTML=BOOK+'<span></span><b hidden></b>';bar.insertBefore(button,bar.querySelector('.sound,.langs'));button.addEventListener('click',()=>show());
 const note=document.createElement('button');note.type='button';note.className='journal-note glass';note.hidden=true;note.innerHTML='<img alt="" width="64" height="40"><span><b></b><small></small></span>';box.append(note);note.addEventListener('click',()=>show());
 const live=document.createElement('p');live.className='journal-live';live.setAttribute('aria-live','polite');box.append(live);
 function count(){button.children[1].textContent=T('Журнал');button.title=T('Журнал открытий');button.setAttribute('aria-label',T('Журнал открытий'));const b=button.lastChild;b.hidden=!rows.size;b.textContent=rows.size;}

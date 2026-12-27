@@ -364,7 +364,7 @@ const CSS=`.sound{position:relative;z-index:31;display:flex;align-items:center;g
 @media(max-width:1699px){.sound .tell span{display:none}}
 @media(max-width:1359px){.sound .tell b{display:none}.sound .tell{min-width:32px;justify-content:center}}
 @media(max-width:1000px){.sound .tell{display:none}}
-@media(max-width:900px){.explore .bar .code{display:none}}
+
 @media(max-width:820px){.sound{position:static}.sound .tell{display:none}.sound-card{left:16px;right:16px;width:auto;top:auto;margin-top:6px}.sound-card{top:96px}}`;
 const css=document.createElement('style');css.textContent=CSS;document.head.append(css);
 const box=document.createElement('div');box.className='sound';

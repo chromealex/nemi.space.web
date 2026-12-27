@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Источники</title>
+<meta name="description" content="Авторы снимков, карт и каталогов">
+<meta name="theme-color" content="#070b1d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@100..900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070b1d;color:#e6ebf7;font:17px/1.55 Geologica,sans-serif}
+header,main{max-width:1080px;margin:auto;padding:20px 24px}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px}
+main{padding-bottom:80px;overflow-wrap:anywhere}
+a{color:#9fc4ff}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.15;margin:24px 0}
+h2{font-size:26px;line-height:1.2;margin:56px 0 16px}
+h3{font-size:20px;line-height:1.25;margin:36px 0 12px}
+code{font-size:.88em;color:#c3cde2}
+li{margin:8px 0}
+.wide{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 12px 10px 0;text-align:left;vertical-align:top;border-top:1px solid #ffffff24}
+th{border-top:0;color:#b6c1d8;font-weight:500}
+@media(max-width:700px){
+table,tbody,tr,td{display:block}
+thead{display:none}
+tr{padding:10px 0;border-top:1px solid #ffffff24}
+td{padding:2px 0;border:0}
+td:last-child{color:#b6c1d8}
+}
+</style>
+<script src="atlas/i18n.js"></script>
+</head>
+<body>
+<header><a href="./" aria-label="GENESIS, главная"><img src="genesis.svg" alt="GENESIS" width="126" height="48"></a></header>
+<main>
+<h1>Источники</h1>
+<p><span>Условия</span>: <a href="LICENSE.txt">LICENSE</a> · <a href="LICENSE-NONCOMMERCIAL.txt">LICENSE-NONCOMMERCIAL</a> · <a href="LICENSE-CC-BY-NC.txt">LICENSE-CC-BY-NC</a> · <a href="LICENSE-CC-BY.txt">LICENSE-CC-BY</a> · <a href="LICENSE-APACHE.txt">LICENSE-APACHE</a> · <a href="NOTICE.txt">NOTICE</a></p>
+<div lang="ru">
+<section id="maps">
+<h2>Источники карт, орбит и имён</h2>
+<p>Наша собственная работа на сайте: код под PolyForm Noncommercial 1.0.0, модели, картинки и тексты под CC BY-NC 4.0. Продавать их нельзя, что под какой лицензией, сказано в <a href="LICENSE.txt">условиях</a>. Чужие работы ниже остаются на своих условиях.</p>
+<p>Сайт публикует этот файл вместе с данными. Как всё собрано: <code>docs/solar.md</code>. Полный список для SDK: <a href="NOTICE.txt">NOTICE</a>.</p>
+<p>Файлы с пометкой CC BY-SA и ODbL и после наших правок остаются под той же лицензией. Названия и логотипы GENESIS и AIVERSE лицензией не отдаются.</p>
+<h3>Солнечная система</h3>
+<div class="wide"><table><thead><tr><th>Что</th><th>Откуда и кто</th><th>Условия</th></tr></thead><tbody>
+<tr><td>Меркурий, Луна, Ио, Европа, Ганимед, Каллисто, Мимас, Энцелад, Тефия, Диона, Рея, Титан, Япет, Тритон, Плутон, Харон, Церера: мозаики и высоты</td><td>USGS Astrogeology, NASA, JPL, APL, SwRI, DLR</td><td>общественное достояние</td></tr>
+<tr><td>Цвет Плутона</td><td>«Новые горизонты», MVIC, снимок <a href="https://planetary.s3.amazonaws.com/web/assets/pictures/20200113_933_BIG_P_COLOR_2_TRUE_COLOR1_1980.jpg">в естественных цветах</a>: NASA / JHUAPL / SwRI / Alex Parker</td><td>снимки NASA, с указанием авторов</td></tr>
+<tr><td><code>jupiter/color.jpg</code></td><td>Askaniy Anpilogov, 2018, по снимкам NASA / JPL-Caltech / SSI / SwRI / MSSS / ASI / INAF / JIRAM / Björn Jónsson (CelestiaContent); усилен контраст, сглажены полюса</td><td>CC BY 3.0</td></tr>
+<tr><td><code>saturn/color.jpg</code></td><td>Askaniy Anpilogov, 2019, по снимкам NASA / JPL-Caltech и карте Björn Jónsson (CelestiaContent); усилен контраст, сглажены полюса</td><td>CC BY 3.0</td></tr>
+<tr><td><code>saturn/rings.png</code></td><td>прозрачность: покрытие Беты Центавра кольцами 18.08.2008, Cassini UVIS, NASA PDS, Ring-Moon Systems Node, <a href="https://pds-rings.seti.org/cassini/uvis/">COUVIS_8001</a> (Colwell et al., 2010, Astron. J. 140, 1569); оттенок: мозаика <a href="https://science.nasa.gov/photojournal/expanse-of-ice/">PIA08389</a>, NASA / JPL / Space Science Institute, ослаблен; яркость задана нами по плотности кольца</td><td>свободно, с указанием источника</td></tr>
+<tr><td><code>uranus/color.jpg</code>, <code>neptune/color.jpg</code></td><td><code>tools/solar/ice.py</code>: цвет посчитан по спектрам E. Karkoschka (PDS, gbat_0001, doi:10.17189/2bp8-k793), широты и места облаков из литературы, рисунок облаков свой</td><td>числа: общественное достояние; карты наши</td></tr>
+<tr><td><code>uranus/rings.png</code>, <code>neptune/rings.png</code></td><td><code>tools/solar/ice.py</code>: радиусы, ширины, эксцентриситеты и оптические толщины из литературы (docs/ice-giants.md); у Нептуна толщина умножена на 10</td><td>числа</td></tr>
+<tr><td><code>haumea/rings.png</code>, <code>quaoar/rings.png</code>, <code>chariklo/rings.png</code></td><td><code>tools/solar/small_rings.py</code>: радиусы, ширины и плотности по покрытиям звёзд, Ortiz et al., 2017; Pereira et al., 2023; Morgado et al., 2021; слабые части колец Квавара умножены на 10</td><td>числа</td></tr>
+<tr><td>Облако Оорта</td><td>расстояния: Vokrouhlický et al., 2019, <a href="https://arxiv.org/abs/1909.10366">arXiv 1909.10366</a>; точки расставлены расчётом</td><td>числа</td></tr>
+<tr><td>Зодиакальный свет</td><td>Leinert et al., 1998, <a href="https://doi.org/10.1051/aas:1998105">A&amp;AS 127, 1</a>; рассеяние Hong, 1985; граница пыли по «Пионеру-10», Hanner et al., 1974</td><td>числа</td></tr>
+<tr><td><code>sun/color.jpg</code></td><td>Ruslan Kabatsayev, 2025, по снимкам SDO / HMI (Stellarium); уменьшена</td><td>CC BY-SA 4.0, этот файл тоже</td></tr>
+<tr><td>Миранда, Ариэль, Умбриэль, Титания, Оберон: карты</td><td>ItzImcool, 2024–2026, Paul Schenk, 2020, NASA / JPL / Ted Stryk, у Умбриэля ещё Phil Stooke, 2006 (CelestiaContent); повёрнуты к северу МАС, усилен контраст, неснятая половина продолжена</td><td>CC BY-SA 4.0, эти карты (<code>miranda</code>, <code>ariel</code>, <code>umbriel</code>, <code>titania</code>, <code>oberon</code>: <code>globe/color.jpg</code>) тоже</td></tr>
+<tr><td>Веста: высоты и мозаика</td><td>Dawn, NASA / JPL-Caltech / UCLA / MPS / DLR / IDA, USGS Astrogeology</td><td>общественное достояние</td></tr>
+<tr><td>Формы (<code>shape.bin</code>) Фобоса и Деймоса</td><td>Ernst et al., 2023, <a href="https://doi.org/10.1186/s40623-023-01814-7">https://doi.org/10.1186/s40623-023-01814-7</a></td><td>CC BY 4.0</td></tr>
+<tr><td>Формы Паллады, Гигеи, Юноны</td><td>Vernazza et al., 2021, A&amp;A 654, A56</td><td>CC BY 4.0</td></tr>
+<tr><td>Форма Психеи</td><td>Michael K. Shepard et al., 2021, Planet. Sci. J. 2, 125</td><td>CC BY 4.0</td></tr>
+<tr><td>Формы Никты и Гидры</td><td>Simon Porter, 2021</td><td>CC BY 4.0</td></tr>
+<tr><td><code>moons.json</code>: размеры, оси, цвета и вращение малых спутников</td><td>Grav et al., 2015 (NEOWISE); Denk &amp; Mottola, 2019 (Cassini ISS); Graykowski &amp; Jewitt, 2018; Hedman et al., 2020; Karkoschka, 2001 и 2003; остальное JPL и Minor Planet Center, часть чисел по таблицам Википедии; весь список в начале <code>tools/solar/moons.py</code></td><td>факты; форма, грунт и значки <code>moons/</code> рассчитаны нами</td></tr>
+<tr><td>Межзвёздные гости: орбиты, размеры, периоды</td><td>NASA / JPL Small-Body Database; Mashchenko, 2019; Jewitt &amp; Seligman, 2022; Jewitt et al., 2020; снимки ядра 3I/ATLAS «Хабблом» (arXiv 2601.21569)</td><td>числовые факты</td></tr>
+<tr><td>Хвосты комет: длина у Галлея, Борелли, Чурюмова — Герасименко</td><td>ESO, 1986 (eso8607); arXiv astro-ph/0201067; Snodgrass et al., 2017 (arXiv 1705.10539). У Темпеля 1, Вильда 2 и Хартли 2 оценка GENESIS</td><td>числовые факты</td></tr>
+<tr><td><code>moons.json</code>: Орк, Хаумеа, Квавар, Макемаке, Гун-гун, Эрида, Седна, их спутники, орбиты Диморфа и Селама, Дактиль</td><td>Brown &amp; Schaller, 2007; Holler et al., 2021; Proudfoot et al., 2024; Ortiz et al., 2017; Braga-Ribas et al., 2025; Brown &amp; Butler, 2018 и 2023; Kiss et al., 2019; Parker et al., 2016; Pál et al., 2012; Daly et al., 2023; Richardson et al., 2024; Belton et al., 1996. Числа взяты по статьям Википедии о каждом теле</td><td>факты; форма, грунт и значки <code>moons/</code> рассчитаны нами</td></tr>
+<tr><td><code>moons.json</code>: Орк, Хаумеа, Квавар, Макемаке, Гун-гун, Эрида, Седна, Харикло, Хирон, Салация, Варуна, Варда, Иксион, Мани, их спутники, орбиты Диморфа и Селама, Дактиль</td><td>Brown &amp; Schaller, 2007; Holler et al., 2021; Proudfoot et al., 2024; Ortiz et al., 2017; Braga-Ribas et al., 2025; Brown &amp; Butler, 2018 и 2023; Kiss et al., 2019; Parker et al., 2016; Pál et al., 2012; Daly et al., 2023; Richardson et al., 2024; Morgado et al., 2021; Ortiz et al., 2023; Lellouch et al., 2013; Souami et al., 2020; Levine et al., 2021; Rommel et al., 2023; часть чисел по страницам Википедии; Belton et al., 1996. Числа взяты по статьям Википедии о каждом теле</td><td>факты; форма, грунт и значки <code>moons/</code> рассчитаны нами</td></tr>
+<tr><td>Форма Итокавы; форма и карта Рюгу</td><td>Gaskell et al.; Watanabe et al., 2019; Yokota et al., 2021, Planet. Sci. J. 2, 177; Askaniy Anpilogov, 2026; ISAS / JAXA</td><td>CC BY 4.0</td></tr>
+<tr><td>Форма и карта кометы Чурюмова — Герасименко</td><td>ESA / Rosetta / NAVCAM; карта: ItzImcool, 2026, ESA / Rosetta / MPS for OSIRIS Team MPS / UPD / LAM / IAA / SSO / INTA / UPM / DASP / IDA</td><td>форма CC BY-SA 3.0 IGO, карта CC BY-SA 4.0, наши файлы тоже</td></tr>
+<tr><td>Формы Пана, Дафниса, Атласа, Прометея, Пандоры, Эпиметея, Януса, Елены, Телесто, Калипсо, Гипериона</td><td>Thomas, Joseph, Ansty, NASA PDS</td><td>CC0</td></tr>
+<tr><td>Формы Фивы и Матильды; Иды; Эроса; Бенну; Лютеции; Тутатиса; Дидима; Аррокота</td><td>Stooke; Thomas et al.; Gaskell; OSIRIS-REx Altimetry Working Group; Jorda et al.; Hudson, Ostro, Scheeres; Daly et al.; Porter; всё NASA PDS</td><td>CC0</td></tr>
+<tr><td>Формы Амальтеи, Лариссы, Протея (Stooke) и Фебы (Gaskell)</td><td>NASA PDS, таблицы радиусов из @johnmorrisdotca/wakusei-planets (MIT)</td><td>общественное достояние</td></tr>
+<tr><td>Карта Фебы</td><td>NASA / JPL / Space Science Institute, «Кассини» ISS; полюса продолжены в @johnmorrisdotca/wakusei-planets (MIT)</td><td>общественное достояние</td></tr>
+<tr><td>Карты Фобоса, Эроса, Матильды, Никты, Гидры</td><td>Askaniy Anpilogov, 2019–2022; первые три по картам P. Stooke, NASA PDS</td><td>CC BY 3.0</td></tr>
+<tr><td>Карта Бенну</td><td>Askaniy Anpilogov, 2023, Lunar and Planetary Laboratory, University of Arizona</td><td>CC BY 3.0</td></tr>
+<tr><td>Карта Аррокота</td><td>Roman Tkachenko, Askaniy Anpilogov, 2023</td><td>CC BY 3.0</td></tr>
+<tr><td>Карты Деймоса, Итокавы (Stooke) и Дидима (Daly et al.)</td><td>NASA PDS</td><td>CC0</td></tr>
+<tr><td>Карты Амальтеи, Фивы, Иды, Протея и малых спутников Сатурна, Гипериона</td><td>ItzImcool, 2024–2026; у спутников Сатурна по снимкам NASA / JPL-Caltech / Space Science Institute, у Протея NASA / JPL</td><td>CC BY 4.0</td></tr>
+<tr><td>Карта Лютеции</td><td>ItzImcool, 2024, ESA 2010 MPS for OSIRIS Team MPS / UPD / LAM / IAA / RSSD / INTA / UPM / DASP / IDA</td><td>CC BY-SA 4.0, наш <code>lutetia/color.jpg</code> тоже</td></tr>
+<tr><td>Формы кометы Галлея и Гаспры</td><td>Phil Stooke, по снимкам «Джотто», «Вег» и «Галилео», NASA PDS</td><td>общественное достояние</td></tr>
+<tr><td>Формы комет Темпеля 1 и Хартли 2</td><td>T. Farnham, P. Thomas, NASA PDS Small Bodies Node, по снимкам Deep Impact, Stardust-NExT и EPOXI</td><td>общественное достояние</td></tr>
+<tr><td>Форма кометы Вильда 2 (снятая сторона)</td><td>NASA PDS Small Bodies Node, модель по снимкам навигационной камеры Stardust, версия 2.1; неснятая сторона сделана для GENESIS</td><td>общественное достояние</td></tr>
+<tr><td><code>borrelly/shape.bin</code></td><td>сделана для GENESIS (<code>tools/solar/rocks.py</code>) по размерам и изгибу со снимков Deep Space 1, NASA / JPL</td><td>CC BY-NC 4.0</td></tr>
+<tr><td>Форма Штейнса; форма и карта Диморфа до удара</td><td>Jorda et al.; Daly et al., 2023; NASA PDS. Кратер Диморфа сделан для GENESIS по первым снимкам «Геры»</td><td>CC0</td></tr>
+<tr><td>Карта Штейнса</td><td>ItzImcool, ESA / Rosetta / MPS for OSIRIS Team MPS / UPD / LAM / IAA / RSSD / INTA / UPM / DASP / IDA</td><td>CC BY-SA 4.0, наш <code>steins/color.jpg</code> тоже</td></tr>
+<tr><td>Карта Гаспры</td><td>ItzImcool, по снимкам «Галилео», NASA / JPL</td><td>CC BY 4.0</td></tr>
+<tr><td>Формы и карты Динкинеша и Селама</td><td>ItzImcool, domi9, по снимкам «Люси», NASA / Goddard / SwRI / Johns Hopkins APL</td><td>CC BY 4.0</td></tr>
+<tr><td>Форма Дональдджохансона; его карта</td><td>DLR; ItzImcool, по снимкам «Люси», NASA / Goddard / SwRI / Johns Hopkins APL</td><td>форма CC0, карта CC BY 4.0</td></tr>
+<tr><td>Формы и карты Торифунэ и Камоалевы</td><td>ItzImcool, по снимкам ISAS / JAXA и опубликованному снимку «Тяньвэнь-2», CNSA; карта Камоалевы нарисована</td><td>CC BY 4.0</td></tr>
+<tr><td>Что изменено в формах и картах неправильных тел</td><td>швы сшиты, грубые формы скруглены, частые прорежены в Blender; карты переведены в серый, подкрашены, выровнена яркость</td><td></td></tr>
+<tr><td><code>rocks.bin</code>: валуны</td><td>сделаны в Blender для GENESIS (<code>tools/solar/rocks.py</code>)</td><td>CC BY-NC 4.0</td></tr>
+<tr><td><code>orbits.json</code>: спутники, карликовые планеты, астероиды, кометы</td><td>NASA / JPL SSD, собрано в @johnmorrisdotca/wakusei-planets (MIT)</td><td>числа</td></tr>
+<tr><td><code>small/</code>: все астероиды и кометы</td><td>NASA / JPL Small-Body Database, <a href="https://ssd.jpl.nasa.gov/tools/sbdb_query.html">https://ssd.jpl.nasa.gov/tools/sbdb_query.html</a>, по наблюдениям, собранным в Центре малых планет МАС; дата снимка в <code>small/small.json</code></td><td>с указанием источника</td></tr>
+<tr><td><code>main.bin</code></td><td>Minor Planet Center, International Astronomical Union, MPCORB от 21.10.2026. Свежая копия: <a href="https://www.minorplanetcenter.org/iau/MPCORB/MPCORB.DAT">https://www.minorplanetcenter.org/iau/MPCORB/MPCORB.DAT</a>. Заголовок каталога: <code>MPCORB-header.txt</code></td><td>условия в заголовке</td></tr>
+<tr><td><code>kuiper.bin</code></td><td>тела за Нептуном: JPL Small-Body Database (проект Cosmos)</td><td>числа</td></tr>
+<tr><td><code>iss</code>, <code>hubble</code>, <code>lro</code>, <code>juno-probe</code>, <code>webb</code></td><td>NASA 3D Resources, <a href="https://github.com/nasa/NASA-3D-Resources">https://github.com/nasa/NASA-3D-Resources</a>, подготовлены в Blender; крылья и нутро трубы «Хаббла» и мелкая фактура обшивки (<code>skin.webp</code>) сделаны для GENESIS</td><td>свободно, с указанием NASA</td></tr>
+<tr><td><code>examples/craft/models</code>: Messenger, Cassini, Galileo, Voyager, Pioneer, Ulysses, Dawn, NEAR, OSIRIS-REx, Rosetta, Deep Impact, Deep Space 1, Stardust, Parker, STEREO, SOHO, ACE, Wind, DSCOVR, Kepler, Spitzer, Juno</td><td>NASA 3D Resources, <a href="https://github.com/nasa/NASA-3D-Resources">https://github.com/nasa/NASA-3D-Resources</a>, подготовлены <code>tools/craft/nasa.mjs</code></td><td>свободно, с указанием NASA</td></tr>
+<tr><td><code>examples/craft/models</code>: Perseverance, Curiosity, Spirit и Opportunity, InSight, Ingenuity, Viking, Mars Odyssey, MGS, MAVEN</td><td>NASA 3D Resources, <a href="https://github.com/nasa/NASA-3D-Resources">https://github.com/nasa/NASA-3D-Resources</a>, поверхность дорисована <code>tools/craft/mars_skin.py</code></td><td>свободно, с указанием NASA</td></tr>
+<tr><td><code>examples/craft/models</code>: остальные аппараты</td><td>сделаны в Blender для GENESIS (<code>tools/craft/far.py</code>)</td><td>CC BY-NC 4.0</td></tr>
+<tr><td><code>examples/craft/&lt;тело&gt;.json</code>: траектории <code>path</code></td><td>JPL Horizons, <a href="https://ssd.jpl.nasa.gov/horizons">https://ssd.jpl.nasa.gov/horizons</a>, <code>tools/craft/paths.py</code></td><td>с указанием источника</td></tr>
+<tr><td><code>live/</code> на сайте</td><td>CelesTrak и JPL Horizons, <a href="https://ssd.jpl.nasa.gov/horizons">https://ssd.jpl.nasa.gov/horizons</a>, обновляются раз в сутки</td><td>с указанием источника</td></tr>
+<tr><td><code>satellites.bin</code>, <code>satellites.txt</code></td><td>CelesTrak, <a href="https://celestrak.org">https://celestrak.org</a>, по данным U.S. Space Force через Space-Track.org, снимок 17.10.2026</td><td>с указанием источника</td></tr>
+<tr><td><code>examples/atlas/climate.js</code>: температура воздуха Земли и водяной пар над ней</td><td>ERA5 за 1990–2019, Copernicus Climate Change Service / ECMWF, климатология WeatherBench 2, <code>tools/reproduce/air_temperature.py</code>. Contains modified Copernicus Climate Change Service information</td><td>CC BY 4.0, с указанием источника</td></tr>
+<tr><td><code>examples/atlas/gases.js</code> и <code>air</code> в <code>bodies.json</code>: состав атмосфер, только числа</td><td>Планетные справки NASA (nssdc.gsfc.nasa.gov/planetary/factsheet); воздух Земли выше 86 км: U.S. Standard Atmosphere 1976; Марс: Trainer et al. 2019 (Curiosity); Титан: Niemann et al. 2010 («Гюйгенс»); Юпитер: Niemann et al. 1998 (зонд «Галилео»), <a href="https://public.websites.umich.edu/~atreya/Articles/1998_Chemical_Comp_Measurements.pdf">https://public.websites.umich.edu/~atreya/Articles/1998_Chemical_Comp_Measurements.pdf</a>; разброс гелия Сатурна: <a href="https://arxiv.org/abs/2304.09215">https://arxiv.org/abs/2304.09215</a> и работы, на которые она ссылается</td><td>факты, с указанием источника</td></tr>
+<tr><td><code>examples/world/seasons/earth.bin</code>: снег, лёд моря, влага почвы и тепло Земли по месяцам</td><td>ERA5 за 2016–2025, Copernicus Climate Change Service / ECMWF, копия ARCO-ERA5, <code>tools/seasons/pack.py</code>. Contains modified Copernicus Climate Change Service information 2026; ни Европейская комиссия, ни ECMWF за это использование не отвечают</td><td>CC BY 4.0, с указанием источника</td></tr>
+<tr><td><code>examples/world/silt/earth.bin</code>: цвет воды у берегов и в озёрах Земли</td><td>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium; снимок RGBNIR, вычтены блики и дымка, <code>tools/silt/pack.py</code></td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td></tr>
+<tr><td>Положения материков Земли в прошлом (<code>examples/planets/earth-plates.*</code>)</td><td>Cao et al. 2024, Geoscience Frontiers 15, 101922, <a href="https://doi.org/10.5281/zenodo.13628813">Zenodo</a>, изменены: мелкие плиты присоединены к соседним</td><td>CC BY 4.0</td></tr>
+<tr><td>Средняя температура Земли за 480 млн лет (<code>HEAT</code> в <code>examples/atlas/time.js</code>)</td><td>Judd et al. 2024, Science 385, eadk3705, <a href="https://github.com/EJJudd/PhanDA">PhanDA</a>, взяты медианы по ярусам</td><td>CC BY 4.0</td></tr>
+<tr><td>Рельеф Земли в прошлом (<code>examples/planets/earth-past.png</code>)</td><td>Scotese &amp; Wright 2018, PaleoDEM, <a href="https://doi.org/10.5281/zenodo.5460860">Zenodo</a>, изменён: уменьшен и перенесён на сегодняшние места</td><td>CC BY 4.0</td></tr>
+<tr><td><code>names.json</code></td><td>названия из <a href="https://www.wikidata.org/wiki/Wikidata:Licensing">Wikidata</a> (<code>tools/solar/names.txt</code>); большая часть русских имён задана нами</td><td>CC0 1.0</td></tr>
+<tr><td>Возраст лунных морей (шкала возраста)</td><td>счёт кратеров: Hiesinger et al. 2000, 2003, 2010, 2011</td><td>числа из научных статей</td></tr>
+<tr><td>Названия деталей поверхности</td><td>IAU Gazetteer of Planetary Nomenclature, USGS</td><td>общественное достояние</td></tr>
+</tbody></table></div>
+<h3>Ночное небо</h3>
+<ul>
+<li>Млечный Путь (<code>examples/atlas/milkyway.jpg</code>): «Milky Way 360 equirectangular rendering with foreground stars removed», Kevin Loch (Kevinmloch, bsrender), по каталогу Gaia EDR3, ESA/Gaia/DPAC. CC BY-SA 4.0, изменён: сглажен в тёмных местах, цвет ослаблен, уменьшен.</li>
+</ul>
+<h3>Места катастроф на Земле</h3>
+<ul>
+<li>Поиск MH370 (<code>examples/world/traces.txt</code>): осмотренное дно, дуга и находки из <a href="https://github.com/lilani-dk/mh370-open-search-map">mh370-open-search-map</a>, CC BY 4.0, внутри данные Geoscience Australia, CC BY 4.0; контуры упрощены.</li>
+<li>«Челленджер» и «Колумбия»: отчёты комиссии Роджерса (1986) и CAIB (2003), общественное достояние США.</li>
+<li>Земля в местах землетрясений (<code>examples/world/plots</code>): изменённые данные Copernicus Sentinel-2 (2025–2026), классы <a href="https://esa-worldcover.org">ESA WorldCover 2021</a> (© ESA WorldCover project, содержит изменённые данные Copernicus Sentinel), CC BY 4.0. Планы построек из Overture Maps (© OpenStreetMap contributors, ODbL).</li>
+<li>Звёзды общей сцены (<code>examples/world/data/stars.bin</code>): каталог <a href="https://github.com/astronexus/HYG-Database">HYG 4.1</a>, David Nash. CC BY-SA 4.0, наш файл тоже.</li>
+<li>Другие галактики (<code>examples/world/galaxies/galaxies.bin</code>): обзор 2MRS (Huchra и др., 2012) и каталог близких галактик (Караченцев и др., 2013) через NASA HEASARC, позиционные углы из <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> (Mattia Verga). CC BY-SA 4.0, наш файл тоже. Дальше края каталога галактики нарисованы.</li>
+<li>Звёздные скопления (<code>examples/world/clusters.json</code>, <code>examples/world/clusters/</code>): звёзды и движения из <a href="https://www.cosmos.esa.int/gaia">Gaia DR3</a>, ESA/Gaia/DPAC; массы, размеры и плотность шаровых скоплений из <a href="https://people.smp.uq.edu.au/HolgerBaumgardt/globular/">базы Хольгера Баумгардта</a> (Baumgardt, Hilker 2018; Baumgardt, Vasiliev 2021); доля металлов из <a href="https://physics.mcmaster.ca/~harris/mwgc.dat">каталога Уильяма Харриса</a> (Harris 1996, издание 2010 года); яркие звёзды из HYG 4.1. CC BY-SA 4.0, наши файлы тоже.</li>
+<li>Туманности (<code>examples/world/nebulae/</code>): снимки ESA/Hubble, NOIRLab и ESO, CC BY 4.0, изменены: звёзды убраны, свет разложен по объёму, глубина нарисована по форме из исследований (<a href="https://arxiv.org/abs/2110.01464">Maíz Apellániz et al.</a>, <a href="https://doi.org/10.1146/annurev.astro.39.1.99">O&#x27;Dell</a>, <a href="https://arxiv.org/abs/1504.03323">McLeod et al.</a>, <a href="https://arxiv.org/abs/2309.14637">Karim et al.</a>, <a href="https://arxiv.org/abs/2209.13302">Mužić et al.</a>, <a href="https://arxiv.org/abs/1903.08096">Pietrzyński et al.</a>, <a href="https://arxiv.org/abs/1804.09378">Gaia Collaboration</a>, <a href="https://arxiv.org/abs/2308.09027">Wesson et al.</a>, <a href="https://arxiv.org/abs/2209.01313">Clairmont, Steffen, Koning</a>, <a href="https://arxiv.org/abs/0711.4359">Meaburn et al.</a>, <a href="https://arxiv.org/abs/2306.01617">Lin et al.</a>, <a href="https://arxiv.org/abs/2101.02709">Martin, Milisavljevic, Drissen</a>, <a href="https://arxiv.org/abs/1501.07283">Milisavljevic, Fesen</a>, <a href="https://arxiv.org/abs/2109.05368">Fesen et al.</a>, <a href="https://arxiv.org/abs/astro-ph/0505539">O&#x27;Dell</a>, <a href="https://simbad.u-strasbg.fr/simbad/sim-basic?Ident=NGC+7293">SIMBAD, Gaia</a>, <a href="https://arxiv.org/abs/2404.15816">Abergel et al.</a>, <a href="https://arxiv.org/abs/2103.07922">Shull, Darling, Danforth</a>, <a href="https://arxiv.org/abs/2111.01902">Kalari</a>). <a href="https://esahubble.org/images/heic0601a/">Туманность Ориона</a>: NASA, ESA, M. Robberto (STScI/ESA) and the Hubble Space Telescope Orion Treasury Project Team; <a href="https://esahubble.org/images/heic1501a/">Столпы Творения</a>: NASA, ESA/Hubble and the Hubble Heritage Team; <a href="https://noirlab.edu/public/images/noirlab2424a/">Туманность Розетка</a>: CTIO/NOIRLab/DOE/NSF/AURA. Image processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), D. de Martin &amp; M. Zamani (NSF NOIRLab); <a href="https://esahubble.org/images/heic1206a/">Туманность Тарантул</a>: NASA, ESA, ESO, D. Lennon and E. Sabbi (ESA/STScI), J. Anderson, S. E. de Mink, R. van der Marel, T. Sohn, and N. Walborn (STScI), N. Bastian (Excellence Cluster, Munich), L. Bedin (INAF, Padua), E. Bressert (ESO), P. Crowther (Sheffield), A. de Koter (Amsterdam), C. Evans (UKATC/STFC, Edinburgh), A. Herrero (IAC, Tenerife), N. Langer (AifA, Bonn), I. Platais (JHU) and H. Sana (Amsterdam); <a href="https://noirlab.edu/public/images/noao-m45/">Туманность Меропы</a>: NOIRLab/NSF/AURA/T.A. Rector (University of Alaska Anchorage), R. Cool (University of Arizona) and WIYN; <a href="https://esahubble.org/images/heic1310a/">Туманность Кольцо</a>: NASA, ESA, and C. Robert O’Dell (Vanderbilt University); <a href="https://esahubble.org/images/heic0414a/">Туманность Кошачий Глаз</a>: ESA, NASA, HEIC and The Hubble Heritage Team (STScI/AURA); <a href="https://esahubble.org/images/heic0910h/">Туманность Бабочка</a>: NASA, ESA and the Hubble SM4 ERO Team; <a href="https://esahubble.org/images/heic0515a/">Крабовидная туманность</a>: NASA, ESA and Allison Loll/Jeff Hester (Arizona State University). Acknowledgement: Davide De Martin (ESA/Hubble); <a href="https://esahubble.org/images/heic0609a/">Остаток взрыва Кассиопея A</a>: NASA, ESA, and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration. Acknowledgement: Robert A. Fesen (Dartmouth College, USA) and James Long (ESA/Hubble); <a href="https://noirlab.edu/public/images/noao1209a/">Туманность Вуаль</a>: T.A. Rector (University of Alaska Anchorage) and WIYN/NOIRLab/NSF/AURA; <a href="https://www.eso.org/public/images/eso0907a/">Туманность Улитка</a>: ESO; <a href="https://www.eso.org/public/images/eso0202a/">Туманность Конская Голова</a>: ESO; <a href="https://www.eso.org/public/images/eso0905a/">Туманность Киля</a>: ESO/IDA/Danish 1.5 m/R.Gendler, J-E. Ovaldsen, C. Thone, and C. Feron; <a href="https://www.eso.org/public/images/eso0930a/">Трёхраздельная туманность</a>: ESO.</li>
+<li>Рисунки дисков галактик (<code>examples/world/galaxies/galaxies.webp</code>): снимки 16 галактик <a href="https://www.sdss.org">Sloan Digital Sky Survey</a>, CC BY 4.0, изменены: убраны звёзды переднего плана, диски повёрнуты плашмя, уменьшены.</li>
+<li>Реликтовый свет (<code>examples/world/cosmos/relic.webp</code>): карта температуры Planck 2018 SMICA, © ESA and the Planck Collaboration, получена из NASA/IPAC IRSA, места за Млечным Путём заполнены авторами карты; изменена: убраны среднее и диполь, сглажена до 12 угловых минут, контраст усилен.</li>
+<li>Планеты в истории Вселенной (<code>examples/world/cosmos/worlds.webp</code>): уменьшенные карты этих же планет и спутников, источники у каждой выше; древние материки (<code>past.webp</code>): Cao и др., 2024, и Scotese, Wright, 2018, CC BY 4.0, сведены в <code>examples/drift.py</code>.</li>
+<li>Космическая паутина (<code>examples/world/cosmos/web.bin</code>): наш расчёт с числами Planck 2018 (Planck Collaboration VI, 2020).</li>
+<li>Диски 41 знаменитых галактик (<code>examples/world/galaxies/own/</code>): снимки с Wikimedia Commons, изменены: убраны звёзды переднего плана, диск повёрнут плашмя, недостающие края дополнены с другой стороны, уменьшены. Каждый рисунок под лицензией своего снимка. M31: Lviatour, CC BY-SA 2.5; M33: NASA/JPL-Caltech, общественное достояние; M51: NASA and European Space Agency, общественное достояние; M81: Ken Crawford, CC BY-SA 4.0; M83: NASA, ESA, and the Hubble Heritage Team (STScI/AURA), общественное достояние; M100, NGC 2442: ESO/IDA/Danish 1.5 m/R. Gendler, J.-E. Ovaldsen, C. C. Thöne and C. Féron, CC BY 4.0; NGC 4258: NASA, ESA, the Hubble Heritage Team (STScI/AURA), and R. Gendler, общественное достояние; NGC 6946: Renseb (Wikipedia), общественное достояние; IC 342: NOIRLab/NSF/AURA/T.A. Rector &amp; H. Schweiker, CC BY 4.0; Малое Магелланово Облако: CTIO/NOIRLab/NSF/AURA/SMASH/D. Nidever, CC BY 4.0; NGC 4826: NASA and The Hubble Heritage Team (AURA/STScI), общественное достояние; NGC 7479: NASA Hubble, CC BY 2.0; NGC 1300: NASA, ESA, and The Hubble Heritage Team (STScI/AURA), общественное достояние; NGC 4579, NGC 5055, NGC 4501, NGC 4548, NGC 4254, NGC 4725: Adam Block/Mount Lemmon SkyCenter/University of Arizona, CC BY-SA 3.0 US; NGC 3627, NGC 2403: Ngc1535 (Commons), Adam Block/Mount Lemmon SkyCenter, CC BY-SA 4.0; NGC 1068: NASA, ESA &amp; A. van der Hoeven, общественное достояние; NGC 3368: ESO/Oleg Maliy, CC BY 3.0; NGC 1097, NGC 1365, NGC 300, NGC 7424, NGC 1398, NGC 1637: ESO, CC BY 4.0; NGC 1566, NGC 1672: Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA, CC BY 4.0; NGC 7331: NASA/JPL-Caltech/M. Regan (STScI) et al., общественное достояние; NGC 628: ESO/PESSTO/S. Smartt, CC BY 4.0; NGC 1313: ESO, Henri Boffin, CC BY 4.0; NGC 1232: ESO/IDA/Danish 1.5 m/R.Gendler and A. Hornstrup, CC BY 4.0; NGC 3351, NGC 1187, NGC 6744: ESO, CC BY 3.0; Колесо Телеги: ESA/Hubble &amp; NASA, общественное достояние; Объект Хога: NASA and The Hubble Heritage Team (STScI/AURA), общественное достояние.</li>
+<li>Снимки галактик в карточках (<code>examples/world/galaxies/photos/</code>): 196 снимков с <a href="https://commons.wikimedia.org">Wikimedia Commons</a>, уменьшены. Автор и лицензия стоят под каждым снимком, страница снимка открывается из карточки, весь список лежит в <a href="#photos">photos.json</a>.</li>
+<li>Числа в карточках галактик (<code>examples/world/galaxies/facts/</code>): кроме каталогов выше, Third Reference Catalogue (de Vaucouleurs и др., 1991), каталог сверхновых обсерватории Азиаго (Barbon и др., до 2015 года) и каталог систем шаровых скоплений (Harris и др., 2013) через <a href="https://heasarc.gsfc.nasa.gov">NASA HEASARC</a>; открыватели и годы из <a href="https://www.wikidata.org">Wikidata</a>, CC0; чёрные дыры в середине из Harris и др. (2013) и из списка чёрных дыр сцены. CC BY-SA 4.0, наши файлы тоже.</li>
+<li>Млечный Путь общей сцены (<code>examples/world/data/milkyway.jpg</code>): тот же автор, источник и лицензия, что выше.</li>
+</ul>
+<h3>Земля</h3>
+<div class="wide"><table><thead><tr><th>Что</th><th>Откуда и кто</th><th>Условия</th></tr></thead><tbody>
+<tr><td>Леса, травы, льды, цвет суши (<code>earth-cover.jpg</code>, <code>earth-color.jpg</code>, <code>earth-photo.jpg</code>, <code>earth-photo-half.jpg</code>)</td><td>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium; усреднено и перекрашено</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td></tr>
+<tr><td>Высоты суши и дна</td><td><a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen, AWS): 3DEP, SRTM, GMTED2010 (USGS), ETOPO1 (NOAA), ArcticDEM, EU-DEM, Kartverket, Geoscience Australia, LINZ, offene Daten Österreichs, Environment Agency, Канада, INEGI</td><td>с указанием источников, полностью в <a href="NOTICE.txt">NOTICE</a></td></tr>
+<tr><td>Высоты ледников</td><td>produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved</td><td>с этой подписью и условиями из <a href="NOTICE.txt">NOTICE</a></td></tr>
+<tr><td>Берега</td><td>Natural Earth</td><td>общественное достояние</td></tr>
+<tr><td>Температура моря</td><td>NOAA OISST v2.1</td><td>общественное достояние</td></tr>
+<tr><td>Города, дороги, рельсы, планы знаменитых зданий</td><td>© OpenStreetMap contributors, Overture Maps Foundation; дома также Microsoft, Google, Esri Community Maps contributors</td><td><a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>, готовые клетки на сайте тоже</td></tr>
+<tr><td>Огни городов</td><td>Black Marble, NASA Earth Observatory</td><td>общественное достояние</td></tr>
+<tr><td>Самолёты</td><td><a href="https://adsb.lol">adsb.lol</a></td><td><a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>, файл <code>aircraft.bin</code> тоже</td></tr>
+<tr><td>Прогулка в Амбосели</td><td>рельеф и Килиманджаро: SRTM через Terrain Tiles, как выше; слоны, жирафы и зебры: свои модели, Blender</td><td>как у GENESIS</td></tr>
+<tr><td>Тела людей на улицах</td><td>основа <a href="https://github.com/makehumancommunity/makehuman">MakeHuman</a></td><td>CC0 1.0</td></tr>
+</tbody></table></div>
+<h3>Луна, Марс и Венера</h3>
+<div class="wide"><table><thead><tr><th>Что</th><th>Откуда и кто</th><th>Условия</th></tr></thead><tbody>
+<tr><td>Цвет и рельеф Луны</td><td><a href="https://svs.gsfc.nasa.gov/4720/">CGI Moon Kit</a>: NASA&#x27;s Scientific Visualization Studio, Ernie Wright (USRA), Noah Petro (NASA/GSFC), LROC WAC, LOLA; SLDEM2015: NASA/GSFC/MIT, JAXA/SELENE; LOLA 118 м: USGS Astrogeology</td><td>с указанием источника</td></tr>
+<tr><td>Места аппаратов и пути астронавтов</td><td>NASA/GSFC/Arizona State University (LROC)</td><td>с указанием источника</td></tr>
+<tr><td>Пути луноходов</td><td>числа из публикаций, список в <code>docs/lunar-sites.md</code>; для «Юйту» и «Юйту-2» прочитаны по картам Phil Stooke, сами карты не копировались</td><td>числа</td></tr>
+<tr><td>Астронавт и посадочная ступень</td><td>NASA 3D Resources, астронавт: DigitalSpace Corporation</td><td>свободно, с указанием NASA</td></tr>
+<tr><td>Рельеф Олимпа и каньонов Марса в <code>mars/heights</code></td><td>HRSC and MOLA Blended DEM 200 m v2: Fergason, Hare, Laura, 2018, USGS Astrogeology; камера HRSC аппарата Mars Express, ESA/DLR/FU Berlin; пересчитан на свою сетку, дыры закрыты высотами MOLA</td><td>CC BY-SA 3.0 IGO, <code>heights.bin</code>, <code>canyons.bin</code> и <code>heights.json</code> тоже; промоины стен каньонов вычислены нами по светотени снимков THEMIS</td></tr>
+<tr><td>Светлота Марса в <code>mars/heights</code></td><td>мозаика Viking 925 м, NASA/JPL/USGS Astrogeology; у Олимпа и в каньонах дневная тепловая съёмка THEMIS аппарата Mars Odyssey, 100 м, NASA/JPL/ASU</td><td>общественное достояние</td></tr>
+<tr><td>Рельеф и цвет Марса, рельеф Венеры</td><td>MGS MOLA, Viking, Magellan: NASA, JPL, USGS Astrogeology</td><td>общественное достояние</td></tr>
+<tr><td>Пути марсоходов и вертолёта</td><td>NASA/JPL-Caltech</td><td>с указанием источника</td></tr>
+</tbody></table></div>
+<h3>Планеты из фильмов</h3>
+<p>Это работа поклонников, а не создателей фильмов. Все места построены заново по описаниям, в них нет кадров, музыки, логотипов и моделей из фильмов. Права на фильмы принадлежат их владельцам.</p>
+<ul>
+<li>«Интерстеллар» (2014, Paramount Pictures и Warner Bros.). Числа: сам фильм; масса дыры и обстоятельства планет из книги Кипа Торна «Интерстеллар. Наука за кадром» (2014); вид диска по статье O. James, E. von Tunzelmann, P. Franklin, K. S. Thorne, 2015, <a href="https://arxiv.org/abs/1502.03808">Classical and Quantum Gravity 32, 065001</a>. Место планеты Миллер: <a href="https://arxiv.org/abs/1910.00940">arXiv:1910.00940</a>.</li>
+<li>«Звёздные войны. Новая надежда» (1977). Права на фильм и на образ «Звезды смерти» принадлежат Lucasfilm и The Walt Disney Company, к этому проекту они отношения не имеют. Модель станции сделана нами с нуля из чисел, поперечник 160 км взят из справочников по фильму.</li>
+</ul>
+<h3>Звуки, каталог, программы</h3>
+<ul>
+<li>Звуки: <a href="#sound">свой список</a>.</li>
+<li>Каталог экзопланет: <a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a>, Caltech, по договору с NASA.</li>
+<li>Программы на сайте: <a href="https://threejs.org">three.js</a> (MIT), <a href="https://gsap.com/standard-license">GSAP</a> (© GreenSock, бесплатная лицензия, не открытый код), meshoptimizer (MIT, Arseny Kapoulkine), движок AIVERSE (MIT).</li>
+<li>Шрифт: Geologica (SIL Open Font License 1.1), с Google Fonts.</li>
+</ul>
+<p>NASA, ESA и другие авторы этот проект не одобряли и за него не отвечают.</p>
+</section>
+<section id="sound">
+<h2>Источники звуков</h2>
+<p>Сайт публикует этот файл вместе со звуками. Все записи сведены в один канал, громкость выровнена, длинные обрезаны до минуты. У ветра и марсохода срезан гул ниже 70 и 100 Гц, у хора Земли — объявление в начале и тишина в конце (<code>tools/site/sounds.py</code>). Остальные звуки сайт считает сам.</p>
+<div class="wide"><table><thead><tr><th>Файл</th><th>Что это</th><th>Авторы</th><th>Условия</th></tr></thead><tbody>
+<tr><td><code>mars-wind.mp3</code></td><td><a href="https://science.nasa.gov/resource/perseverance-rovers-supercam-records-wind-on-mars">ветер на Марсе</a>, микрофон SuperCam марсохода Perseverance, сол 4</td><td>NASA/JPL-Caltech/LANL/CNES/CNRS/ISAE-Supaéro</td><td><a href="https://www.nasa.gov/nasa-brand-center/images-and-media/">правила NASA</a></td></tr>
+<tr><td><code>mars-helicopter.mp3</code></td><td><a href="https://science.nasa.gov/resource/listen-to-nasas-ingenuity-mars-helicopter-in-flight-2/">четвёртый полёт вертолёта Ingenuity</a>, микрофон SuperCam</td><td>NASA/JPL-Caltech/LANL/CNES/CNRS/ISAE-Supaéro</td><td>правила NASA</td></tr>
+<tr><td><code>mars-rover.mp3</code></td><td><a href="https://science.nasa.gov/resource/sounds-of-perseverance-mars-rover-driving-sol-16-90-second-highlights/">марсоход едет</a>, микрофон посадочной системы, сол 16</td><td>NASA/JPL-Caltech</td><td>правила NASA</td></tr>
+<tr><td><code>earth.mp3</code></td><td><a href="https://space-audio.org/sounds/EarthChorus/">хор магнитосферы Земли</a>, спутник Injun 3</td><td>NASA, The University of Iowa</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td></tr>
+<tr><td><code>jupiter.mp3</code></td><td><a href="https://space.physics.uiowa.edu/plasma-wave/juno/audio/201608/jno-bKOM-16-240.html">километровое излучение Юпитера</a>, Juno Waves, 27.08.2016</td><td>NASA, The University of Iowa</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td></tr>
+<tr><td><code>saturn.mp3</code></td><td><a href="https://space.physics.uiowa.edu/space-audio/cassini/SKR1/">километровое излучение Сатурна</a>, Cassini RPWS, 20.11.2003</td><td>NASA, The University of Iowa</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td></tr>
+<tr><td><code>perseus.mp3</code></td><td><a href="https://chandra.si.edu/sound/perseus.html">волны давления в скоплении Персея</a>, сонификация снимка Chandra</td><td>NASA/CXC/SAO/K. Arcand, SYSTEM Sounds (M. Russo, A. Santaguida); рентген: NASA/CXC/Univ. of Cambridge/C. Reynolds et al.</td><td><a href="https://chandra.si.edu/photo/image_use.html">правила Chandra</a></td></tr>
+<tr><td><code>gw150914.mp3</code></td><td><a href="https://gwosc.org/audio/">слияние чёрных дыр GW150914</a>, детектор LIGO в Хэнфорде, 14.09.2015, тон поднят на 400 Гц</td><td>LIGO, Gravitational Wave Open Science Center</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td></tr>
+</tbody></table></div>
+<p>Original space audio recordings provided courtesy of NASA and The University of Iowa. <a href="https://space-audio.org/">https://space-audio.org/</a></p>
+<p>Частоты Солнца: Broomhall et al. 2009, <a href="https://arxiv.org/abs/0903.5219">https://arxiv.org/abs/0903.5219</a>, таблица 1.</p>
+</section>
+<section id="voice">
+<h2>Голос рассказчика</h2>
+<p>Записи в этой папке синтезированы в ElevenLabs: голос «VASKO - Deep, Warm and Pleasant» из библиотеки голосов, модель Eleven v4, тариф Starter с коммерческой лицензией. Слова свои, они лежат в <code>tools/site/voice/</code>. Как записать заново: <code>tools/site/voice.py</code>, описание в <code>docs/cosmos.md</code>, раздел «Рассказчик».</p>
+</section>
+<section id="photos">
+<h2>Снимки галактик в карточках</h2>
+<div class="wide"><table><thead><tr><th>Снимок</th><th>Автор</th><th>Условия</th></tr></thead><tbody>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC2207%2BIC2163.jpg">NGC 2207</a></td><td>NASA/ESA and The Hubble Heritage Team (STScI)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M81.jpg">M81</a></td><td>Ken Crawford</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M104_ngc4594_sombrero_galaxy_hi-res.jpg">M104</a></td><td>NASA/ESA and The Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier_86_Hubble_WikiSky.jpg">NGC 4406</a></td><td>NASA, STScI, WikiSky</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4567_%26_4568.png">NGC 4567</a></td><td>Judy Schmidt</td><td>CC BY 2.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Phot-04a-03-hires.jpg">NGC 4374</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier_106_visible_and_infrared_composite.jpg">NGC 4258</a></td><td>NASA, ESA, the Hubble Heritage Team (STScI/AURA), and R. Gendler</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M33.jpg">M33</a></td><td>NASA/JPL-Caltech</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier_49-Rubin_Observatory.png">M49</a></td><td>RubinObs/NOIRLab/SLAC/NSF/DOE/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M58s_%28visible%29.jpg">NGC 4579</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier59_-_HST_-_Potw1921a.jpg">NGC 4621</a></td><td>ESA/Hubble &amp; NASA, L. Ho et al.</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Arp116_Hubble.jpg">NGC 4649</a></td><td>NASA, ESA</td><td>CC BY 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier_61_looks_straight_into_the_camera.jpg">NGC 4303</a></td><td>ESA/Hubble &amp; NASA</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Blackeyegalaxy.jpg">NGC 4826</a></td><td>NASA and The Hubble Heritage Team (AURA/STScI)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier83_-_Heic1403a.jpg">M83</a></td><td>NASA, ESA, and the Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M88s.jpg">NGC 4501</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier_089_Hubble_WikiSky.jpg">NGC 4552</a></td><td>NASA, STScI, WikiSky</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier90_-_SDSS_DR14_%28panorama%29.jpg">NGC 4569</a></td><td>Sloan Digital Sky Survey</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M91s.jpg">NGC 4548</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:The_VLT_goes_lion_hunting.jpg">NGC 3351</a></td><td>ESO</td><td>CC BY 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_3368_ESO.jpg">NGC 3368</a></td><td>ESO/Oleg Maliy</td><td>CC BY 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M99s.jpg">NGC 4254</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M101_hires_STScI-PRC2006-10a.jpg">M101</a></td><td>European Space Agency &amp; NASA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier105_-_HST_-_Potw1901a.jpg">NGC 3379</a></td><td>ESA/Hubble &amp; NASA, C. Sarazin et al.</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC5033.jpg">NGC 5033</a></td><td>Peter Bresseler</td><td>CC BY-SA 2.5</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC4559_-_SDSS_DR14_%28panorama%29.jpg">NGC 4559</a></td><td>Sloan Digital Sky Survey</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Phot-14b-09-fullres_2.JPG">NGC 7793</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_2997_ESO.jpg">NGC 2997</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC4676.jpg">NGC 4676A</a></td><td>NASA, H. Ford (JHU), G. Illingworth (UCSC/LO), M.Clampin (STScI), G. Hartig (STScI) et al.</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Spiral_Galaxy_NGC_1232.jpg">NGC 1232</a></td><td>ESO/IDA/Danish 1.5 m/R.Gendler and A. Hornstrup</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Wide_Field_Imager_view_of_a_Milky_Way_look-alike_NGC_6744.jpg">NGC 6744</a></td><td>ESO</td><td>CC BY 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier51_sRGB.jpg">M51</a></td><td>NASA and European Space Agency</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier51.jpg">NGC 5195</a></td><td>NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA)</td><td>CC BY 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_2787.jpg">NGC 2787</a></td><td>NASA and The Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Centaurus_A_%28NGC_5128%29_%28eso0315a%29.jpg">CEN A</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:N891s.jpg">NGC 891</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:The_contrasting_galaxies_NGC_1316_and_1317.jpg">NGC 1316</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Phot-43a-06.jpg">NGC 1313</a></td><td>ESO, Henri Boffin</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Hubble_Interacting_Galaxy_NGC_6240_%282008-04-24%29.jpg">NGC 6240</a></td><td>NASA, ESA, the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration, and A. Evans</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC1566_-_Noirlab2208a.jpg">NGC 1566</a></td><td>Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC1084-hst-R814G606B450.jpg">NGC 1084</a></td><td>Fabian RRRR</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Spiral_Galaxy_NGC_2841.jpg">NGC 2841</a></td><td>NASA/JPL-Caltech</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_6217_hs-2009-25-bc-full.jpg">NGC 6217</a></td><td>NASA</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Needle_Galaxy_4565.jpeg">NGC 4565</a></td><td>Ken Crawford</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Starburst_in_NGC_4449_%28captured_by_the_Hubble_Space_Telescope%29.jpg">NGC 4449</a></td><td>NASA, ESA, A. Aloisi (STScI/ESA) et al.</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Full_ACS_field_of_NGC_1309_%28opo0607c%29.jpg">NGC 1309</a></td><td>NASA, ESA, The Hubble Heritage Team (STScI/AURA) and A. Riess (STScI)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:SpiralGalaxy_NGC6946.jpg">NGC 6946</a></td><td>Renseb (Wikipedia)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC7331Visible.jpg">NGC 7331</a></td><td>NASA/JPL-Caltech/M. Regan (STScI) et al.</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_3982_-_Hubble_space_telescope%2C_2003.jpg">NGC 3982</a></td><td>NASA, ESA, Stephen Smartt (University of Cambridge)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_3077_%28HST%29.jpg">NGC 3077</a></td><td>ESA/Hubble &amp; NASA</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4889_HST.png">NGC 4889</a></td><td>Judy Schmidt</td><td>CC BY 2.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Starbursts_on_grand_scale_%28potw2441a%29.jpg">NGC 5248</a></td><td>ESA/Hubble &amp; NASA, F. Belfiore, J. Lee and the PHANGS-HST Team</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4710_Hubble.jpg">NGC 4710</a></td><td>NASA, STScI, WikiSky</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Ngc5866_hst_big_rotated.jpg">NGC 5866</a></td><td>NASA, ESA, Hubble</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:VLT_image_of_the_spiral_galaxy_NGC_1187.jpg">NGC 1187</a></td><td>ESO</td><td>CC BY 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC2976-hst-R814G606B475.jpg">NGC 2976</a></td><td>Fabian RRRR</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4622HSTFull.jpg">NGC 4622</a></td><td>NASA and The Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_7217_Hubble.jpg">NGC 7217</a></td><td>NASA, STScI, WikiSky</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_7252.jpg">NGC 7252</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_6782HSTfull.jpg">NGC 6782</a></td><td>NASA and The Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:SN1994D.jpg">NGC 4526</a></td><td>NASA/ESA, The Hubble Key Project Team and The High-Z Supernova Search Team</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Spiral_Galaxy_NGC_3147.png">NGC 3147</a></td><td>NASA, ESA, S. Bianchi, A. Laor, and M. Chiaberge</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Ribbons_and_pearls_NGC_1398.jpg">NGC 1398</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Spiral_galaxy_NGC_1637.jpg">NGC 1637</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Phot-33c-04-fullres.jpg">NGC 7424</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:N4725s.jpg">NGC 4725</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC1433-hst-R814GB450.jpg">NGC 1433</a></td><td>Fabian RRRR</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:The_light_of_knowledge_%28potw2438a%29.jpg">NGC 1559</a></td><td>ESA/Hubble &amp; NASA, F. Belfiore, W. Yuan, J. Lee and the PHANGS-HST Team, A. Riess et al.</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_2525.png">NGC 2525</a></td><td>NASA, ESA, and A. Riess (STScI/JHU) and the SH0ES team</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_2623_Hubble_heic0912a.jpg">NGC 2623</a></td><td>NASA, ESA and A. Evans</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4388_-_HST_-_Potw1649a.tif">NGC 4388</a></td><td>ESA/Hubble &amp; NASA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Hubble_Interacting_Galaxy_NGC_6050_%282008-04-24%29.jpg">NGC 6050</a></td><td>NASA, ESA, the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration et al.</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Hubble_Interacting_Galaxy_NGC_3256_%282008-04-24%29.jpg">NGC 3256</a></td><td>NASA, ESA, the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration, and A. Evans</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4298_and_NGC_4302_-_Heic1709a.jpg">NGC 4302</a></td><td>NASA, ESA, and M. Mutchler (STScI)</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4298_and_NGC_4302_-_Heic1709a.jpg">NGC 4298</a></td><td>NASA, ESA, and M. Mutchler (STScI)</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Ngc4402-hst-R814G606B435.jpg">NGC 4402</a></td><td>Fabian RRRR</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC4438.jpg">NGC 4438</a></td><td>Clh288 (Wikipedia)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC4490.jpg">NGC 4490</a></td><td>Jschulman555</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4535_imaged_by_the_Vera_C._Rubin_Observatory.png">NGC 4535</a></td><td>RubinObs/NOIRLab/SLAC/NSF/DOE/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:N4536s-crop.jpg">NGC 4536</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4567_%26_4568.png">NGC 4568</a></td><td>Judy Schmidt</td><td>CC BY 2.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4603.jpg">NGC 4603</a></td><td>Jeffery Newman and NASA</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4874_HST.jpg">NGC 4874</a></td><td>ESA/Hubble &amp; NASA</td><td>CC BY 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC5746_by_Goran_Nilsson_%26_The_Liverpool_Telescope.jpg">NGC 5746</a></td><td>Göran Nilsson &amp; The Liverpool Telescope</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_5982.png">NGC 5982</a></td><td>Judy Schmidt</td><td>CC BY 2.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC5985_-_SDSS_DR14.jpg">NGC 5985</a></td><td>Sloan Digital Sky Survey</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_6907_08_PanS.jpg">NGC 6907</a></td><td>Donald Pelletier</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_6753_by_Hubble_Space_Telescope.jpg">NGC 6753</a></td><td>ESA/Hubble &amp; NASA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_6872.png">NGC 6872</a></td><td>ESO/VLT, Judy Schmidt</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Ngc7714-hst-R814G555B380.jpg">NGC 7714</a></td><td>Fabian RRRR</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Bars_and_Baby_Stars_-_potw2004a.jpg">NGC 7541</a></td><td>ESA/Hubble &amp; NASA, A. Riess et al.</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_7673.jpg">NGC 7673</a></td><td>Hubble Space Telescope/NASA/ESA</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M31-Andromede-16-09-2023-Hamois.jpg">M31</a></td><td>Lviatour</td><td>CC BY-SA 2.5</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M110_-_Noao-m110.jpg">NGC 205</a></td><td>NOIRLab/NSF/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier109_-_SDSS_DR14_%28panorama%29.jpg">NGC 3992</a></td><td>Sloan Digital Sky Survey</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier108_-_SDSS_DR_14_%28panorama%29.jpg">NGC 3556</a></td><td>Sloan Digital Sky Survey</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M32.jpg">NGC 221</a></td><td>Hideyuki (Commons)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M63s.jpg">NGC 5055</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M65_Galaxy_from_the_Mount_Lemmon_SkyCenter_Schulman_Telescope_courtesy_Adam_Block.jpg">NGC 3623</a></td><td>Ngc1535 (Commons), Adam Block/Mount Lemmon SkyCenter</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M66_Galaxy_from_the_Mount_Lemmon_SkyCenter_Schulman_Telescope_courtesy_Adam_Block.jpg">NGC 3627</a></td><td>Ngc1535 (Commons), Adam Block/Mount Lemmon SkyCenter</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:PESSTO_Snaps_Supernova_in_Messier_74.jpg">NGC 628</a></td><td>ESO/PESSTO/S. Smartt</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier_77_spiral_galaxy_by_HST.jpg">NGC 1068</a></td><td>NASA, ESA &amp; A. van der Hoeven</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M82_HST_ACS_2006-14-a-large_web.jpg">M82</a></td><td>NASA, ESA, and The Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier_85_Hubble_WikiSky.jpg">NGC 4382</a></td><td>NASA, STScI, WikiSky</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:M87-full_jpg.jpg">M87</a></td><td>NASA, ESA and the Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier_94.jpg">NGC 4736</a></td><td>R Jay Gabany (Blackbird Obs.)</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier_98.jpg">NGC 4192</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Messier_100_and_Supernova_SN_2006X.jpg">M100</a></td><td>ESO/IDA/Danish 1.5 m/R. Gendler, J.-E. Ovaldsen, C. C. Thöne and C. Féron</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:SMC_-_Noirlab2030b.jpg">SMC</a></td><td>CTIO/NOIRLab/NSF/AURA/SMASH/D. Nidever</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Irregular_Galaxy_NGC_55_%28ESO_0914a%29.jpg">NGC 55</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4027.jpg">NGC 4027</a></td><td>ESO</td><td>CC BY 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Ngc2442_potw.jpg">NGC 2442</a></td><td>ESO/IDA/Danish 1.5 m/R. Gendler, J.-E. Ovaldsen, C. C. Thöne and C. Féron</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_404_Hubble.jpg">NGC 404</a></td><td>NASA, STScI, WikiSky</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Elliptical_galaxy_NGC_474.jpg">NGC 474</a></td><td>DES/DOE/Fermilab/NCSA &amp; CTIO/NOIRLab/NSF/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg">NGC 1300</a></td><td>NASA, ESA, and The Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_253_Galaxy.jpg">NGC 253</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC1672_-_Iotw2205a.jpg">NGC 1672</a></td><td>Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4414_%28NASA-med%29.jpg">NGC 4414</a></td><td>The Hubble Heritage Team (AURA/STScI/NASA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Galaxy_NGC185_in_Cassiopeia.jpg">NGC 185</a></td><td>Thedarksideobservatory</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Phot-18a-02-hires.jpg">NGC 300</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC3628_Zoom.jpg">NGC 3628</a></td><td>Fryns</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC2403_Galaxy_from_the_Mount_Lemmon_SkyCenter_Schulman_Telescope_courtesy_Adam_Block.jpg">NGC 2403</a></td><td>Ngc1535 (Commons), Adam Block/Mount Lemmon SkyCenter</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC1097_-_ESO_-_eso0438d.jpg">NGC 1097</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC147.jpg">NGC 147</a></td><td>Ole Nielsen</td><td>CC BY-SA 2.5</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC1510%2C_NGC_1512_-_Noirlab2210a.jpg">NGC 1512</a></td><td>Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:N2683s.jpg">NGC 2683</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Phot-08a-99-hires.jpg">NGC 1365</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_1275_Hubble.jpg">PERSEUS A</a></td><td>NASA, ESA, and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_1569.jpg">NGC 1569</a></td><td>ESA, NASA and P. Anders</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:N4631s.jpg">NGC 4631</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Potw1505a.tif">NGC 7814</a></td><td>ESA/Hubble &amp; NASA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Splinter_Galaxy_%28NGC_5907%29.jpg">NGC 5907</a></td><td>NASA/JPL-Caltech/M.L.N. Ashby (CfA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_1399_HST_10911_R814GB475.png">NGC 1399</a></td><td>Fabian RRRR</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC1705_-_HST_-_Potw2205a.jpg">NGC 1705</a></td><td>ESA/Hubble &amp; NASA, R. Chandar</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_3370_Hi.jpg">NGC 3370</a></td><td>NASA/ESA, The Hubble Heritage Team and A. Riess (STScI)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Wide_Field_Imager_view_of_the_spiral_galaxy_NGC_247.jpg">NGC 247</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Barnard%27s_Galaxy.jpg">NGC 6822</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:A_storm_of_new_stars_%28potw2548a%29.jpg">NGC 1792</a></td><td>ESA/Hubble &amp; NASA, D. Thilker, F. Belfiore, J. Lee and the PHANGS-HST Team</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:The_edge-on_galaxy_NGC_1055.jpg">NGC 1055</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Hubble_Interacting_Galaxy_NGC_520_%282008-04-24%29.jpg">NGC 520</a></td><td>NASA, ESA, the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration et al.</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_1073_Hubble.jpg">NGC 1073</a></td><td>NASA, STScI, WikiSky</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4244_Sylvain_Duguay.jpg">NGC 4244</a></td><td>Sylvain Duguay</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Seyfert_Galaxy_NGC_7742.jpg">NGC 7742</a></td><td>Hubble Heritage Team</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:The_Many_Layers_of_NGC_1808_%28iotw2320a%29.jpg">NGC 1808</a></td><td>Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Caldwell_44.jpg">NGC 7479</a></td><td>NASA Hubble</td><td>CC BY 2.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC3184_-_SDSS_DR14_%28panorama%29.jpg">NGC 3184</a></td><td>Sloan Digital Sky Survey</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:ESO-NGC1350-phot-31a-05-fullres.jpg">NGC 1350</a></td><td>ESO</td><td>CC BY 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_3310.jpg">NGC 3310</a></td><td>NASA and The Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:ESO_-_Ngc1532_gendler_%28by%29.jpg">NGC 1531</a></td><td>ESO/IDA/Danish 1.5 m/R.Gendler and J.-E. Ovaldsen</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:ESO_-_Ngc1532_gendler_%28by%29.jpg">NGC 1532</a></td><td>ESO/IDA/Danish 1.5 m/R.Gendler and J.-E. Ovaldsen</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_1132HST.jpg">NGC 1132</a></td><td>NASA, ESA, and The Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:N4395s.jpg">NGC 4395</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Arp6_Hubble.jpg">NGC 2537</a></td><td>NASA/ESA Hubble ACS; Julianne Dalcanton et al. &amp; Melina Thévenot</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:The_impending_destruction_of_NGC_1427A_%28opo0509a%29.tiff">NGC 1427A</a></td><td>NASA, ESA, and The Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_1427_HST_10911_R814GB475.png">NGC 1427</a></td><td>Fabian RRRR</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_5584_%28captured_by_the_Hubble_Space_Telescope%29.jpg">NGC 5584</a></td><td>NASA, ESA, A. Riess (STScI/JHU), L. Macri, and Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC660.jpg">NGC 660</a></td><td>Jschulman555</td><td>CC BY 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_2685-_A_Helix_in_the_Sky_%28iotw2415a%29.jpg">NGC 2685</a></td><td>International Gemini Observatory/NOIRLab/NSF/AURA/L. Bassino</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_2768_Hubble_WikiSky.jpg">NGC 2768</a></td><td>NASA, STScI, WikiSky</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Galactic_Silhouettes.jpg">NGC 3314A</a></td><td>NASA</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_3521-_the_Bubble_galaxy.jpg">NGC 3521</a></td><td>R. Jay GaBany</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4111.png">NGC 4111</a></td><td>Judy Schmidt</td><td>CC BY 2.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_4522_Hubble_heic0911b.jpg">NGC 4522</a></td><td>NASA, ESA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:HAWK-I_NGC_5247.jpg">NGC 5247</a></td><td>ESO/P. Grosbøl</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Ngc5775-hst-R658GB625.jpg">NGC 5775</a></td><td>Fabian RRRR</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_7727%E2%80%99s_spectacular_galactic_dance_as_seen_by_the_VLT_%28eso2211a%29.jpg">NGC 7727</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_6503_%282015-06-10%29.jpg">NGC 6503</a></td><td>NASA, ESA, D. Calzetti, H. Ford et al.</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Ngc6384-hst-R814GB435.jpg">NGC 6384</a></td><td>Fabian RRRR</td><td>CC BY-SA 3.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:A_spiral_snowflake.jpg">NGC 6814</a></td><td>ESA/Hubble &amp; NASA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_6902_Deep_Optical_Color_Image_%28cropped%29.jpg">NGC 6902</a></td><td>Ngc1535</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Arp298_-_HST_-_Potw2208a.jpg">NGC 7469</a></td><td>ESA/Hubble &amp; NASA, R. Chandar</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC7496_-_HST.jpg">NGC 7496</a></td><td>Judy Schmidt</td><td>CC BY 2.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC7678_-_HST_-_Potw2112a.tif">NGC 7678</a></td><td>ESA/Hubble &amp; NASA, A. Riess et al.</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:N7741s.jpg">NGC 7741</a></td><td>Adam Block/Mount Lemmon SkyCenter/University of Arizona</td><td>CC BY-SA 3.0 US</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Abell_2199_NGC_6166.jpg">NGC 6166</a></td><td>Judy Schmidt</td><td>CC BY 2.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Antennae_galaxies_xl.jpg">NGC 4038</a></td><td>NASA, ESA, and the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Hockey_Stick_Galaxy_NGC_4656_%28noao-ngc4656%29.tiff">NGC 4656 NED01</a></td><td>T.A. Rector and H. Schweiker</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:NGC_5364_in_Virgo_%28noao-02333%29.jpg">NGC 5364</a></td><td>NOIRLab/NSF/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Stephan%27s_Quintet_Hubble_2009.full.jpg">NGC 7318</a></td><td>NASA, ESA, and the Hubble SM4 ERO Team</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Spiral_Galaxy_IC_342_%28noao0703a%29.jpg">IC 342</a></td><td>NOIRLab/NSF/AURA/T.A. Rector &amp; H. Schweiker</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:IC_2574_Coddington%27s_Nebula_%28Dwarf_Spiral_Galaxy%29.jpg">IC 2574</a></td><td>Jerry Macon</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Hubble_Optical_Image_of_Circinus_Galaxy_%282008-sn1996-more-2%29.jpg">ESO 97 13</a></td><td>NASA/STScI/UMD/A. Wilson et al.</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Wolf-Lundmark-Melotte_-_Noao-wlm.jpg">DDO 221</a></td><td>Local Group Survey Team and T.A. Rector</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:The_Local_Group_dwarf_galaxy_Sextans_A_%28noao-sexa%29.jpg">SEXTANS A</a></td><td>P. Massey/Lowell Observatory and K. Olsen/NOIRLab/NSF/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:The_Local_Group_dwarf_galaxy_Sextans_B_%28noao-sexb%29.jpg">UGC 5373</a></td><td>P. Massey/Lowell Observatory and K. Olsen/NOIRLab/NSF/AURA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:The_Fornax_dwarf_galaxy_%28eso1007a%29.tiff">FORNAX DWARF</a></td><td>ESO/Digitized Sky Survey 2</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Irregular_galaxy_Holmberg_II_%28captured_by_the_Hubble_Space_Telescope%29.tif">UGC 4305</a></td><td>NASA &amp; ESA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Sculptor_Dwarf_Galaxy_ESO.jpg">ESO 351 30</a></td><td>ESO</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Sagittarius_Dwarf_Irregular_Galaxy_-_ESO_-_Potw1805a.tif">ESO 594 4</a></td><td>ESO/M. Bellazzini et al.</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Cartwheel_Galaxy.jpg">ESO 350 40</a></td><td>ESA/Hubble &amp; NASA</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Hoag%27s_object.jpg">PGC 54559</a></td><td>NASA and The Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:UGC_10214HST.jpg">UGC 10214</a></td><td>NASA, H. Ford (JHU), G. Illingworth (USCS/LO), M. Clampin (STScI), G. Hartig (STScI) et al.</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:UGC_1810_and_UGC_1813_in_Arp_273_%28captured_by_the_Hubble_Space_Telescope%29.jpg">UGC 1810</a></td><td>NASA, ESA, and the Hubble Heritage Team (STScI/AURA)</td><td>Public domain</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:New_Hubble_image_of_spiral_galaxy_ESO_137-001.jpg">ESO 137 1</a></td><td>NASA, ESA</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://commons.wikimedia.org/wiki/File:Large.mc.arp.750pix.jpg">LMC</a></td><td>NASA/Ames Research Center</td><td>Public domain</td></tr>
+</tbody></table></div>
+</section>
+</div>
+</main>
+<script>T.page();document.querySelector('header').append(T.menu())</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 AIVERSE GENESIS: which licence covers what
 
-Required Notice: Copyright 2026 The AIVERSE GENESIS SDK authors (https://github.com/chromealex/nemi.space)
+Required Notice: Copyright 2026 The AIVERSE GENESIS SDK authors (https://nemi.space)
 
 Without permission of the authors nobody may sell GENESIS, a copy of it or a product made with it.
 Only the papers (point 4) are free for commercial use.
@@ -33,7 +33,7 @@ This repository holds four things under three licences.
 3. Models, textures, pictures, sounds, films, maps, texts and data in the folders of point 2, in
    examples/scene/kit/, and the pictures, films and models in docs/: Creative Commons
    Attribution-NonCommercial 4.0 International (LICENSE-CC-BY-NC.txt). Name "GENESIS" and link
-   to this repository when you share them.
+   to https://nemi.space when you share them.
 
 4. The papers: text, figures and data in paper/: Creative Commons Attribution 4.0 International
    (LICENSE-CC-BY.txt). You may share, change and use them for any purpose, a commercial one
@@ -54,5 +54,5 @@ release 0.1.0 among it, came out under the Apache License 2.0 (LICENSE-APACHE.tx
 of point 1 until this text came into the main branch (December 2026). The terms above hold for what is
 published since.
 
-Commercial use of points 1, 2 and 3 needs a separate permission. Ask for it in an issue at
-https://github.com/chromealex/nemi.space/issues.
+Commercial use of points 1, 2 and 3 needs a separate permission. Write to
+chrome.alex@gmail.com, the site is https://nemi.space.

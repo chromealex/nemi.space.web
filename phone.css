@@ -8,7 +8,7 @@
 /* Upright, from below: the credits, the moons, the wheel, the sets, the places. */
 .explore.slim{--moons:0px;--wheel:96px;--panel:calc(var(--wheel) + var(--moons) + 50px + var(--b))}.explore.slim:has(.dial.two){--moons:76px}
 .explore.phone .bar{position:relative;height:var(--row);padding:var(--t) var(--r) 0 var(--l);gap:0 2px;flex-wrap:nowrap;align-items:center;font-size:14px;pointer-events:none}
-.explore.phone .bar::before,.explore.phone .bar .code{display:none}.explore.phone .bar>*{pointer-events:auto;flex:none}
+.explore.phone .bar::before{display:none}.explore.phone .bar>*{pointer-events:auto;flex:none}
 .explore.phone .bar .logo{margin:0 auto 0 0!important}.explore.phone .bar .logo img{height:28px;width:auto}
 .explore.phone .tabs{margin:0}.explore.phone .tabs a{min-height:32px;padding:0 10px;font-size:13px}
 .explore.phone .sound .turn{width:40px;height:40px;min-height:0;padding:0}.explore.phone .sound .turn svg{width:19px;height:19px}.explore.phone .langs .langs-now span{display:none}.explore.phone .langs .langs-now{padding:0;width:32px;justify-content:center}.explore.phone .langs .langs-now svg{width:19px;height:19px}

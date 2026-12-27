@@ -179,7 +179,7 @@ function sets(){box.classList.toggle('stars',set==='far');box.classList.toggle('
 // The sets stand in one line beside the tabs where there is room for all of them, else in two rows over the wheel.
 function line(){const e=$('#sets');if((window.GENESIS_TALL||(window.GENESIS_TALL=matchMedia('(max-width:820px),(max-width:1100px) and (orientation:portrait)'))).matches||slim()){box.classList.remove('line');return;}box.classList.add('line');const from=$('#tabs').getBoundingClientRect().right+28;box.style.setProperty('--sets',from+'px');
   const next=[...document.querySelectorAll('#top .bar>*')].map(x=>x.getBoundingClientRect()).filter(q=>q.width&&q.left>=from-28).reduce((a,q)=>Math.min(a,q.left),innerWidth);box.classList.toggle('line',!!e.lastChild&&e.lastChild.getBoundingClientRect().right<next-20);}
-{const o=new ResizeObserver(()=>line());for(const q of document.querySelectorAll('#top .bar>*'))o.observe(q);o.observe(box);}
+{const o=new ResizeObserver(()=>line()),bar=$('#top .bar'),all=()=>{for(const q of bar.children)o.observe(q);};all();o.observe(box);new MutationObserver(all).observe(bar,{childList:true});}      // the sound and the journal put their buttons there later
 // A page opened before the site was published anew asks for files that belong to a page of today: old and new do not fit together, and the tab would never open. Such a page
 // opens itself anew, on the tab that was pressed. Where the site is the same, something was lost on the way: the page says so.
 const newer=()=>fetch(location.pathname,{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(t=>{const v=(t.match(/GENESIS_V='([^']+)'/)||[])[1];return !!v&&!!window.GENESIS_V&&v!==window.GENESIS_V;});

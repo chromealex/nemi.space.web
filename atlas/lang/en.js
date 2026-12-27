@@ -1357,7 +1357,7 @@ GENESIS_LANG({
 "<b>Атмосфера.</b> Найденный CO₂ докажет, что она есть. О воде и жизни он ничего не скажет.":"<b>The atmosphere.</b> CO₂, if found, will prove that there is an atmosphere. It will say nothing about water and life.",
 "Скобки учитывают только погрешности измерений. Ошибка самой модели в них не входит.":"The brackets count only the errors of the measurements, not the error of the model itself.",
 "Планета считается одним столбом атмосферы. Облака, пояса и течения взяты упрощённо.":"The planet is computed as a single column of atmosphere. Clouds, belts and currents are simplified.",
-"Методы и проверки описаны в <a>документации GENESIS</a>. Числа посчитаны на версии {1}.":"Methods and checks are described in the <a>GENESIS documentation</a>. The numbers were computed on version {1}.",
+"Числа посчитаны на версии {1}.":"The numbers were computed on version {1}.",
 "Кадр живой сцены GENESIS: поверхность TOI-715 b с тёмными растениями у воды":"A frame of the GENESIS live scene: the surface of TOI-715 b with dark plants by the water",
 "Планета, повёрнутая одной стороной к звезде: +{1} °C в самой тёплой точке, +{2} °C в среднем, −{3} °C на ночной стороне":"A planet with one side always to the star: +{1} °C at the warmest point, +{2} °C on average, −{3} °C on the night side",
 "Сегодняшняя TOI-715 b: тёмная растительность и небо под красным карликом":"TOI-715 b today: dark vegetation and the sky under a red dwarf",
