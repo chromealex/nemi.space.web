@@ -192,10 +192,30 @@ function quiet(gl) {
   const store = gl.pixelStorei, ask = gl.getParameter;
   gl.pixelStorei = (k, v) => { if (k in kept) { if (kept[k] === v) return; kept[k] = v; } store.call(gl, k, v); };
   gl.getParameter = k => k in kept ? kept[k] : ask.call(gl, k);
-  let lost = gl.isContextLost(); gl.canvas.addEventListener('webglcontextlost', () => { lost = true; }); gl.canvas.addEventListener('webglcontextrestored', () => { lost = false; });
+  let lost = gl.isContextLost(); gl.taken = () => { lost = true; };      // told by lostCard()
   gl.getError = () => lost ? gl.CONTEXT_LOST_WEBGL : 0; gl.checkFramebufferStatus = () => lost ? gl.FRAMEBUFFER_UNSUPPORTED : gl.FRAMEBUFFER_COMPLETE;
   thrift(gl);
   if (/^Apple/.test(navigator.vendor) && !navigator.maxTouchPoints && /[?&]fence=0/.test(location.search)) unfenced(gl, () => lost);
+}
+
+// The device took the card away. The engine must not hear of it: at its next picture it takes the whole scene apart, and whatever the page asks after that (`view.state()`, many times a
+// second) reads what is gone. Chrome ended the tab for it before the page could open anew, and nothing was written down. So this one listens first and lets nobody on the canvas
+// after it hear; the scene stays in memory, asleep, until the page starts anew. What was going on is written down part by part: one that fails takes only itself.
+// parts: {name: () => value}; done(note) opens the page anew. The note also stays in window.GENESIS_LOST, for a storage that is full.
+function lostCard(canvas, parts, done) {
+  let told = false; const on = e => {
+    e.preventDefault(); e.stopImmediatePropagation(); if (told) return; told = true; const note = { at: new Date().toISOString(), after: Math.round(performance.now() / 1000), says: e.statusMessage || '' };
+    for (const k in parts) try { const v = parts[k](); if (v && typeof v === 'object' && !Array.isArray(v)) Object.assign(note, v); else note[k] = v; } catch (x) { note.failed = { ...note.failed, [k]: String(x && x.message || x).slice(0, 120) }; }
+    window.GENESIS_LOST = note; const put = () => localStorage.setItem('genesis:lost-note', JSON.stringify(note)); try { put(); } catch (x) { note.kept = String(x && x.name || x); try { localStorage.removeItem('genesis:lost-note'); put(); } catch (y) { console.warn(y); } }
+    done(note);
+  }; canvas.addEventListener('webglcontextlost', on, true); return () => canvas.removeEventListener('webglcontextlost', on, true);      // capture, as the engine's own: those are called first
+}
+// What the page does after a loss: open anew or not, and at the place or over it. The first time it goes back to where it was. A place that takes the card away once more would do so
+// for ever, and each time the whole computer stands: a second loss within half an hour leaves the place for the orbit, and one within two minutes stops with a word.
+// Where nothing can be stored, a page that is itself a reload does not go back.
+function afterLoss() {
+  try { const last = +sessionStorage.getItem('genesis:lost') || 0, since = Date.now() - last; sessionStorage.setItem('genesis:lost', Date.now()); return { open: since > 120000, orbit: since < 18e5 }; }
+  catch (x) { const n = performance.getEntriesByType('navigation')[0], again = !!n && n.type === 'reload'; return { open: !(again && performance.now() < 120000), orbit: again }; }
 }
 
 // For measuring only, `?fence=0`. Safari 27.3 on a Mac answers fenceSync() and every question about a fence when the card has done all it was given, and
@@ -606,7 +626,7 @@ async function mount(canvas, o) {
     if (b.look !== 'globe') return; const url = globes[i] = o.globes(b.id) || o.solar + b.id + '/globe/';
     try { known(b, b.info = o.infos && o.infos(url) || await json(url + 'globe.json')); } catch (e) { delete globes[i]; b.look = 'point'; console.warn('world: ' + e.message); }
   }));
-  let unhand = () => {}, dust = 0; const pool = [], open = {}, waiting = [], packs = new Map(); let M = null, building = null, turn = 0, stones = null, layers = null, lying = false, mossy = false, hulls = null, grown = null, sunk = null, deepen = null; const came = {};      // came: how much of each wreck is here
+  let unhand = () => {}, unhear = () => {}, dust = 0; const been = []; const pool = [], open = {}, waiting = [], packs = new Map(); let M = null, building = null, turn = 0, stones = null, layers = null, lying = false, mossy = false, hulls = null, grown = null, sunk = null, deepen = null; const came = {};      // came: how much of each wreck is here
   // Neighbours go to one worker: they stand on the same measured heights. Where those come over the net, tiles mostly wait, so more are on their way.
   const net = () => !!o.heights && ['earth', 'moon', 'mars'].some(n => open[names.indexOf(n)] === pool.length);
   const peaksOf = id => o.heights && (id === 'moon' || id === 'mars') ? new URL((o.peaks || o.solar) + id + '/heights/', location.href).href : null;
@@ -1008,7 +1028,7 @@ async function mount(canvas, o) {
     const now = performance.now(), v = window.GenesisWorld.view, here = v ? names.indexOf(v.state().body) : 0, idle = Object.keys(open).filter(b => +b !== here && open[b] === pool.length && !(jobs[b] > 0) && used[b] < now - 8000).sort((a, b) => used[a] - used[b]);
     while (idle.length > (o.lean ? 0 : 1)) { const b = +idle.shift(); delete open[b]; for (const [k, t] of loose) if (t.body === b) loose.delete(k); tell({ close: b }); }
   };
-  setInterval(tidy, 4000); setInterval(() => { const v = window.GenesisWorld.view; if (v) crew(!o.lean && performance.now() < bound.until ? Math.min(v.state().altitude, bound.high) : v.state().altitude); }, 400);
+  setInterval(tidy, 4000); setInterval(() => { const v = window.GenesisWorld.view; if (v && been.at(-1)?.[0] !== v.state().body) been.push([v.state().body, Math.round(performance.now() / 1000)]); if (v) crew(!o.lean && performance.now() < bound.until ? Math.min(v.state().altitude, bound.high) : v.state().altitude); }, 400);
   const chart = body => { const key = 'maps of ' + names[body]; return maps(body).then(() => came_(key), e => miss(key, e, () => names[body] ? chart(body) : came_(key), () => M._world_bare(body))); };
   const there = body => { used[body] = performance.now(); if (open[body] === undefined && !missed.has('maps of ' + names[body])) chart(body); return open[body] === pool.length && deepen !== body; };
   // What the workers have in hand, each thing once.
@@ -2317,7 +2337,7 @@ async function mount(canvas, o) {
     sleep(on) { M._world_sleep(on ? 1 : 0); return this; },
     /// For checks: 'clouds', 'sea' and the other layers by name.
     layer(name, on) { heap(new TextEncoder().encode(name + '\0'), p => M._world_layer(p, on ? 1 : 0)); return this; },
-    dispose() { unhand(); if (homing) homing.then(h => h.close(), () => {}); building = null; clearInterval(dust); clearInterval(abroad); clearInterval(crowded); clearInterval(misted); removeEventListener('genesis:satellites', box); for (const w of [...pool, ...hired]) w.terminate(); }
+    dispose() { unhand(); unhear(); if (homing) homing.then(h => h.close(), () => {}); building = null; clearInterval(dust); clearInterval(abroad); clearInterval(crowded); clearInterval(misted); removeEventListener('genesis:satellites', box); for (const w of [...pool, ...hired]) w.terminate(); }
   };
   // Apple's cards keep the corners of all triangles of a pass until its end, and Safari holds that room: up to three gigabytes over Paris.
   // A pass cut into slices needs a quarter of it, draws the same picture and is no slower.
@@ -2333,6 +2353,20 @@ async function mount(canvas, o) {
   };
   // The first body: its maps are unpacked and opened in the workers while the engine is still on its way.
   { const n = names.indexOf(o.start); if (typeof globes[n] === 'string') { if (scene.bodies[n].clouds) hurry(cloudsOf(globes[n])); maps(n).catch(() => {}); } }
+  // The device took the card away. A page that starts anew gives everything back, the first time at the same place: its address follows the camera.
+  // What was going on is written down first (localStorage, 'genesis:lost-note'): the page after it is often refused a picture at all, and would only say that.
+  const card = () => canvas.getContext('webgl2'), MB = n => Math.round(n / 1e6);
+  unhear = lostCard(canvas, {
+    stop() { view.lost = 'context'; const g = card(); if (g && g.taken) g.taken(); if (M && M._world_sleep) M._world_sleep(1); },
+    hash: () => location.hash.slice(0, 200), build: () => String(window.GENESIS_V || ''), light: () => SPARE,
+    place() { const q = view.state(); return { body: q.body, altitude: Math.round(q.altitude), lat: +q.lat.toFixed(5), lon: +q.lon.toFixed(5), tilt: Math.round(q.tilt), share: +q.share.toFixed(2), tiles: q.tiles, flying: q.flying }; },
+    deep: () => view.under ? Math.round(view.under.depthM) : 0, card() { const g = card(); return g && g.diary ? g.diary() : 'none'; }, been: () => been.slice(-8),
+    memory() { const m = view.memory(); return { memory: [MB(m.engine), ...m.workers.map(MB)], held: m.held }; },
+    grains() { const g = card(); if (!g || !g.grains) return false; localStorage.setItem('genesis:no-grains', String(Date.now())); return true; },
+  }, () => {
+    if (o.onLost) return o.onLost(); const next = afterLoss(); if (next.orbit) try { history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/@.*/, '')); } catch (x) { console.warn(x); }
+    if (next.open) setTimeout(() => location.reload(), 300);
+  });
   await new Promise((ok, no) => {
     page.ok = ok; page.no = no; canvas.id = 'canvas';
     // `flat` takes the first corner of a triangle, as Metal does. For the last one, the rule of WebGL, Safari writes every list of triangles anew
@@ -2355,13 +2389,6 @@ async function mount(canvas, o) {
     const s = document.createElement('script'); s.src = HERE + 'world.js'.replace('world', 'engine') + PAIR; s.onerror = () => no(new Error('engine.js')); document.head.append(s);
   });
   started();
-  // The device took the video memory away. A page that starts anew gives everything back; twice in a row it would not help.
-  // What was going on is written down first (localStorage, 'genesis:lost-note'): the page after it is often refused a picture at all, and would only say that.
-  canvas.addEventListener('webglcontextlost', e => {
-    view.lost = 'context'; try { const q = view.state(), g = canvas.getContext('webgl2'); localStorage.setItem('genesis:lost-note', JSON.stringify({ at: new Date().toISOString(), after: Math.round(performance.now() / 1000), says: e.statusMessage || '', body: q.body, altitude: Math.round(q.altitude), deep: view.under ? Math.round(view.under.depthM) : 0, light: SPARE, ...(g && g.diary ? g.diary() : {}) })); if (g && g.grains) localStorage.setItem('genesis:no-grains', String(Date.now())); } catch (x) { console.warn(x); }
-    if (o.onLost) return o.onLost(); let last = 0; try { last = +sessionStorage.getItem('genesis:lost') || 0; sessionStorage.setItem('genesis:lost', Date.now()); } catch (x) { return; }
-    if (Date.now() - last > 120000) setTimeout(() => location.reload(), 300);
-  });
   scenery(scene.bodies);
   view.time(o.jd); view.layout(o.anchor || {}); if (!names.includes(o.start)) await join(o.start).catch(e => { console.warn('world: ' + e.message); o.start = 'earth'; }); view.show(o.start, false); for (const f of [systems, holes, neutrons, suns, clusters, nebulae]) f().catch(e => console.warn('world: ' + e.message));
   // The first picture that may take the place of a still one: the ground of the body, its maps and all programs it is drawn with. A page waits for it,

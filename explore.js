@@ -400,7 +400,7 @@ const own=w=>w.set==='mine'&&forge&&forge.at(w.id,null)||w.id;      // a system 
 function recode(){if(!now||now.set!=='mine'||reading||standing||telling_()||mapped())return;const h=location.hash.includes('@')&&spell(sight())||where2();if(h!==location.hash)try{history.replaceState(null,'',h);}catch(e){console.warn(e);}}
 for(const n of ['pointerdown','wheel','keydown'])addEventListener(n,()=>{moved=true;if(standing&&sky.classList.contains('on'))standing=null;},{capture:true,passive:true});      // a hand on the picture has its way
 setInterval(()=>{
-  if(document.hidden||reading||standing||!landed||telling_()||mapped())return;const p=sight(),quiet=Address.same(p,last),t=performance.now();last=p;if(!p||p.craft&&(now.kind!=='craft'||now.group))return;
+  if(window.GENESIS_LOST||document.hidden||reading||standing||!landed||telling_()||mapped())return;const p=sight(),quiet=Address.same(p,last),t=performance.now();last=p;if(!p||p.craft&&(now.kind!=='craft'||now.group))return;
   if(!moved){rest=p;return;}if(!quiet&&!(p.way==='r'&&t-wrote>5e3)||Address.same(p,written)&&location.hash.includes('@'))return;      // among the blocks of a ring nothing ever stands
   const h=Address.same(p,rest)?where2():spell(p);written=p;wrote=t;if(h===location.hash||h===location.pathname+location.search&&!location.hash)return;
   try{history.replaceState(null,'',h);if(descent&&descent.steps===history.length)descent.hash=location.hash;}catch(e){console.warn(e);}
