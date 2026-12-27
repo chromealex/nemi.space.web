@@ -572,9 +572,10 @@ function mist(q) {
   return { id: q.id, parent: -1, radius: q.half * .01 * PC, look: 'place', flat: 0, gain: 1, color: [0, 0, 0], pole: [q.ra, q.dec, 0, 0], fit: 130, at: [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)].map(v => v * q.pc * PC) };
 }
 // A galaxy of galaxies.json (tools/world/galaxies.py), a place too: the wheel leads among its stars, the overview holds all of it, or the middle of the cluster it stands for.
-function island(q) {
+// place: where the scene draws it, megaparsecs (book.at); a body beside its galaxy would leave the eye in the dark.
+function island(q, place) {
   const ra = q.ra * RAD, dec = q.dec * RAD, core = q.kpc * .25;
-  return { id: q.id, parent: -1, radius: core * 1000 * PC, look: 'place', flat: 0, gain: 1, color: [0, 0, 0], pole: [q.ra, q.dec, 0, 0], fit: (q.round ? 600 : q.kpc * .9) / core, at: [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)].map(v => v * q.mpc * 1e6 * PC) };
+  return { id: q.id, parent: -1, radius: core * 1000 * PC, look: 'place', flat: 0, gain: 1, color: [0, 0, 0], pole: [q.ra, q.dec, 0, 0], fit: (q.round ? 600 : q.kpc * .9) / core, at: [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)].map((v, i) => (place ? place[i] : v * q.mpc) * 1e6 * PC) };
 }
 
 async function mount(canvas, o) {
@@ -1318,7 +1319,8 @@ async function mount(canvas, o) {
     if (h) return coming[h.id] = coming[h.id] || (async () => { await starJs(); const list = pit(h, scene.epoch), first = scene.bodies.length; for (const b of list) names.push(b.id); scenery(list); for (const b of list) scene.bodies.push(b.parent < 0 ? b : { ...b, parent: b.parent + first }); })().catch(e => { delete coming[h.id]; throw e; });
     const c = (await clusters()).find(q => q.id === id); if (c) { if (!names.includes(id)) { const b = crowd(c); names.push(id); scenery([b]); scene.bodies.push(b); } return; }
     const g = (await nebulae()).find(q => q.id === id); if (g) { if (!names.includes(id)) { const b = mist(g); names.push(id); scenery([b]); scene.bodies.push(b); } return; }
-    if (id.startsWith('galaxy-')) { const g = galaxy(await (await book()).id(id)); if (g && g.kind !== 'home') { if (!names.includes(id)) { const b = island(g); names.push(id); scenery([b]); scene.bodies.push(b); } return; } }
+    if (id.startsWith('galaxy-')) { const g = galaxy(await (await book()).id(id)); if (g && g.kind !== 'home') { if (!names.includes(id)) { const b = island(g, g.round || (await (await book()).keys())[g.row] ? null : await (await book()).at(g.row));      // the named ones are found by name, and a black hole may share their place
+        names.push(id); scenery([b]); scene.bodies.push(b); } return; } }
     const n = (await neutrons()).find(q => [q, q.mate, ...q.planets || []].some(b => b && b.id === id));
     if (n) return coming[n.id] = coming[n.id] || (async () => {
       const infos = {}, urls = {}; await Promise.all([starJs(), (n.planets || []).some(p => p.gas) && !window.GenesisGas && gasJs().catch(e => console.warn('world: ' + e.message)), ...(n.planets || []).filter(p => !p.gas).map(async p => { const u = urls[p.id] = HERE + 'neutrons/' + p.id + '/'; infos[p.id] = await json(u + 'globe.json').catch(() => null); })]);

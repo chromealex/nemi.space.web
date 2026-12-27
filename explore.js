@@ -79,7 +79,7 @@ const kin=w=>!w.like&&w.id!=='my-star'&&(w.kids||w.set!=='far')&&(w.moons>0||cre
 function fit(b,w,small){
   const flat=thin(),head=slim()?(small?14:21):flat?(small?25:31):clamp(innerWidth*(small?.021:.028),small?24:28,small?38:52),dial=Math.min(innerWidth*.34,520);
   const room=flat?slim()?(small?92:190):innerWidth*.66:small?Math.max(140,innerWidth*.33-edge()-gap()-94):kin(w)?gap()-104:dial-edge()-108,key=[b.textContent,head,room].join('|');let f=fits.get(key);b.style.maxWidth=room+'px';
-  if(!f){let q=head;b.style.fontSize=q+'px';if(b.scrollWidth>room)b.style.fontSize=(q*=room/b.scrollWidth*.98)+'px';for(let n=0;n<4&&b.offsetHeight>q*(slim()&&!small?1.6:flat&&small?2.4:3.4);n++)b.style.fontSize=(q*=.86)+'px';f={q,h:b.offsetHeight};fits.set(key,f);}
+  if(!f){let q=head;b.style.fontSize=q+'px';if(b.scrollWidth>room)b.style.fontSize=(q*=room/b.scrollWidth*.98)+'px';for(let n=0;n<4&&b.offsetHeight>q*(slim()&&!small?1.6:flat&&small?2.4:3.4);n++)b.style.fontSize=(q*=.86)+'px';f={q,h:b.offsetHeight,w:b.offsetWidth};fits.set(key,f);}
   b.style.fontSize=f.q+'px';return f;
 }
 // One arc of round faces that turns under a finger, a mouse wheel or the arrow keys. Only the faces in sight are in the page.
@@ -99,10 +99,12 @@ function ring(el,circle,small,pick,pin){            // pin: an element that stan
       const x=flat?cx+R*Math.sin(a):cx+R*Math.cos(a),y=flat?cy-R*Math.cos(a):cy+R*Math.sin(a);
       const grow=ease(Math.max(0,1-Math.abs(o)))*lead,tiny=Math.min(1,(one?12:flat?13.5:small?14:17)/e.f.q),s=tiny+(1-tiny)*grow,[im,tx,em]=e.children,rad=half*k;if(em)em.style.transform=`translate(${(rad*.62).toFixed(1)}px,${(rad*.62).toFixed(1)}px) translate(-50%,-50%)`;
       e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`+(flat?'':` rotate(${(a*.55).toFixed(4)}rad)`);
-      im.style.transform=`translate(-50%,-50%) scale(${k.toFixed(3)})`;tx.lastChild.style.opacity=1-grow;tx.lastChild.style.fontSize=(flat?12:13)/s+'px';
+      e.x=x;e.wide=e.f.w*s;im.style.transform=`translate(-50%,-50%) scale(${k.toFixed(3)})`;tx.lastChild.style.opacity=1-grow;tx.lastChild.style.fontSize=(flat?12:13)/s+'px';
       tx.style.transform=flat?`translate(-50%,${(rad+5+grow*(one?0:small?30:40)).toFixed(1)}px) scale(${s.toFixed(4)})`:`translate(${(rad+14).toFixed(1)}px,-50%) scale(${s.toFixed(4)})`;
       e.style.opacity=clamp(1.15-Math.abs(d)*.24,0,1)*(stop===null?1:clamp((o-stop-.45-(flat?.6*Math.min(1,stop+1+at):0))*2.2,0,1));e.style.visibility=stop!==null&&o-stop<.5?'hidden':'';e.setAttribute('aria-selected',w===now||(!small&&w===host));}
     for(const [i,e] of shown)if(!keep.has(i)){e.remove();shown.delete(i);}
+    // Along the lower edge names stand side by side: from the chosen one outwards, a name that would run into the one before it gives way, and its face stays.
+    if(flat){const c=clamp(Math.round(at),0,last()),mid=shown.get(c);for(const side of [-1,1]){let edge=mid?side*mid.x+mid.wide/2:-1e9;for(let i=c+side;shown.has(i);i+=side){const e=shown.get(i),free=side*e.x-e.wide/2-edge,on=clamp((free+4)/10,0,1);e.children[1].style.opacity=on;if(on>.5)edge=side*e.x+e.wide/2;}}if(mid)mid.children[1].style.opacity=1;}
   }
   const aim=()=>small?+(now&&(i=>i&&(i===now||i.id===now.like))(items[Math.round(to)])||0):now===host?1:.3;            // the headline belongs to the chosen world: the planet or its moon
   function spin(){raf=0;const d=to-at,g=aim()-lead;if(Math.abs(d)<.002&&Math.abs(g)<.004){at=to;lead+=g;place();return;}at+=d*(calm?1:.16);lead+=g*(calm?1:.14);place();raf=requestAnimationFrame(spin);}

@@ -5,6 +5,7 @@
 //   await book.row(i)       {row, id, key, ra, dec, mpc, kpc, kind, flat, turn, facts, ru, en, ...}; facts: a row of facts/N.json, see tools/world/galaxy_facts.py
 //                          photo: {file, by, free: the licence, page, wide: width over height} for some two hundred, photos.json
 //                          disc: a picture of its disc laid flat, for the famous ones, own/
+//   await book.at(i)        megaparsecs from the Sun, [x, y, z], just where the scene draws row i: mpc is rounded to three figures, and that is often more than the galaxy is wide
 //   await book.id(id)       the same by its address: 'galaxy-m33', 'galaxy-ngc-4565', 'galaxy-j188.123n25.987' for one that has no name; null: none
 //   await book.find(text,n) rows whose name begins so, the best first;  await book.told()  rows people know by name
 // Nothing is asked for before it is needed: a part of 512 rows is 40 KB, the names 440 KB.
@@ -23,6 +24,8 @@ const make=(base,open)=>{
     const f={};part.k.forEach((k,j)=>{if(r[j]||r[j]===0&&(k==='kd'||k==='v'&&0))f[k]=r[j];});f.n=f.n||[];f.kd=f.kd||0;const own=first[i]&&list.find(q=>q.key===first[i]),key=first[i]||call(f),shot=shots[key];
     if(f.by)f.by=people[f.by-1]||null;if(f.sn)f.sn=f.sn.split(';').map(x=>{const w=x.split(' '),d=/^\d{4}(-|$)/.test(w.at(-1))?w.pop():'';return {name:w[0],type:w[1]||'',day:d};});
     return {row:i,key,id:'galaxy-'+key,en:f.n[0]||'',ra:f.ra,dec:f.dec,mpc:f.d,kpc:f.r,kind:KIND[f.kd],flat:f.q||1,turn:f.pa||0,...own,facts:f,disc:discs.includes(key)?base+'own/'+key+'.webp':null,photo:shot?{file:base+'photos/'+shot[0],by:shot[1],free:shot[2],page:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(shot[3].replace(/ /g,'_')),wide:shot[4]}:null};}
+  // As Galaxies::read of Galaxies.h reads it.
+  async function at(i){const b=new DataView(await once('galaxies.bin'));if(!(i>=0&&i<b.getUint32(4,true)))return null;const k=16+i*12,v=[0,2,4].map(o=>b.getInt16(k+o,true)),far=2**(b.getUint16(k+6,true)/1950)*.5e-6/Math.hypot(...v);return v.map(x=>x*far);}
   const spot=(names,q)=>{let a=0,b=names.length;while(a<b){const m=(a+b)>>1;names[m]<q?a=m+1:b=m;}return a;};
   async function id(s){
     const key=String(s).replace(/^galaxy-/,''),first=await keys(),n=first.indexOf(key);if(n>=0)return row(n);
@@ -35,7 +38,7 @@ const make=(base,open)=>{
     for(let i=spot(f.names,q);i<f.names.length&&f.names[i].startsWith(q)&&out.length<4000;i++)out.push([f.names[i].length,f.rows[i]]);
     if(/^\p{L}{4}/u.test(q))f.names.forEach((n,i)=>{if(n.indexOf(q)>0)out.push([n.length+50,f.rows[i]]);});
     return [...new Set(out.sort((a,b)=>a[0]-b[0]).map(x=>x[1]))].slice(0,most);}
-  return {named,keys,row,id,find,told:()=>once('facts/find.json').then(f=>f.told),rows:l=>Promise.all(l.map(row)),plain};
+  return {named,keys,row,at,id,find,told:()=>once('facts/find.json').then(f=>f.told),rows:l=>Promise.all(l.map(row)),plain};
 };
 if(typeof module!=='undefined')module.exports=make;else root.GenesisGalaxyBook=make;
 })(typeof self!=='undefined'?self:this);
