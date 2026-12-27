@@ -256,13 +256,15 @@ label.crafts span{position:absolute;left:26px;top:0;width:118px;padding:8px 0;tr
 @media(max-width:820px){.gauges.long{overflow:visible;margin-right:20px;padding-right:0}}
 .gauge.isle{cursor:pointer}.gauge.isle:hover b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 @media(min-width:821px) and (min-height:501px){.explore:not(.near):has(.g-fall:not([hidden])) .spots{bottom:172px}}
+/* The sign and the line under it stand as one in the middle of the row; the plate behind them (.near) is as tall as the switch of tabs beside it. */
+.explore .bar .logo>span{top:-4.5px}
 /* Near the ground snow, ice, cloud or foam may lie under the words, and shadows alone lose there: every word stands on a small dark plate of its own and the
    glass is darker. What a plate adds outside is taken back by a margin, so nothing moves when it comes. */
 .explore.near{--plate:linear-gradient(160deg,#ffffff29,#ffffff0a 45%,#ffffff17),#0c1222bd;--pill:var(--plate)}
 @media(pointer:fine){.explore.near .glass{background-color:#0c1222a8}}
 .explore.near .bar>*{background:var(--plate);border-radius:99px}.explore.near .bar [aria-current=page]{text-shadow:none}
 .explore.near .bar>.code{padding:0 14px;margin:0 -14px}.explore.near .bar>:is(.sound,.langs){box-shadow:none}@media(min-width:1001px){.explore.near .bar>.sound:has(.tell:not([hidden])){padding-left:18px}}
-.explore.near .bar>.logo{position:relative;background:none}.explore.near .bar>.logo::before{content:"";position:absolute;z-index:-1;inset:2px -3px -9px -2px;border-radius:18px;background:var(--plate)}.explore.near .bar>.logo img{filter:none}
+.explore.near .bar>.logo{position:relative;background:none}.explore.near .bar>.logo::before{content:"";position:absolute;z-index:-1;inset:calc(50% - 23px) -27px calc(50% - 23px) -2px;border-radius:99px;background:var(--plate)}.explore.near .bar>.logo img{filter:none}
 .explore.near .rod span{color:#fff;padding:4px 6px;margin:-10px -6px 0 0;border-radius:99px;background:var(--plate)}
 .explore.near .lift output{align-self:flex-end;width:max-content;margin:0 -10px 0 -999px;padding:4px 10px;border-radius:12px;background:var(--plate)}
 .explore.near:not(.slim) .spots .kinds{gap:8px 12px;margin-top:8px}.explore.near:not(.slim) .spots .kinds>button{padding:0 14px;border:0;border-radius:99px;background:var(--plate);box-shadow:var(--pill-rim);color:#fff}
@@ -270,7 +272,7 @@ label.crafts span{position:absolute;left:26px;top:0;width:118px;padding:8px 0;tr
 .explore.near .scene-names span,.explore.near .herds p,.explore.near .terms a,.explore.near .scene-credit{background:var(--plate);border-radius:6px}.explore.near .herds p{padding:3px 8px}
 .explore.near .terms a{padding-inline:4px;margin-inline:-4px;opacity:1}.explore.near .scene-credit{padding:2px 6px;opacity:1;width:max-content;max-width:40vw;margin-inline:auto}
 body:has(.explore.near) .build{padding:3px 6px;margin:-3px -6px;border-radius:6px;background:#0a0f1fa6;opacity:1!important}
-.explore.near.phone .bar>.logo::before{inset:9px -44px -3px -3px;border-radius:14px}.explore.near.phone .lift{z-index:4}
+.explore.near.phone .bar>.logo::before{inset:calc(50% - 19px) -3px calc(50% - 19px) -4px}.explore.near.phone .lift{z-index:4}
 .explore.near.slim:not(.low) .lift output{width:max-content;margin:0 -10px 0 -999px}
 /* A phone: the dial of pressure hangs beside the lower end of the scale of height, so the words of the height step down below it. */
 /* Systems inside one another (nest.js): the map of the orbits and the buttons of its levels */
@@ -279,9 +281,8 @@ body:has(.explore.near) .build{padding:3px 6px;margin:-3px -6px;border-radius:6p
 .gauges:has(.gauge.nest){grid-template-rows:none!important;grid-auto-rows:minmax(max-content,1fr)!important;overflow:hidden auto;overscroll-behavior:contain}.gauges:has(.gauge.nest) .gauge:not(.nest,.plain,.orbit) canvas{flex:none;height:60px}.gauges:has(.gauge.nest) .gauge.orbit canvas{min-height:110px}
 @media(max-width:820px){.gauges:has(.gauge.nest){overflow:visible}.levels button{min-height:40px;font-size:14px}}
 @media(min-width:821px) and (max-height:720px){.explore:not(.line):has(#sets>:nth-child(7))>.name p{display:none}}      /* four rows of tabs reach the wheel */
-@media(min-width:821px) and (min-height:501px) and (max-width:1300px){.explore.near:not(.slim) .spots{left:var(--edge);right:calc(var(--edge) + 190px)}}      /* clear of the column at the right edge */
 @media(min-width:821px) and (min-height:501px){.explore.near.crafts:not(.slim):not(.pilot):not(.phone) .spots{left:var(--edge);right:calc(var(--edge) + var(--sheet) + var(--globe) + 110px)}}      /* and of the button of the weather */
-@media(min-width:821px) and (min-height:501px) and (max-height:720px){.explore.near:not(.crafts):has(.spots:not([hidden]) button)>.helm .keys{bottom:calc(100% + 196px)}}@media(min-width:821px) and (min-height:501px) and (max-height:720px) and (max-width:1100px){.explore.near:not(.crafts)>.helm .keys{left:-270px}}      /* over the names of places */
+
 /* The two clocks of a planet of a film: from orbit and in a low window only the clocks, under the names of its places; near the ground they stand under the bar of the day. */
 .explore:not(.near) .g-fall.at .run>:not(.faces){display:none}
 @media(min-width:821px) and (min-height:501px){.explore .g-fall.at{padding:10px;border-radius:24px}.explore:not(.near) .g-fall.at{bottom:20px}.explore:not(.near):has(.g-fall.at:not([hidden])) .spots.spots{bottom:128px}.explore.near .g-fall.at{bottom:auto;top:200px}}
@@ -302,3 +303,9 @@ body:has(.explore.near) .build{padding:3px 6px;margin:-3px -6px;border-radius:6p
 @media(max-width:820px){.explore.near .census:not([hidden]){font-size:13px;max-width:calc(100% - 32px)}}
 /* On a phone it stands clear of the coordinates, of the way back and of the thermometer at the right, as the words of a place do (phone.css) */
 .explore.slim.near:not(.pilot) .census:not([hidden]){margin:0 0 10px 12px;max-width:calc(100% - 150px);text-align:left}.explore.slim.near:not(.pilot):has(#home:not([hidden])) .census{margin-bottom:50px}.explore.slim.near:not(.pilot):has(>.spot:not([hidden])):has(#home:not([hidden])) .census{margin-bottom:94px}.explore.slim.low.near .census.census{display:none}
+/* The world through other eyes (gaze.js): a round button at the upper right of the picture, its words under it. */
+.gaze{position:absolute;z-index:5;right:calc(var(--edge) + clamp(330px,27vw,430px) + 26px);top:132px;pointer-events:none;transition:right .5s}.gaze[hidden],.explore:is(.reading,.pilot,.within) .gaze{display:none}
+.gaze>*{pointer-events:auto}.gaze>button{--glass-r:50%;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}.explore .gaze>button.glass[aria-pressed=true]{background:#f3f6fb;color:#0c1222}.gaze svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.gaze>section{--glass-r:18px;position:absolute;right:62px;top:140px;width:min(290px,30vw);padding:12px 16px 13px;font-size:14px;line-height:1.4;text-align:left;user-select:text;-webkit-user-select:text}.gaze>section[hidden]{display:none}.gaze>section b{display:block;font-size:16px;font-weight:600;line-height:1.25}.gaze>section p{margin:4px 0 6px}.gaze>section small{display:block;font-size:12.5px;line-height:1.35;color:#c5cfe4}
+.explore.near .gaze{right:calc(var(--edge) + 104px)}.explore.near .gaze>section{right:46px;top:90px}.explore.crafts .gaze{right:calc(var(--edge) + var(--sheet) + 26px)}
+@media(max-width:1100px) and (min-width:821px) and (min-height:501px){.gaze{right:calc(var(--edge) + 320px);top:216px}}

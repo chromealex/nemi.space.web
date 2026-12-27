@@ -53,6 +53,8 @@ GENESIS_LANG({
 "Вы падаете вместе с волнами, поэтому тон ниже: у горизонта вдвое.":"Sie fallen mit den Wellen, darum ist der Ton tiefer: am Horizont um die Hälfte.",
 "Высота настоящая, {hz} Гц: чем тяжелее дыра, тем ниже.":"Die Tonhöhe ist echt, {hz} Hz: je schwerer das Loch, desto tiefer.",
 "Одно колебание длится {t}, мы ускорили его в миллион раз. Чем тяжелее дыра, тем оно дольше.":"Eine Schwingung dauert {t}, wir haben sie millionenfach beschleunigt. Je schwerer das Loch, desto länger dauert sie.",
+"Одно колебание длится {t}, мы ускорили его в сто раз. Чем тяжелее дыра, тем оно дольше.":"Eine Schwingung dauert {t}, wir haben sie hundertfach beschleunigt. Je schwerer das Loch, desto länger dauert sie.",
+"{x} с":"{x} s",
 "Одно колебание длится {t}, мы ускорили его в миллиард раз. Чем тяжелее дыра, тем оно дольше.":"Eine Schwingung dauert {t}, wir haben sie milliardenfach beschleunigt. Je schwerer das Loch, desto länger dauert sie.",
 "Звон чёрной дыры":"Das Klingen eines Schwarzen Lochs",
 "В пустоте звука нет. Это гравитационные волны, переведённые в звук: так дрожит пространство у дыры, когда в неё что-то падает.":"Im leeren Raum gibt es keinen Schall. Das sind Gravitationswellen, in Ton übersetzt: So bebt der Raum am Loch, wenn etwas hineinfällt.",

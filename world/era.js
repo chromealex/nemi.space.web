@@ -78,7 +78,7 @@ function body(w, t) {
 /// The star of another system: its size, heat and light from the story of the planet.
 function other(story, t) {
   const f = story.at(t), d = story.data, S = window.GenesisStar, w = S.linear(f.starK), b = S.balance(w), v = w.map((x, i) => x * b[i]), y = .2126 * v[0] + .7152 * v[1] + .0722 * v[2], today = Math.abs(t - d.nowGyr) < 1e-6;
-  return { t, today, size: f.starRad / d.radNow, kelvin: f.starK, light: v.map(q => q / y), lum: f.lum, mass: 1, dust: f.disc, hole: .02, rings: true, bodies: {}, au: {} };
+  return { t, today, size: f.starRad / d.radNow, kelvin: f.starK, light: v.map(q => q / y), lum: f.lum, mass: 1, dust: f.disc, hole: .02, rings: true, bodies: d.airy && f.grow !== 1 ? { [d.id]: [f.grow, 1] } : {}, au: {} };      // gas has no maps of its ages (view.age): its size is told here
 }
 
 const SCALE = [[0, 0], [.01, .06], [.1, .13], [NOW - .56, .33], [NOW, .5], [GIANT, .79], [12, .84], [12.165, .88], [TIP, .905], [AGB, .94], [12.31, .955], [END, 1]];

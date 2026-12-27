@@ -66,19 +66,22 @@ const torn = (p, s) => 2.44 * s.radius * SUN / AU * Math.cbrt(1410 * s.mass / s.
 // Two planets stay apart for ever when more than 2 sqrt(3) mutual radii of Hill lie between them (Gladman 1993, Icarus 106, 247); three and more
 // need about ten for a life of billions of years (Chambers et al. 1996, Icarus 119, 261; Pu & Wu 2015, ApJ 807, 44).
 function gaps(q) {
-  const s = star(q.star), l = q.planets.map((p, i) => ({ p, i })).sort((x, y) => x.p.a - y.p.a), out = [];
+  const s = star(q.star), l = q.planets.map((p, i) => ({ p, i })).filter(x => !x.p.lost).sort((x, y) => x.p.a - y.p.a), out = [];
   for (let k = 0; k + 1 < l.length; k++) {
     const { p, i } = l[k], { p: o, i: j } = l[k + 1], h = Math.cbrt((p.m + o.m) * EARTH / (3 * s.mass)) * (p.a + o.a) / 2, room = o.a * (1 - (o.e || 0)) - p.a * (1 + (p.e || 0));
     out.push({ at: i, with: j, hills: room / h, state: room <= 0 ? 'cross' : room / h < 3.46 ? 'close' : l.length > 2 && room / h < 10 ? 'doubt' : 'far' });
   }
   return out;
 }
+const LOST = [, 'torn', 'eaten', 'gone'];
 function check(q) {
   const s = star(q.star), out = [];
   q.planets.forEach((p, i) => {
-    if (p.a * (1 - (p.e || 0)) < Math.max(torn(p, s), s.radius * SUN / AU)) out.push({ at: i, what: 'burnt' });
-    const far = leash(p, s.mass);
-    const l = (p.moons || []).map((m, k) => ({ m, k })).sort((x, y) => x.m.a - y.m.a);
+    if (p.lost) out.push({ at: i, what: LOST[p.lost] }); if (p.lost < 3) return;      // fates.js: with a planet torn or swallowed its moons are lost as well
+    if (!p.lost && p.a * (1 - (p.e || 0)) < Math.max(torn(p, s), s.radius * SUN / AU)) out.push({ at: i, what: 'burnt' });
+    const far = p.lost ? Infinity : leash(p, s.mass);
+    (p.moons || []).forEach((m, k) => { if (m.lost) out.push({ at: i, moon: k, what: m.lost === 3 ? 'lost' : 'ring' }); });
+    const l = (p.moons || []).map((m, k) => ({ m, k })).filter(x => !x.m.lost).sort((x, y) => x.m.a - y.m.a);
     l.forEach(({ m, k }, n) => {
       const near = roche(p, m.rho), e = m.e || 0;      // the nearest and the farthest point of its orbit decide
       if (m.a * (1 - e) < near) out.push({ at: i, moon: k, what: 'ring', near });

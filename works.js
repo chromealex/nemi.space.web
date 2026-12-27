@@ -176,5 +176,7 @@ function line(w, y) {
   const own = s.native < .9 ? ' ' + T('Местной жизни кислород не подходит, она осталась в глубине.') : '';
   return { title, text: (l.length ? l.join(', ').replace(/^./, c => c.toUpperCase()) + '.' : '') + own, more: T('Климат каждого года посчитала модель. Принято нами: на этот мир уходит 8 % энергии народа, зеркал каждые 10 лет строят вдвое больше, растения занимают землю за века.') };
 }
-window.GenesisWorks = { home, line, plan, people, get year() { return year; } };
+/// The numbers those who live on a body are reckoned from; null: nobody is, or its ground is not drawn yet.
+const own_ = w => { const r = rows(w); return r && (far(w, r) || met(nums(r.body))); };
+window.GenesisWorks = { home, line, plan, people, numbers: own_, get year() { return year; } };
 })();

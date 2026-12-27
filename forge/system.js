@@ -13,18 +13,19 @@
 // place: where in the Universe it stands (universe.js), only where somebody has chosen it.
 // m, r of a planet in the Earth's, a in au, of a moon km; w place of the pericentre and f mean anomaly, radians; water in the Earth's oceans
 // and air in thousandths of the Earth's, both as they are today (inventoryNow of docs/exoplanet.md); day in hours, 0: as the model says; k, r of a star only where they are measured;
-// d of a star that is no more: 1 a black hole, 2 a neutron star (k: its heat, ms: its turn), 3 a white dwarf (orbits.js).
+// d of a star that is no more: 1 a black hole, 2 a neutron star (k: its heat, ms: its turn), 3 a white dwarf (orbits.js); eng: what moves the star, 1 a mirror, 2 a jet of its own matter (voyage.js).
 // What only some bodies have (OWN below): without it the model decides. Of both: core: how much of the radius the iron core takes (interior.js; the
 // mass follows from it); co2, o2, ch4, nh3, so2, h2, he, ar: parts of the atmosphere in millionths, h2o of a dry world the same: with any of them the rest is nitrogen; cloud 0..1, how much of the sky;
 // rock: colour of the ground (ROCKS); rise, craters, fire: mountains, craters and volcanoes against what the model draws (1). Of a planet: lock 1: one side to the star;
+// v: its speed where it started, against that of a round orbit there; since, lost, a0, e0, v0: how it was lost (fates.js);
 // tip: degrees of its orbit from the common plane; ringw 0..1, ringd: how wide and how thick its rings are. Of a moon: rho kg/m3, e, w and tip of its orbit (over 90: it goes backwards).
 (root => {
 'use strict';
-const O = root.GenesisOrbits || require('./orbits.js'), L = root.GenesisMoons || require('./moons.js'), A = root.GenesisAir || require('./air.js'), N = root.GenesisNature || require('./nature.js'), D = root.GenesisLava || require('./lava.js'), W = root.GenesisUniverse || require('./universe.js'), VERSION = 1, TAU = 2 * Math.PI, MOST = 12, MOONS = 8, YOUNGEST = .003;      // Gyr: half of the young stars have lost their disc by then, a planet stands clear (Haisch, Lada & Lada 2001, ApJ 553, L153)
+const O = root.GenesisOrbits || require('./orbits.js'), L = root.GenesisMoons || require('./moons.js'), F = root.GenesisFates || require('./fates.js'), A = root.GenesisAir || require('./air.js'), N = root.GenesisNature || require('./nature.js'), D = root.GenesisLava || require('./lava.js'), W = root.GenesisUniverse || require('./universe.js'), VERSION = 1, TAU = 2 * Math.PI, MOST = 12, MOONS = 8, YOUNGEST = .003;      // Gyr: half of the young stars have lost their disc by then, a planet stands clear (Haisch, Lada & Lada 2001, ApJ 553, L153)
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), num = (x, a, b, d) => Number.isFinite(+x) && x !== null && x !== '' ? clamp(+x, a, b) : d, turn = x => ((x % TAU) + TAU) % TAU;
-const LIMITS = { m: [.01, 4000], a: [.005, 80], e: [0, .9], water: [0, 2e4], air: [0, 2e5], moonR: [50, 8000], day: [0, 5000], tilt: [0, 180] };
+const LIMITS = { m: [.01, 4000], a: [.002, 3.2e5], e: [0, .9], water: [0, 2e4], air: [0, 2e5], moonR: [50, 8000], day: [0, 5000], tilt: [0, 180] };
 // Each: least, most, and what it is when nobody has asked (that is not written down).
-const GASES = ['co2', 'o2', 'ch4', 'nh3', 'so2', 'h2', 'he', 'ar'], BOTH = { core: [0, .87], ...Object.fromEntries(GASES.map(g => [g, [0, 1e6]])), h2o: [0, 5e5], cloud: [.3, .7], rise: [.5, 2, 1], craters: [.3, 3, 1], fire: [.2, 3, 1] }, OWN = { planet: { ...BOTH, lock: [0, 1, 0], tip: [0, 60], ringw: [.1, 1, 1], ringd: [.1, 2, 1] }, moon: { ...BOTH, rho: [900, 1.5e4], e: [0, .6, 0], w: [0, TAU, 0], tip: [0, 180, 0] } };
+const GASES = ['co2', 'o2', 'ch4', 'nh3', 'so2', 'h2', 'he', 'ar'], BOTH = { core: [0, .87], ...Object.fromEntries(GASES.map(g => [g, [0, 1e6]])), h2o: [0, 5e5], cloud: [.3, .7], rise: [.5, 2, 1], craters: [.3, 3, 1], fire: [.2, 3, 1] }, LOST = { since: [0, 2e4], lost: [0, 3, 0], e0: [0, .9, 0] }, OWN = { planet: { ...BOTH, lock: [0, 1, 0], tip: [0, 60], ringw: [.1, 1, 1], ringd: [.1, 2, 1], v: [0, 3], ...LOST, a0: [.002, 3.2e5], v0: [0, 3] }, moon: { ...BOTH, rho: [900, 1.5e4], e: [0, .6, 0], w: [0, TAU, 0], tip: [0, 180, 0], ...LOST, a0: [100, 5e8] } };
 // Colours of bare ground: shares of light given back, linear red, green and blue. Basalt: lunar seas; grey: lunar highlands; rust: dust of Mars; sulphur: Io; white: salt or hoarfrost.
 const tint = (soil, rock, sand) => ({ soil, rock, sand }), ROCKS = { basalt: tint([.07, .065, .06], [.055, .052, .05], [.06, .056, .05]), grey: tint([.13, .118, .104], [.15, .138, .124], [.12, .108, .095]), rust: tint([.30, .13, .06], [.20, .10, .06], [.36, .17, .08]), sand: tint([.42, .32, .17], [.30, .23, .15], [.50, .39, .22]),
   olivine: tint([.20, .24, .10], [.14, .17, .08], [.30, .34, .16]), sulphur: tint([.52, .42, .17], [.20, .13, .07], [.60, .54, .36]), white: tint([.62, .60, .57], [.40, .385, .36], [.70, .68, .65]) };
@@ -39,14 +40,14 @@ function clean(q) {
   if (!q || typeof q !== 'object' || !Array.isArray(q.planets) || !q.star) throw new Error('not a system'); if (q.v > VERSION) throw new Error('newer version');
   const s = q.star, out = { v: VERSION, name: text(q.name) || 'GENESIS', star: { m: num(s.m, O.LIGHTEST, O.HEAVIEST, 1) }, planets: [] }, ids = new Set();
   const dead = O.DEAD[s.d]; if (dead) { Object.assign(out.star, { d: +s.d, m: num(s.m, ...dead.m, dead.m[0]) }); if (dead.k && s.k) out.star.k = num(s.k, ...dead.k, dead.k[0]); if (dead.r && s.r) out.star.r = num(s.r, ...dead.r, dead.r[0]); if (s.d == 2 && s.ms) out.star.ms = num(s.ms, 1.3, 12e3, 100); }
-  else { if (s.k) out.star.k = num(s.k, 2000, 5e4, 5772); if (s.r) out.star.r = num(s.r, .05, 100, 1); } if (s.age) out.star.age = num(s.age, YOUNGEST, 2e4, 4.57); const place = W.clean(q.place); if (place) out.place = place;
+  else { if (s.k) out.star.k = num(s.k, 2000, 5e4, 5772); if (s.r) out.star.r = num(s.r, .05, 100, 1); } if (s.age) out.star.age = num(s.age, YOUNGEST, 2e4, 4.57); if (!dead && (s.eng == 1 || s.eng == 2)) out.star.eng = +s.eng; const place = W.clean(q.place); if (place) out.place = place;
   const name = (id, sign) => { let k = /^[a-z]\d{1,4}$/.test(id) && id[0] === sign && !ids.has(id) ? id : null; for (let i = 1; !k; i++) if (!ids.has(sign + i)) k = sign + i; ids.add(k); return k; };
   for (const p of q.planets.slice(0, MOST)) {
     const m = num(p.m, ...LIMITS.m, 1), [low, high] = O.limits(m);
     out.planets.push({ id: name(p.id, 'p'), n: text(p.n, 24), m, r: num(p.r, low * .85, high, O.radius(m)), a: num(p.a, ...LIMITS.a, 1), e: num(p.e, ...LIMITS.e, 0), w: turn(num(p.w, -1e6, 1e6, 0)), f: turn(num(p.f, -1e9, 1e9, 0)), water: num(p.water, ...LIMITS.water, 1), air: num(p.air, ...LIMITS.air, 1000),
       ring: p.ring ? 1 : 0, day: num(p.day, ...LIMITS.day, 0), tilt: num(p.tilt, ...LIMITS.tilt, 23), seed: Math.round(num(p.seed, 0, 2 ** 31, 1)), moons: (Array.isArray(p.moons) ? p.moons : []).slice(0, MOONS).map(o => ({ id: name(o.id, 'm'), n: text(o.n, 24), r: num(o.r, ...LIMITS.moonR, 1500), a: num(o.a, 100, 5e8, 4e5), f: turn(num(o.f, -1e9, 1e9, 0)), water: num(o.water, ...LIMITS.water, 0), air: num(o.air, ...LIMITS.air, 0), seed: Math.round(num(o.seed, 0, 2 ** 31, 1)), ...own(o, 'moon') })), ...own(p, 'planet') });
   }
-  return out;
+  return F.heed(out);
 }
 
 // ---- one line for a link: a list instead of names, packed. The first letter says how: z packed, j plain -----------------------
@@ -57,13 +58,13 @@ const full = x => +x || 0, rare = (b, kind, ids) => { const o = { ...own(b, kind
 const inOrder = q => { let m = 0; return q.planets.every((p, i) => p.id === 'p' + (i + 1) && p.moons.every(o => o.id === 'm' + ++m)); };
 function pack(q) {
   const ids = q.planets.every(p => p.id && p.moons.every(o => o.id)) && !inOrder(q), row = (b, keys) => keys.map(k => (/^[wf]$/.test(k) ? four : full)(b[k]));
-  return [VERSION, q.name, [...row(q.star, ['m', 'k', 'r', 'age']), ...(q.star.d ? row(q.star, ['d', 'ms']) : [])], q.planets.map(p => [p.n, ...row(p, ['m', 'r', 'a', 'e', 'w', 'f', 'water', 'air', 'ring', 'day', 'tilt']), p.seed, p.moons.map(o => [o.n, ...row(o, ['r', 'a', 'f', 'water', 'air']), o.seed, ...rare(o, 'moon', ids)]), ...rare(p, 'planet', ids)]), ...(q.place ? [q.place] : [])];
+  return [VERSION, q.name, [...row(q.star, ['m', 'k', 'r', 'age']), ...(q.star.d || q.star.eng ? row(q.star, ['d', 'ms']) : []), ...(q.star.eng ? [q.star.eng] : [])], q.planets.map(p => [p.n, ...row(p, ['m', 'r', 'a', 'e', 'w', 'f', 'water', 'air', 'ring', 'day', 'tilt']), p.seed, p.moons.map(o => [o.n, ...row(o, ['r', 'a', 'f', 'water', 'air']), o.seed, ...rare(o, 'moon', ids)]), ...rare(p, 'planet', ids)]), ...(q.place ? [q.place] : [])];
 }
 /// The same worlds, wherever they stand on their orbits just now.
 const alike = (a, b) => { const [x, y] = [a, b].map(q => JSON.stringify(pack({ ...q, planets: q.planets.map(p => ({ ...p, f: 0, moons: p.moons.map(o => ({ ...o, f: 0 })) })) }))); return x === y; };
 function unpack(l) {
-  if (!Array.isArray(l) || !Array.isArray(l[2]) || !Array.isArray(l[3])) throw new Error('not a system'); const [v, name, [m, k, r, age, d, ms], planets, place] = l;
-  return clean({ v, name, place, star: { m, k: k || undefined, r: r || undefined, age: age || undefined, d: d || undefined, ms: ms || undefined }, planets: planets.map(([n, m, r, a, e, w, f, water, air, ring, day, tilt, seed, moons, more]) => ({ ...more, n, m, r, a, e, w, f, water, air, ring, day, tilt, seed, moons: (moons || []).map(([n, r, a, f, water, air, seed, more]) => ({ ...more, n, r, a, f, water, air, seed })) })) });
+  if (!Array.isArray(l) || !Array.isArray(l[2]) || !Array.isArray(l[3])) throw new Error('not a system'); const [v, name, [m, k, r, age, d, ms, eng], planets, place] = l;
+  return clean({ v, name, place, star: { m, k: k || undefined, r: r || undefined, age: age || undefined, d: d || undefined, ms: ms || undefined, eng: eng || undefined }, planets: planets.map(([n, m, r, a, e, w, f, water, air, ring, day, tilt, seed, moons, more]) => ({ ...more, n, m, r, a, e, w, f, water, air, ring, day, tilt, seed, moons: (moons || []).map(([n, r, a, f, water, air, seed, more]) => ({ ...more, n, r, a, f, water, air, seed })) })) });
 }
 const to64 = b => { let s = ''; for (const c of b) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, from64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const WIDEST = 2e5;      // bytes of a system unpacked: twelve planets with all their moons take a tenth of it, a link made to choke the page is left at that
@@ -89,6 +90,8 @@ const STARTS = {
     P('Сатурн', 95.2, 9.14, 9.54, .054, 0, 1000, { day: 10.7, tilt: 26.7, ring: 1, w: 1.6, f: 5.3, moons: [M('Титан', 2575, 1221900, { rho: 1881, water: 25, air: 30000 })] }), P('Уран', 14.5, 3.98, 19.19, .047, 0, 1000, { day: 17.2, tilt: 82, w: 3, f: 2.5 }), P('Нептун', 17.1, 3.86, 30.07, .009, 0, 1000, { day: 16.1, tilt: 28.3, w: .8, f: 5, moons: [M('Тритон', 1353, 354800, { rho: 2061, water: 2 })] })] },
   trappist: { name: 'TRAPPIST-1', star: { m: .0898, k: 2566, r: .1192, age: 7.6 }, planets: [
     P('TRAPPIST-1 b', 1.374, 1.116, .01154, .006, 0, 0, { f: 0 }), P('TRAPPIST-1 c', 1.308, 1.097, .0158, .007, 0, 0, { f: 1.9 }), P('TRAPPIST-1 d', .388, .788, .02227, .008, .5, 500, { f: 4 }), P('TRAPPIST-1 e', .692, .92, .02925, .005, 1, 1000, { f: 5.6 }), P('TRAPPIST-1 f', 1.039, 1.045, .03849, .01, 5, 1000, { f: 2.8 }), P('TRAPPIST-1 g', 1.321, 1.129, .04683, .002, 10, 1000, { f: .8 }), P('TRAPPIST-1 h', .326, .755, .06189, .006, 5, 500, { f: 3.6 })] },
+  // So near Sagittarius A* that its shadow is wider in the sky than our Moon: only a small star holds its planets there, and only close ones (GenesisUniverse.tide).
+  hole: { name: 'Карлик у чёрной дыры', star: { m: .09, age: 5 }, place: { k: 'sgra', au: 36 }, planets: [P('Умбра', .6, .87, .0155, .005, 0, 0, { f: 1.2, seed: 31 }), P('Кайра', 1, 1, .0255, .005, 1, 1000, { f: 4.1, seed: 32 })] },
   empty: { name: '', star: { m: 1, age: 4.57 }, planets: [] },
 };
 // Sounds of invented names, the same in both alphabets.
@@ -125,16 +128,16 @@ function air(b, mass, radius, flux) {
   return out;
 }
 function climate(q, p, moon) {      // the model takes no body lighter than a thousandth of the Earth: a small moon answers as one of 640 km, both have no air
-  const s = O.star(q.star), out = { starTemperatureK: Math.round(s.kelvin), starRadiusSun: +s.radius.toPrecision(5), starMassSun: s.mass, ageGyr: Math.max(.01, Math.min(q.star.age || 4.57, s.lives, 13.8)), semiMajorAU: +p.a.toPrecision(5), eccentricity: +p.e.toFixed(4), tiltDeg: moon ? 0 : Math.round(p.tilt), evolve: false, biomes: false, future: false };
+  const s = O.star(q.star), gone = p.lost === 3, out = { starTemperatureK: Math.round(s.kelvin), starRadiusSun: +s.radius.toPrecision(5), starMassSun: s.mass, ageGyr: Math.max(.01, Math.min(q.star.age || 4.57, s.lives, 13.8)), semiMajorAU: gone ? 1000 : +p.a.toPrecision(5), eccentricity: gone ? 0 : +p.e.toFixed(4), tiltDeg: moon ? 0 : Math.round(p.tilt), evolve: false, biomes: false, future: false };
   const b = moon ? { massEarth: Math.max(.001, O.moonMass(moon.r, moon.rho)), radiusEarth: Math.max(.1, moon.r / O.RE), water: Math.min(1000, moon.water / shrunk(moon)), air: moon.air } : { massEarth: p.m, radiusEarth: p.r, water: Math.min(1000, p.water), air: p.air };      // more than a thousand oceans change nothing on the ground
   const day = moon ? moonDays(p, moon) * 24 : p.day, y = moon || p; if (!moon && p.lock) out.locked = true; else if (day) out.rotationHours = +(moon ? day : Math.max(day, 1, O.breakup(p))).toPrecision(5);
   // The model takes a heavy star that has outlived its hydrogen for a red giant: of one that is dead already it is told the light, the year as it is, and no more mass than lasts so long.
-  if (s.dead) { delete out.starRadiusSun; Object.assign(out, { starLuminositySun: +s.light.toPrecision(5), starMassSun: +Math.min(s.mass, .98 * (out.ageGyr / 10) ** -.4).toPrecision(5), periodDays: +days(q, p).toPrecision(7) }); }
+  if (s.dead) { delete out.starRadiusSun; Object.assign(out, { starLuminositySun: +s.light.toPrecision(5), starMassSun: +Math.min(s.mass, .98 * (out.ageGyr / 10) ** -.4).toPrecision(5), periodDays: +(gone ? O.period(1000, s.mass) : days(q, p)).toPrecision(7) }); }
   if (D.molten(q, p, moon)) out.temperatureC = 1250;      // not yet set after its birth (lava.js): the model has no clock for that
   if (y.fire != null) out.volcanismEarth = +y.fire.toPrecision(4); if (y.cloud != null) out.cloudCover = +y.cloud.toFixed(3); if (N.posed(y) && y.air > 0) Object.assign(out, air(y, b.massEarth, b.radiusEarth, O.star(q.star).light / p.a ** 2));
   // The model's albedo is of the whole ground, the sea in it: another colour of the land counts for the share of land (as src/Exoplanet.h has it from the water).
   if (ROCKS[y.rock]) { const s = ROCKS[y.rock].soil, land = Math.exp(-1.238 * b.water * Math.max(.35, b.massEarth / b.radiusEarth ** 2) / b.radiusEarth ** 2), light = .3 * s[0] + .5 * s[1] + .2 * s[2]; out.surfaceAlbedo = +(land * light + (1 - land) * SEA).toFixed(3); }
-  return Object.assign(out, { massEarth: +b.massEarth.toPrecision(4), radiusEarth: +b.radiusEarth.toPrecision(4), waterOceans: b.water, inventoryNow: true, volatilesPermille: Math.min(1e5, Math.round(b.air)) });
+  return Object.assign(out, { massEarth: +b.massEarth.toPrecision(4), radiusEarth: +b.radiusEarth.toPrecision(4), waterOceans: b.water, inventoryNow: true, volatilesPermille: gone && !(y.h2 > 0 || y.he > 0) && O.made(p.m, p.r) !== 'gas' ? 0 : Math.min(1e5, Math.round(b.air)) });      // away from its star the air lies on the ground as snow: nitrogen freezes at 63 K
 }
 const posed = b => { const o = { ...(b.rise != null && { rise: +b.rise.toFixed(2) }), ...(b.craters != null && { cratering: +b.craters.toFixed(2) }), ...(b.fire != null && { volcanoes: +b.fire.toFixed(2) }), ...ROCKS[b.rock] }; return Object.keys(o).length ? o : null; };
 function advance(q, t) { for (const p of q.planets) { p.f = turn(p.f + TAU * t / days(q, p)); for (const o of p.moons) o.f = turn(o.f + TAU * t / moonDays(p, o)); } return q; }

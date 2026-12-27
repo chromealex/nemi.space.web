@@ -17,7 +17,7 @@
 // choose(id): somebody picked a world here; place(): where the camera stands, for a link; coded(): the link to the system is another. What a system is and how it is written down: system.js. What it obeys: orbits.js. The counting: model.js.
 'use strict';
 window.GenesisForge = async o => {
-const O = GenesisOrbits, S = GenesisSystem, N = GenesisNature, I = GenesisInterior, A = GenesisAir, D = GenesisLava, J = GenesisTasks, W = GenesisUniverse, TAU = 2 * Math.PI, AU = O.AU, HERE = 'forge/', V = window.GENESIS_V || '';
+const O = GenesisOrbits, S = GenesisSystem, N = GenesisNature, I = GenesisInterior, A = GenesisAir, D = GenesisLava, J = GenesisTasks, W = GenesisUniverse, F = GenesisFates, V_ = GenesisVoyage, TAU = 2 * Math.PI, AU = O.AU, HERE = 'forge/', V = window.GENESIS_V || '';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sig = (x, n = 2) => T.num(x, Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(x) || 1)))), el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 const STAR = 'my-star', KIND = { iron: 'Железная', rock: 'Каменная', water: 'Водная', gas: 'Газовая' }, STAGE = { animals: 'Условия допускают животных', plants: 'Условия допускают растения', microbial: 'Условия допускают микробов', subsurface: 'Жизнь возможна под поверхностью', none: 'Условий для жизни нет' }, STAGES = Object.keys(STAGE).reverse();
@@ -48,14 +48,16 @@ const copy = q => JSON.parse(JSON.stringify(q)), body = id => { id = String(id |
 const shelf = () => (read(SHELF) || []).filter(x => x && x.sys);
 function shelve(quiet) {      // under its name into the list; the same one again takes its own place
   const l = shelf(), at = l.findIndex(x => x.sid === sid); if (at < 0) sid = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-  const row = { sid, at: Date.now(), sys: copy(sys) }; if (at < 0) l.unshift(row); else { l.splice(at, 1); l.unshift(row); } write(SHELF, l); if (!full) dirty = false; store();
+  const row = { sid, at: Date.now(), sys: copy(ofToday()) }; if (at < 0) l.unshift(row); else { l.splice(at, 1); l.unshift(row); } write(SHELF, l); if (!full) dirty = false; store();
   if (!quiet) say(full ? T('Браузер не дал сохранить: не хватает места. Сохраните файл.') : T('Сохранено: {name}', { name: sys.name })); draw(); return !full;
 }
-const forget = () => { for (const m of [last, made, looked, paints]) m.clear(); refused = null; tries = rounds = 0; good = null; told = []; };      // numbers of another system went by the same ids
-const store = () => write(STORE, { sid, dirty, sys });
+const forget = () => { trip = null; halt(); for (const m of [last, made, looked, paints, torn, going]) m.clear(); blast = null; refused = null; tries = rounds = 0; good = null; told = []; };      // numbers of another system went by the same ids
+/// The age the scale of epochs.js stands at in this system; null: today. Then `sys` is as it was at that age (F.heed), and what is kept or sent on is that of today.
+const ageOf = () => { const E = window.GenesisEpochs; return !E ? null : E.keep != null ? E.keep : E.t != null && E.world && E.world.set === 'mine' ? E.t : null; }, ofToday = () => ageOf() == null ? sys : F.heed(copy(sys));
+const store = () => write(STORE, { sid, dirty, sys: ofToday() });
 // The system as a line for a link. It is packed beside the page, so the last one is kept for the address bar.
 let coded = { key: '', text: '' }, coding = 0;
-async function code(q = copy(sys)) { const key = JSON.stringify(S.pack(q)), me = ++coding; if (key === coded.key) return coded.text; const text = await S.encode(q); if (me === coding) coded = { key, text }; return text; }
+async function code(q = copy(ofToday())) { const key = JSON.stringify(S.pack(q)), me = ++coding; if (key === coded.key) return coded.text; const text = await S.encode(q); if (me === coding) coded = { key, text }; return text; }
 const note = () => code().then(() => o.coded && o.coded()).catch(e => console.warn(e)), linked = (text, id, place) => 'mine=' + text + (id === STAR ? '' : '/' + (place ? GenesisAddress.write(id.slice(3), place) : id.slice(3)));
 function replace(q, id = null) { if (dirty && sys.planets.length) shelve(true); leaveTask(); past.push(sys); ahead = []; sys = q; forget(); sid = id; dirty = false; epoch = date(); store(); settle(true); o.choose(STAR); panel(); }
 
@@ -77,7 +79,7 @@ async function weigh(me) {
 // ---- time: the orbits run while the whole system is looked at ---------------------------------------------------------------------
 // The view itself stands: the camera hangs on the star, so the star does not turn (`turns` in system()), and the plane of the orbits is the same whatever the name.
 const real = () => Date.now() / 864e5 + 2440587.5; let day = real(), epoch = day, held = false; const date = () => day;
-const pace = () => { const l = sys.planets.map(p => S.days(sys, p)).sort((a, b) => a - b); return l.length ? Math.min(l[l.length >> 1] / 40, l[0] / 8) : 0; };
+const pace = () => { const l = sys.planets.filter(p => !p.lost).map(p => S.days(sys, p)).sort((a, b) => a - b); return l.length ? Math.min(l[l.length >> 1] / 40, l[0] / 8) : 0; };
 const rebase = () => { S.advance(sys, day - epoch); epoch = day; };
 
 // ---- what follows from the numbers -------------------------------------------------------------------------------------------
@@ -100,7 +102,7 @@ function why(p, m) {
 }
 const plainly = t => { const l = t.replace(/([.。]) /g, '$1\n').split('\n').map(x => x.replace(/\.$/, '')); return l.filter((x, i) => l.lastIndexOf(x) === i).join('. ').replace(/。\. /g, '。'); };      // one advice for two reasons is given once, after both
 let faults = [], zone = null;
-const fault = (i, k) => faults.find(f => f.at === i && f.moon === k && (k !== undefined ? /ring|lost/ : /burnt/).test(f.what));
+const fault = (i, k, l = faults) => l.find(f => f.at === i && f.moon === k && (k !== undefined ? /ring|lost/ : /burnt|torn|eaten/).test(f.what)), bound = i => !fault(i) && !sys.planets[i].lost;      // bound: it goes round the star
 // Molten rock: of what it comes and where it lies (lava.js).
 const depths = (p, m) => D.of(sys, p, m, known(p, m));
 const starId = () => JSON.stringify(sys.star); let zoneOf = '', zoneLight = 1;
@@ -108,7 +110,7 @@ const waters = () => { const s = O.star(sys.star), k = Math.sqrt(s.light); retur
 
 const paints = new Map(), looked = new Map();
 // A planet without a ground in the words of world/gas.js: the scene and the picture in the list are painted from the same map.
-function cloudy(q, p, r) { const locked = !!value(r, 'locked'); return { massEarth: p.m, gravityG: p.m / p.r ** 2, fluxEarth: O.star(q.star).light / p.a ** 2, teqK: value(r, 'equilibriumK'), locked, hours: locked ? S.days(q, p) * 24 : p.day || 10, seed: p.seed }; }
+function cloudy(q, p, r) { const locked = !!value(r, 'locked'); return { massEarth: p.m, gravityG: p.m / p.r ** 2, fluxEarth: p.lost === 3 ? 1e-6 : O.star(q.star).light / p.a ** 2, teqK: value(r, 'equilibriumK'), locked, hours: locked ? S.days(q, p) * 24 : p.day || 10, seed: p.seed }; }
 function look(p, m) {      // the picture on the wheel and the colour from afar, from the model's numbers
   const r = known(p, m), b = m || p, own = m ? { mass: O.moonMass(m.r, m.rho), radius: m.r / O.RE } : { mass: p.m, radius: p.r }, gas = !m && O.made(p.m, p.r) === 'gas';
   const g = made.get(b.id), soil = g && g.key === mapKey(p, m) && g.info.sea === 'none' && g.info.ground, bed = soil && soil.soil ? { soil: soil.soil, rock: soil.rock, sand: soil.sand.map(x => x * 1.3) } : null;      // dry ground is all one sees: the ball has the colour the model drew
@@ -128,32 +130,46 @@ const SIGN = { n2: 'N₂', co2: 'CO₂', o2: 'O₂', h2o: 'H₂O', ch4: 'CH₄',
 // ---- its past and its future (past.js) -------------------------------------------------------------------------------------------
 // One planet at a time has a history: another one, or other numbers of the same, end the work on the last.
 let tale = null; const endTale = () => { if (!tale) return; const t = tale; tale = null; for (const h of t.hands) h.end(); t.done.then(s => s && s.made.stop(), () => {}); };
-const talked = b => { const { p, m } = body(b), g = p && made.get((m || p).id); return g && !g.failed && g.key === mapKey(p, m) && solid(climate(p, m)) ? { p, m, g } : null; };
+// A planet that is torn is told of as it was on its old orbit; one that has gone, only while the scale stands at another age: today it has a frozen ground of its own.
+const told_ = b => b.lost && b.a0 && (b.lost < 3 || ageOf() != null) ? F.whole(b) : b, bodyThen = id => { const { p, m } = body(id); return p ? { p: told_(p), m: m && told_(m) } : {}; };
+const talked = b => { const { p, m } = bodyThen(b), r = p && climate(p, m); if (r && !m && !solid(r)) return { p, m, g: { key: mapKey(p, m), airy: true } }; const g = p && made.get((m || p).id); return g && !g.failed && g.key === mapKey(p, m) && solid(r) ? { p, m, g } : null; };      // airy: gas has no ground to wait for
 function history(id) {
   const it = talked(id); if (!it) return null; const { p, m, g } = it, b = m || p; if (tale && tale.key === g.key && tale.id === id) return tale.done; endTale();
-  const few = (navigator.hardwareConcurrency || 4) < 6, hands = Array.from({ length: few ? 1 : 2 }, () => hand(() => {})), size = m ? { radiusKm: m.r, gravityG: O.moonMass(m.r, m.rho) / (m.r / O.RE) ** 2 } : null, own = tale = { key: g.key, id, hands }; let n = 0;
+  const few = g.airy || (navigator.hardwareConcurrency || 4) < 6, hands = Array.from({ length: few ? 1 : 2 }, () => hand(() => {})), size = m ? { radiusKm: m.r, gravityG: O.moonMass(m.r, m.rho) / (m.r / O.RE) ** 2 } : null, own = tale = { key: g.key, id, hands }, since = epochs() ? window.GenesisEpochs.held : null; let n = 0;
   const work = async () => {
-    await Promise.all([o.need('atlas/time.js'), o.need('forge/past.js')]); const height = await (await fetch(g.files['height.bin'])).arrayBuffer(), high = await GenesisTime.heights(new Blob([height]));
-    return GenesisPast({ id, key: (++tales).toString(36), request: request(p, m), info: g.info, files: g.files, high, seed: b.seed, radiusKm: m ? m.r : p.r * O.RE, gravityG: g.info.gravityG, hands: hands.length, ask: async q => (await hands[n++ % hands.length].ask({ ask: q })).reply,
+    await Promise.all([o.need('atlas/time.js'), o.need('forge/past.js')]); const ask = async q => (await hands[n++ % hands.length].ask({ ask: q })).reply, s = O.star(sys.star);
+    if (g.airy) { const story = await GenesisPast({ id, since, key: (++tales).toString(36), request: request(p, m), star: { kelvin: s.kelvin, radius: s.radius }, colour: await toneOf(look(p, null).url), massEarth: p.m, radiusKm: p.r * O.RE, gravityG: p.m / p.r ** 2, ask }); if (story) story.end = () => { if (tale === own) endTale(); else for (const h of hands) h.end(); }; return story; }
+    const height = await (await fetch(g.files['height.bin'])).arrayBuffer(), high = await GenesisTime.heights(new Blob([height]));
+    const story = await GenesisPast({ id, since, key: (++tales).toString(36), request: request(p, m), info: g.info, files: g.files, high, seed: b.seed, radiusKm: m ? m.r : p.r * O.RE, gravityG: g.info.gravityG, hands: hands.length, ask,
       plates: async drift => (await Promise.all(hands.map(h => h.ask({ height, width: high.w, seed: b.seed, drift }))))[0].drift, paint: ({ t, level, request }) => hands[n++ % hands.length].ask({ paint: { t, level }, ground: request, size, globe: S.posed(b), seed: b.seed }) });
+    if (story) story.end = () => { if (tale === own) endTale(); else { for (const h of hands) h.end(); story.made.stop(); } }; return story;      // for epochs.js, which keeps the story of the time before a change
   };
   own.done = work().catch(e => { if (tale === own) { console.warn('forge: ' + e.message); endTale(); } return null; }); return own.done;
 }
 let tales = 0;
+/// The middle of a picture of a planet in one colour, linear, for the track of its ages.
+async function toneOf(url) { const i = new Image(); i.src = url; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(i, i.width / 4, i.height / 4, i.width / 2, i.height / 2, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data, sum = [0, 0, 0]; for (let k = 0; k < d.length; k++) if (k % 4 < 3) sum[k % 4] += d[k] / 255 / 64; return sum.map(v => +(v ** 2.2 / 1.5).toFixed(3)); }
 /// The numbers of the world whose history is told have changed: the slider goes back to today and starts anew.
-const past_ = id => dispatchEvent(new CustomEvent('genesis:past', { detail: { world: world(id) } })), retell = () => { if (!tale) return; const it = talked(tale.id); if (it && it.g.key === tale.key) return; const id = tale.id; endTale(); past_(id); };
+/// Not when somebody has gone back in time to change them: then the world stands at its age till the new history is there, and the scene hears of all through put().
+const epochs = () => { const E = window.GenesisEpochs; return !!E && E.held != null; };
+const past_ = (id, none) => dispatchEvent(new CustomEvent('genesis:past', { detail: { world: world(id), none, put: () => send(false) } }));
+const retell = () => { if (!tale) return; const it = talked(tale.id); if (it && it.g.key === tale.key) return; const id = tale.id; if (epochs()) tale = null; else endTale(); past_(id); };
+/// Numbers of others were changed and its own history is the same, or it is a world without one now.
+const untold = () => { const id = epochs() && window.GenesisEpochs.world.id, { p, m } = id ? bodyThen(id) : {}; if (!p) return; const r = climate(p, m), it = talked(id); if (it && tale && tale.id === id && it.g.key === tale.key) past_(id); else if ((grounds.get(mapKey(p, m)) || {}).failed) past_(id, true); };
+/// The numbers of a planet of gas are there: nothing is painted for it, so its history begins here.
+const airy = () => { const w = o.now(), it = w && w.set === 'mine' && talked(w.id); if (it && it.g.airy && !(tale && tale.id === w.id && tale.key === it.g.key)) past_(w.id); };
 const today = () => { const E = window.GenesisEpochs; if (E && E.year != null && E.world && E.world.set === 'mine') E.setYear(null); if (E && E.t != null && E.world && E.world.set === 'mine') E.set(null); };
 
 const kept = new Map(); const world = id => kept.get(id) || kept.set(id, { id, set: 'mine' }).get(id);
 function worlds() {
   const s = O.star(sys.star), k = Math.round(s.kelvin), cls = classOf(sys.star, s), light = { starK: k, starL: s.light, starM: s.mass }, calc = T('расчёт'), out = [];
-  out.push(Object.assign(world(STAR), light, { title: sys.name, sub: '', line: T('Ваша система'), kind: 'star', order: -1, parent: null, kids: [], system: () => system(), thumb: sunPicture(k, s.dead), cls: s.dead === 'hole' ? null : cls, type: T(cls.name), badge: cls.letter, hole: s.dead === 'hole', dead: s.dead === 'neutron' && 'pulsar', pulsar: s.dead === 'neutron' && sys.star.ms ? { id: STAR, ms: sys.star.ms, spots: [[45, 0, 5, 2.2, 0], [135, 180, 5, 2.2, 0]], lean: 45 } : null, massSun: s.mass, radiusKm: s.radius * O.SUN, meanC: s.dead === 'hole' ? null : (s.hot || k) - 273, moons: sys.planets.length, span: Math.max(.02, ...sys.planets.map(p => p.a * (1 + p.e))), gravity: 28 * s.mass / s.radius ** 2, calculated: true, notes: { heat: calc, size: calc, mass: T('Вы выбрали'), light: calc } }));
+  out.push(Object.assign(world(STAR), light, { title: sys.name, sub: '', line: T('Ваша система'), kind: 'star', order: -1, parent: null, kids: [], system: () => system(), thumb: sunPicture(k, s.dead), cls: s.dead === 'hole' ? null : cls, type: T(cls.name), badge: cls.letter, hole: s.dead === 'hole', dead: s.dead === 'neutron' && 'pulsar', pulsar: s.dead === 'neutron' && sys.star.ms ? { id: STAR, ms: sys.star.ms, spots: [[45, 0, 5, 2.2, 0], [135, 180, 5, 2.2, 0]], lean: 45 } : null, massSun: s.mass, radiusKm: s.radius * O.SUN, meanC: s.dead === 'hole' ? null : (s.hot || k) - 273, moons: sys.planets.length, span: breadth(), gravity: 28 * s.mass / s.radius ** 2, calculated: true, notes: { heat: calc, size: calc, mass: T('Вы выбрали'), light: calc } }));
   const about = (p, m, i, j) => {
-    const r = known(p, m), b = m || p, bad = fault(i, j), ground = solid(r), t = r && value(r, ground ? 'surfaceK' : 'equilibriumK'), pa = ground ? value(r, 'pressurePa') : null, air = pa > 1 && airOf(p, m), warm = r && ground ? value(r, 'warmestK') : null;
-    return Object.assign(world('my-' + b.id), light, { title: b.n || T(m ? 'Спутник' : 'Планета') + ' ' + ((m ? j : i) + 1), kind: m ? 'moon' : 'planet', parent: m ? 'my-' + p.id : null, order: p.a, flies: true, calculated: true, past: ground ? () => history('my-' + b.id) : null, face: (made.get(b.id) || { files: {} }).files['color.jpg'] || null, thumb: look(p, m).url, cls: null, kids: null,
-      line: bad ? T({ burnt: 'Звезда сожгла её', ring: 'Планета разорвала его, осталось кольцо', lost: 'Улетит от планеты' }[bad.what]) : r ? ground ? T(STAGE[r.verdict.stage]) : T('Газовая планета, твёрдой земли нет') : T('Считаю климат…'), radiusKm: m ? m.r : p.r * O.RE, gravity: r ? value(r, 'gravityG') : m ? O.moonMass(m.r, m.rho) / (m.r / O.RE) ** 2 : p.m / p.r ** 2,
+    const r = known(p, m), b = m || p, bad = m && fault(i) || fault(i, j) || !m && p.lost === 3 && { what: 'gone' }, ground = solid(r), t = r && value(r, ground ? 'surfaceK' : 'equilibriumK'), pa = ground ? value(r, 'pressurePa') : null, air = pa > 1 && airOf(p, m), warm = r && ground ? value(r, 'warmestK') : null;
+    return Object.assign(world('my-' + b.id), light, { title: b.n || T(m ? 'Спутник' : 'Планета') + ' ' + ((m ? j : i) + 1), kind: m ? 'moon' : 'planet', parent: m ? 'my-' + p.id : null, order: p.a, flies: true, calculated: true, past: ground || r && !m || climate(told_(p), m && told_(m)) ? () => history('my-' + b.id) : null, face: (made.get(b.id) || { files: {} }).files['color.jpg'] || null, thumb: look(p, m).url, cls: null, kids: null,
+      line: bad ? T(m && /torn|eaten/.test(bad.what) ? 'Погиб вместе с планетой' : { burnt: 'Звезда сожгла её', torn: 'Звезда разорвала её, осталось кольцо обломков', eaten: 'Упала на звезду', gone: 'Улетела от звезды и стала бродягой', ring: 'Планета разорвала его, осталось кольцо', lost: 'Улетел от планеты' }[bad.what]) : r ? ground ? T(STAGE[r.verdict.stage]) : T('Газовая планета, твёрдой земли нет') : T('Считаю климат…'), radiusKm: m ? m.r : p.r * O.RE, gravity: r ? value(r, 'gravityG') : m ? O.moonMass(m.r, m.rho) / (m.r / O.RE) ** 2 : p.m / p.r ** 2,
       meanC: t == null ? null : Math.round(t - 273.15), minC: null, maxC: warm ? Math.round(warm - 273.15) : null, pressurePa: pa, gassy: !!r && !ground, gases: air ? Object.entries(SIGN).map(([g, n]) => [n, air.mix[g] || 0]).filter(g => g[1] > 1e-6).sort((x, y) => y[1] - x[1]) : [], ...(air && { precipitation: air.rain.precipitation }), au: p.a, periodDays: m ? S.moonDays(p, m) : S.days(sys, p), orbitKm: m ? m.a : null, dayHours: m ? S.moonDays(p, m) * 24 : value(r, 'dayHours'), locked: m ? false : !!value(r, 'locked'), ecc: m ? m.e || 0 : p.e, M0: p.f, moons: m ? undefined : p.moons.length || undefined, notes: { heat: T('расчёт GENESIS') },
-      sub: bad ? T(bad.what === 'burnt' ? 'сгорела' : bad.what === 'ring' ? 'стал кольцом' : 'улетит') : r && t != null ? T.num(Math.round(t - 273.15)) + ' °C' : '', mild: !bad && ground });
+      sub: bad ? T(m && /torn|eaten/.test(bad.what) ? 'погиб' : { burnt: 'сгорела', torn: 'разорвана', eaten: 'упала на звезду', gone: 'улетела', ring: 'стал кольцом' }[bad.what] || 'улетел') : r && t != null ? T.num(Math.round(t - 273.15)) + ' °C' : '', mild: !bad && ground });
   };
   sys.planets.forEach((p, i) => { out.push(about(p, null, i)); p.moons.forEach((m, j) => out.push(about(p, m, i, j))); });
   return out;
@@ -172,34 +188,52 @@ function ring(p, seed, torn) {      // light let through each distance: bands an
   return { inner, outer, picture: q, key };
 }
 function system(q = sys, still = true) {
-  const at = W.of(q.place), s = O.star(q.star), alive = (i, k) => !still || !fault(i, k), of = (p, m) => still ? known(p, m) : null;
+  if (still && ageOf() != null) q = F.before(q); const all = q === sys || !still ? faults : O.check(q), broken = (i, k) => fault(i, k, all);
+  const at = W.of(q.place), s = O.star(q.star), hand = b => gesture && touched.id === b.id, alive = (i, k) => k === undefined ? !broken(i) || hand(q.planets[i]) : !broken(i, k) || hand(q.planets[i].moons[k]) || !still && !q.planets[i].moons[k].lost, of = (p, m) => still ? known(p, m) : null;
   const globe = (p, m) => { const b = m || p, g = still && made.get(b.id); if (!g) return {}; const info = m || Math.abs(g.info.radiusKm / (p.r * O.RE) - 1) > .01 ? { ...g.info, radiusKm: m ? m.r : p.r * O.RE } : { ...g.info }, air = airOf(p, m); info.precipitation = air ? air.rain.precipitation : null; const tar = air ? tarOf(air) : 0; if (tar && info.air) info.air = { ...info.air, miePermille: Math.round(info.air.miePermille + 9e4 * tar), mieHeightM: Math.round(info.air.rayleighHeightM * .8), mieTint: [1000, 620, 250] };      // what falls there, for the weather of the scene
     const d = depths(p, m); if (d.heat) info.heatMw = d.heat;      // volcanoes awake by it (examples/planet/Heat.h), and what is molten (Melt.h)
     if (d.melt && info.sea === 'none') GenesisLava.lay(info, d, value(known(p, m), 'pressurePa') || 0);
     return { globe: { info, files: g.files, posed: S.posed(b) }, key: [g.key, info.heatMw, info.meltSea, info.vistas].join('|'), ...(info.stage === 'animals' && !info.vistas ? { animals: true, numbers: info } : {}) }; };      // animals: the scene makes them from the numbers of the ground
-  return { star: { id: STAR, name: q.name, radiusSun: s.radius, massSun: s.mass, kelvin: Math.round(s.kelvin), turns: 0, ...(/hole|neutron/.test(s.dead) && { dead: { kind: s.dead, kelvin: s.hot, ms: q.star.ms } }) }, turn: .25, ra: at.ra, dec: at.dec, pc: at.pc, crowd: at.crowd, among: !!at.among, drawn: true, jd: epoch, zone: s.dead === 'hole' ? null : waters(),      // so near to a hole nobody lives
+  return { star: { id: STAR, name: q.name, radiusSun: s.radius, massSun: s.mass, kelvin: Math.round(s.kelvin), turns: 0, ...(/hole|neutron/.test(s.dead) && { dead: { kind: s.dead, kelvin: s.hot, ms: q.star.ms } }) }, turn: .25, ra: at.ra, dec: at.dec, pc: at.pc, crowd: at.crowd, among: !!at.among, ...(at.crowd > 0 && Math.hypot(...Object.values(W.map(q.place))) < 25 && { beside: 'sgr-a' }), drawn: true, jd: epoch, zone: s.dead === 'hole' ? null : waters(), ...remains(q),      // so near to a hole nobody lives
    
     planets: q.planets.flatMap((p, i) => {
-      if (!alive(i)) return []; const r = of(p), locked = !!value(r, 'locked'), torn = still && p.moons.find((m, k) => (fault(i, k) || {}).what === 'ring'), day = value(r, 'dayHours') || p.day || 24;
-      return [{ id: 'my-' + p.id, name: p.n, au: p.a, e: p.e, days: O.period(p.a, s.mass), phase: p.f, apsis: p.w, ...(p.tip && { lean: p.tip, node: O.node(p) }), tiltDeg: locked ? 0 : p.tilt, dayHours: locked ? 0 : day, radiusEarth: p.r, color: (paints.get(p.id) || {}).colour,
+      if (!alive(i)) return []; const r = of(p), locked = !!value(r, 'locked'), torn = still && p.moons.find((m, k) => (broken(i, k) || {}).what === 'ring'), day = value(r, 'dayHours') || p.day || 24;
+      return [{ id: 'my-' + p.id, name: p.n, au: p.a, e: p.e, days: O.period(p.a, s.mass), phase: p.f, apsis: p.w, ...(p.lost === 3 && !hand(p) ? adrift(p) : drawnOut(q, p)), ...(p.tip && { lean: p.tip, node: O.node(p) }), tiltDeg: locked ? 0 : p.tilt, dayHours: locked ? 0 : day, radiusEarth: p.r, color: (paints.get(p.id) || {}).colour,
         ...(r && !solid(r) ? { gas: cloudy(q, p, r) } : globe(p)),
         ...(torn ? { rings: ring(p, torn.seed, true) } : p.ring ? { rings: ring(p, p.seed) } : {}),
         moons: p.moons.flatMap((m, k) => alive(i, k) ? [{ id: 'my-' + m.id, name: m.n, radiusKm: m.r, km: m.a, days: S.moonDays(p, m), e: m.e || 0, phase: m.f, apsis: m.w || 0, ...(m.tip && { lean: m.tip, node: O.node(m) }), color: (paints.get(m.id) || {}).colour, ...globe(p, m) }] : []) }];
     }) };
 }
+/// What the tides have left, and the shell of a star that has just exploded.
+function remains(q) {
+  const t = ageOf(), wrecks = (t == null ? q.planets.filter(p => p.lost === 1) : F.wrecked(sys, t)).filter(p => !(gesture && touched.id === p.id)).map(p => { const w = F.wreck(q, p); return { ...w, seed: p.seed % 9973 + 1, turns: torn.has(p.id) ? 0 : 60, phase: (p.f + p.w) % TAU, radiusEarth: p.r, icy: w.tone === 'water' ? 1 : 0 }; });
+  return { wrecks, ...(blast && performance.now() - blast.at < BLAST && { bursts: [blast] }) };
+}
+const drawnOut = (q, p) => { const s = F.stretch(q, p); return s.x > .02 ? { stretch: { a: s.a, b: s.b, c: s.c } } : {}; };      // near its star a planet is no ball: half axes against its mean radius
+/// The scale of ages has moved: at that age some are whole and others lost, for the panel as well. In the scene epochs.js hides what is lost, its pieces come from here.
+let pieces = null;
+function aging() {
+  const t = ageOf(), v = view(), w = o.now(), dead = () => sys.planets.flatMap(p => [p, ...p.moons]).filter(b => b.lost || (sys.planets.find(p => p.moons.includes(b)) || {}).lost).map(b => b.id), was = dead(); if (t == null && pieces === null) return; F.heed(sys, t ?? undefined); const now = dead();
+  if (t == null) { pieces = null; if (now.join() === was.join()) send(false); } else { const k = F.wrecked(sys, t).map(p => p.id).join(); if (k !== pieces && v && v.shreds) { pieces = k; v.shreds(STAR, remains(sys)); } }
+  if (now.join() === was.join()) return; faults = O.check(sys); refresh(); if (mode === 'build') panel(); settle(true);
+  if (w && was.includes(w.id.slice(3)) && !now.includes(w.id.slice(3))) Promise.resolve(sent).then(() => { const v = view(); if (v && v.has(w.id) && o.now() === w && v.state().body !== w.id) v.show(w.id, !o.calm); });      // whoever watched its end comes back to it
+  const p = w && t != null && !was.includes(w.id.slice(3)) && sys.planets.find(p => p.lost && [p, ...p.moons].some(b => 'my-' + b.id === w.id)); if (p) { const leave = () => { const v = view(), s = v && v.state(); if (!s || s.body !== w.id || !p.lost || ageOf() == null || o.now() !== w) return; if (s.flying) setTimeout(leave, 500); else lose(p); }; setTimeout(leave, 900); }      // and nobody stays at a planet that is no more
+}
+/// The scale leaves today: what was lost stands in the scene again before another age is shown. null: nothing comes back.
+const unlose = () => F.before(sys) === sys ? null : Promise.resolve(send(false));
 let quickAt = 0, wanted = 0, later = 0, sent = null; const view = () => { const s = o.scene(); return s && s.view; };
 const there = () => { const v = view(); return v && v.others && v.others[STAR]; };
 // A world that stands at another age (epochs.js) is not put in anew under the camera: the scene hears of the changes when it is today again.
-function send(quick, q = sys) { const v = view(); if (!open || !there() || !v.system) return;
-  if (v.aged) { clearTimeout(later); later = setTimeout(() => send(quick), 700); return; } if (!quick) return sent = v.system(system(q)).then(() => o.stands && o.stands()).catch(e => console.warn(e)); wanted = q; const t = performance.now(); if (t - quickAt < 50) return; quickAt = t; v.system(system(q, false), true).catch(e => console.warn(e)); }
+function send(quick, q = shown()) { const v = view(); if (!open || !there() || !v.system) return;
+  clearTimeout(later); if (v.aged) { later = setTimeout(() => send(quick), 700); return; } if (!quick) return sent = v.system(system(q)).then(() => rig()).then(() => { if (closer) { closer = false; beside(!o.calm); } }).then(() => { if (o.stands) o.stands(); aim(); }).catch(e => console.warn(e)); wanted = q; const t = performance.now(); if (t - quickAt < 50) return; quickAt = t; v.system(system(q, false), true).catch(e => console.warn(e)); }
 
 // ---- after each change ------------------------------------------------------------------------------------------------------------
 let settling = 0, turn = 0, open = false, busy = 0; const made = new Map();
 function settle(now) { clearTimeout(settling); settling = setTimeout(settled, now ? 0 : 350); }
 async function settled() {
-  const me = ++turn; faults = O.check(sys); store(); verdict = null; thinker.tell({ future: { star: sys.star, planets: sys.planets.filter((p, i) => !fault(i)) }, orbits: 1e5 });
+  const me = ++turn; faults = O.check(sys); store(); verdict = null; thinker.tell({ future: { star: sys.star, planets: sys.planets.filter((p, i) => bound(i)) }, orbits: 1e5 });
   refresh(); const jobs = [];
-  if (!sys.planets.length) jobs.push([{ ...sys.planets[0], id: '-', m: 1, r: 1, a: 1, e: 0, water: 1, air: 1000, tilt: 0 }]); sys.planets.forEach((p, i) => { jobs.push([p]); p.moons.forEach(m => jobs.push([p, m])); });
+  if (!sys.planets.length) jobs.push([{ ...sys.planets[0], id: '-', m: 1, r: 1, a: 1, e: 0, water: 1, air: 1000, tilt: 0 }]); sys.planets.forEach((p, i) => { const w = told_(p); if (fault(i) && w === p) return; jobs.push([w]); p.moons.forEach((m, k) => { if (!fault(i, k) || told_(m) !== m) jobs.push([w, told_(m)]); }); });
   const sel = o.now() && o.now().id, order = jobs.sort((a, b) => ('my-' + (b[1] || b[0]).id === sel) - ('my-' + (a[1] || a[0]).id === sel)); let fresh = false;
   for (const [p, m] of order) {
     const q = request(p, m), k = JSON.stringify(q); if (answers.has(k)) { near(answers.get(k)); continue; }
@@ -207,20 +241,20 @@ async function settled() {
   }
   // The answers of the climate say what else cannot be there: a gas that freezes, more air than the star leaves.
   if (!film && !gesture) { const was = JSON.stringify(sys); told.push(...N.settle(sys, { last: touched, known: facts })); if (JSON.stringify(sys) !== was && ++rounds < 7) return settled(); rounds = 0; tell(); if (mode === 'build' && told.length) panel(); }
-  refresh(); retell(); send(false); paintGrounds(); weigh(me); if (!film) note();
+  refresh(); retell(); send(false); paintGrounds(); untold(); airy(); weigh(me); if (!film) note();
 }
 // ---- no world that could not be ------------------------------------------------------------------------------------------------------
 // nature.js moves what cannot be to the nearest thing that can; here it is said why, in one line. Orbits that break up in the long count get more room, until they hold.
 let told = [], touched = {}, rounds = 0, tries = 0, good = null, refused = null; const WHY = {
   old: 'звезда такой массы столько не живёт', 'gas-mass': 'газовая планета весит от 2 до 4000 масс Земли', 'gas-size': 'при такой массе газовая планета других размеров не бывает', bare: 'ближе звезда сдула бы с неё весь газ', core: 'больше железа не бывает: камень с планеты не снимает целиком даже самый сильный удар',
   ice: 'льда и воды бывает не больше половины массы', heavy: 'тело тяжелее десяти Земель притянуло бы газ и само стало газовой планетой', small: 'тело легче сотой доли Земли уже не планета', 'far-lock': 'так далеко от звезды она не успела бы остановиться', 'near-lock': 'так близко к звезде она давно повёрнута к ней одной стороной', fast: 'быстрее нельзя, вращение разорвало бы планету',
-  'ring-hot': 'так близко к звезде кольца испарились бы', burnt: 'ближе звезда сожгла бы её', crowd: 'здесь ей мешает соседняя планета, это ближайшая орбита, где обе уцелеют', 'no-room': 'для неё не осталось устойчивой орбиты', 'moon-big': 'такой большой спутник у этой планеты не появится', 'moon-near': 'ближе планета разорвала бы спутник', 'moon-far': 'дальше звезда увела бы спутник', 'moon-e': 'на более вытянутой орбите спутник не удержится', moons: 'здесь ему мешает соседний спутник', 'no-moon': 'спутнику рядом с ней не удержаться',
+  'ring-hot': 'так близко к звезде кольца испарились бы', burnt: 'ближе звезда сожгла бы её', crowd: 'здесь ей мешает соседняя планета, это ближайшая орбита, где обе уцелеют', 'no-room': 'для неё не осталось устойчивой орбиты', tide: 'дальше от звезды её оторвала бы чёрная дыра', 'hole-near': 'Ближе к чёрной дыре нельзя: она оторвала бы планеты от звезды', 'moon-big': 'такой большой спутник у этой планеты не появится', 'moon-near': 'ближе планета разорвала бы спутник', 'moon-far': 'дальше звезда увела бы спутник', 'moon-e': 'на более вытянутой орбите спутник не удержится', moons: 'здесь ему мешает соседний спутник', 'no-moon': 'спутнику рядом с ней не удержаться',
   'rock-rust': 'ржавчине нужны вода или атмосфера', 'rock-sulphur': 'серу приносят живые вулканы', 'rock-white': 'белая земля это лёд или соль высохшего моря', 'gas-light': 'водород и гелий слишком лёгкие и отсюда улетают', 'gas-flies': 'этот газ отсюда улетает: тяжесть слабая, а вверху слишком жарко', 'gas-frost': 'лишний углекислый газ здесь замерзает и выпадает снегом', 'gas-burns': 'рядом с кислородом метан сгорает', 'gas-liquid': 'лишний газ здесь становится жидкостью или льдом', 'gas-bang': 'водород с кислородом взрываются', 'gas-fire': 'при таком кислороде горит даже мокрый лес', 'gas-solves': 'этот газ растворяется в море', 'gas-light-breaks': 'аммиак распадается на свету, если вокруг мало водорода', 'gas-dust': 'больше сернистого газа не бывает: он оседает пылью и кислотой', 'gas-rocks': 'аргон приходит только из камня, его много не бывает', 'gas-most': 'больше этого газа здесь не бывает',
   'air-heavy': 'под атмосферой тяжелее двухсот земных модель уже не считает', 'air-held': 'больше атмосферы тело не удержит', 'air-frost': 'здесь так холодно, что сама атмосфера замерзает и ложится инеем' };
 function tell() { if (!told.length) return; const n = told.find(n => n.id === touched.id) || told[0], more = told.length - 1, { p, m } = body(n.id), b = m || p; say((n.name || b && b.n ? (n.name || b.n) + ': ' : '') + T(WHY[n.why] || WHY['gas-most']) + (more ? ' · ' + T('и ещё поправок: {n}', { n: more }) : '')); told = []; }
 function judged() {
   const v = verdict; if (film || gesture || !v) return; if (v.fate !== 'breaks' && !(v.done && v.events.length)) { if (v.done) { good = copy(sys); tries = 0; } return; }      // two that only met came close enough to throw each other about later
-  const e = v.events.find(e => e.what !== 'meet') || v.events[0], alive = sys.planets.filter((p, i) => !fault(i)); if (!refused) refused = { sys: copy(sys), verdict: v }; const was = JSON.stringify(sys);
+  const e = v.events.find(e => e.what !== 'meet') || v.events[0], alive = sys.planets.filter((p, i) => bound(i)); if (!refused) refused = { sys: copy(sys), verdict: v }; const was = JSON.stringify(sys);
   rebase(); if (++tries < 7) N.settle(sys, { last: touched, known: facts, tight: [e.at, e.with].filter(i => alive[i]).map(i => alive[i].id), room: 8 + 3 * tries }); if (tries >= 7 || JSON.stringify(sys) === was) { if (tries < 7) return judged(); if (!good) return; sys = copy(good); tries = 0; }
   settle(true); refresh();
 }
@@ -237,7 +271,7 @@ async function ready(id, still) {
 }
 // The ground of the chosen world first, then of the others: nobody waits for it when they fly there.
 async function paintGrounds() {
-  if (busy || !open) return; const all = sys.planets.flatMap((p, i) => fault(i) ? [] : [[p, null], ...p.moons.flatMap((m, k) => fault(i, k) ? [] : [[p, m]])]), sel = o.now() && o.now().id, at = all.findIndex(([p, m]) => 'my-' + (m || p).id === sel); if (at > 0) all.unshift(...all.splice(at, 1));
+  if (busy || !open) return; const all = sys.planets.flatMap((p, i) => { const w = told_(p); return fault(i) && w === p ? [] : [[w, null], ...p.moons.flatMap((m, k) => fault(i, k) && told_(m) === m ? [] : [[w, told_(m)]])]; }), sel = o.now() && o.now().id, at = all.findIndex(([p, m]) => 'my-' + (m || p).id === sel); if (at > 0) all.unshift(...all.splice(at, 1));
   for (const [p, m] of all) {
     const b = m || p, r = climate(p, m); if (!r || !solid(r) && !m) { if (r) made.delete(b.id); continue; } const q = request(p, m), key = mapKey(p, m), globe = S.posed(b); if ((made.get(b.id) || {}).key === key) continue;
     let g = grounds.get(key);
@@ -247,7 +281,7 @@ async function paintGrounds() {
       catch (e) { console.warn('forge: ' + e.message); busy = 0; draw(); grounds.set(key, g = { key, failed: true }); }
       busy = 0;
     }
-    if (g.failed) continue; if (mapKey(p, m) === key) { made.set(b.id, g); const put = send(false); refresh(); values(); retell(); if ('my-' + b.id === sel) past_(sel); if (hungry && hungry[0] === 'my-' + b.id) { const f = hungry[1]; Promise.resolve(put).then(() => { const now = o.now(); if (hungry && now && now.id === hungry[0]) meet(f); else hungry = null; }); } if (wish === 'my-' + b.id) Promise.resolve(put).then(() => { const now = o.now(); if (now && now.id === wish) ACTS.fly(); else wish = null; }); }      // after the new ground is in the scene: a body put in anew stops the camera
+    if (g.failed) continue; const now_ = bodyThen(b.id); if (now_.p && mapKey(now_.p, now_.m) === key) { made.set(b.id, g); const put = send(false); refresh(); values(); retell(); if ('my-' + b.id === sel) past_(sel); if (hungry && hungry[0] === 'my-' + b.id) { const f = hungry[1]; Promise.resolve(put).then(() => { const now = o.now(); if (hungry && now && now.id === hungry[0]) meet(f); else hungry = null; }); } if (wish === 'my-' + b.id) Promise.resolve(put).then(() => { const now = o.now(); if (now && now.id === wish) ACTS.fly(); else wish = null; }); }      // after the new ground is in the scene: a body put in anew stops the camera
     draw(); setTimeout(paintGrounds, 30); return;
   }
 }
@@ -255,17 +289,49 @@ async function paintGrounds() {
 // While a slider is held every step starts from what was there when it was taken: neighbours that had to give way come back when it goes back.
 let gesture = false, base = null, pool = null;
 const give = (o, q) => { const f = o.f; for (const k in o) if (k !== 'moons') delete o[k]; for (const k in q) if (k !== 'moons') o[k] = q[k]; if (f !== undefined) o.f = f; return o; };
-function again() { give(sys.star, base.star); sys.planets = base.planets.map(q => { const p = give(pool.get(q.id), q); p.moons = q.moons.map(m => give(pool.get(m.id), m)); return p; }); }
+function again() { give(sys.star, base.star); if (base.place) sys.place = { ...base.place }; else delete sys.place; sys.planets = base.planets.map(q => { const p = give(pool.get(q.id), q); p.moons = q.moons.map(m => give(pool.get(m.id), m)); return p; }); }
 function edit(change, quick, field) {
-  today(); rebase(); if (!gesture) { past.push(copy(sys)); if (past.length > 80) past.shift(); ahead = []; base = copy(sys); pool = new Map(sys.planets.flatMap(p => [[p.id, p], ...p.moons.map(m => [m.id, m])])); refused = null; tries = rounds = 0; } else again();
-  const w = o.now(); touched = { id: drag ? drag.p : w ? w.id.replace(/^my-/, '') : '', field }; gesture = !!quick; change(); told = N.settle(sys, { last: touched, known: quick ? null : facts }); dirty = true; judging = !!task(); faults = O.check(sys); if (quick) { send(true); values(); draw(); clearTimeout(settling); settling = setTimeout(settled, 700); } else { tell(); settle(); }
+  if (trip) { trip.u = 0; halt(); }
+  if (!(window.GenesisEpochs && window.GenesisEpochs.hold())) today(); rebase(); if (!gesture) { past.push(copy(sys)); if (past.length > 80) past.shift(); ahead = []; base = copy(sys); pool = new Map(sys.planets.flatMap(p => [[p.id, p], ...p.moons.map(m => [m.id, m])])); refused = null; tries = rounds = 0; } else again();
+  const w = o.now(); touched = { id: drag ? drag.p : w ? w.id.replace(/^my-/, '') : '', field }; gesture = !!quick; change(); if (sys.planets.length) fated(field); told = N.settle(sys, { last: touched, known: quick ? null : facts }); dirty = true; judging = !!task(); faults = O.check(sys); if (quick) { send(true); values(); draw(); clearTimeout(settling); settling = setTimeout(settled, 700); } else { parted(); tell(); settle(); }
 }
-const tidy = () => { sys = S.clean(sys); };
+// A body that has been put where it cannot stay is lost, whoever is in the middle (fates.js): the star, the size, the orbit or the speed may have done it. Another age only winds the time.
+function fated(field) {
+  const bare = q => JSON.stringify({ ...q, age: 0 }), star = bare(sys.star) !== bare(base.star), at = (b, w) => !w || ['a', 'e', 'v', 'm', 'r', 'rho'].some(k => b[k] !== w[k]); let l = [];
+  for (const p of sys.planets) {
+    const w = base.planets.find(q => q.id === p.id); if (w && p.v && p.v === w.v && (p.a !== w.a || p.e !== w.e)) delete p.v; const moved = w ? at(p, w) : false; if (star || moved) F.mark(sys, p, w);
+    if (!p.lost) for (const m of p.moons) { const v = w && w.moons.find(n => n.id === m.id); if (v && (touched.id === m.id || m.lost) && (star || moved || at(m, v))) F.mark(sys, p, v, m); }      // other moons make room by the laws of nature.js
+  }
+  // Put there in another age (epochs.js): it is lost from then on, not from today.
+  const E = window.GenesisEpochs, t = E && E.held; if (t != null) for (const p of sys.planets) for (const b of [p, ...p.moons]) { const w = base.planets.flatMap(q => [q, ...q.moons]).find(q => q.id === b.id); if (b.since !== undefined && !(w && w.since === b.since)) b.since = +t.toPrecision(6); }
+  F.heed(sys, ageOf() ?? undefined);
+}
+/// The hand is off: what has been lost by it is shown.
+const code_ = (q, id) => { for (const p of q.planets) { if (p.id === id) return p.lost; for (const m of p.moons) if (m.id === id) return p.lost && p.lost < 3 ? p.lost : m.lost; } };
+function parted() {
+  const news = sys.planets.flatMap(p => [p, ...p.moons]).filter(b => code_(sys, b.id) && base && code_(sys, b.id) !== code_(base, b.id)); if (!news.length) return false;
+  const b = news.find(b => b.id === touched.id) || news.find(b => sys.planets.includes(b)) || news[0], { p, m } = body(b.id); for (const x of news) if (sys.planets.includes(x)) lose(x); say((b.n ? b.n + ': ' : '') + fateLines(p, m).slice(0, 2).join(' '), 9000); told = []; return true;
+}
+const fateLines = (p, m) => F.story(sys, p, m).map(([t, n]) => T(t, n && { name: (m || p).n, ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, k === 'd' ? stretchOf(v) : k === 't' ? aged(v) : sig(v)])) }) + (/^(ja|zh)/.test(T.code) ? '。' : '.')), stretchOf = au => au < .1 ? T('{n} млн км', { n: sig(au * 149.6) }) : au < 3e3 ? T('{n} а. е.', { n: sig(au, 3) }) : au / F.LY < 10 ? T('{n} св. года', { n: sig(au / F.LY) }) : T('{n} св. лет', { n: sig(au / F.LY) });
+// The shows: a stream that opens into a ring, a planet that goes off into the dark, a star that explodes. The scene has its own clock for the first and the last.
+const GOING = 9e3, BLAST = 26e3, torn = new Set(), going = new Map(); let blast = null;
+function lose(p) {
+  const v = view(); if (p.lost === 1) torn.add(p.id); if (p.lost === 3 && !o.calm) going.set(p.id, performance.now()); if (!v || !there()) return;
+  const at = p.lost === 3 ? (p.a0 || p.a) * 9 : p.a * 5, w = o.now(); if (w && body(w.id).p === p && p.lost < 3 || w && w.id === STAR) setTimeout(() => { const v = view(); if (v && there()) v.go({ body: STAR, lat: 32, lon: 0, distance: at * AU * 1e3, tilt: 0, heading: 0, fly: !o.calm }); }, 700);
+}
+function explode() {
+  const b = F.explode(sys); if (!b) return; const old = O.star(sys.star), wide = Math.max(5, ...sys.planets.filter(p => !p.lost).map(p => p.a)); edit(() => { sys.star = b.system.star; sys.planets = b.system.planets; }, false, 'star'); blast = { at: performance.now(), au: wide * 3, seed: sys.planets.length + 7, fromSun: old.radius }; parted(); send(false); panel();
+  say([T(b.d === 1 ? 'Звезда рухнула в чёрную дыру.' : 'Звезда взорвалась, осталась нейтронная звезда.'), ...(b.gone.length ? [T('Планет улетело: {n}', { n: b.gone.length }) + '.'] : []), ...(b.eaten.length ? [T('Проглочено звездой перед взрывом: {n}', { n: b.eaten.length }) + '.'] : [])].join(' '), 12000);
+}
+/// The show of an event of fates(), for the scale of time (epochs.js).
+function perish(e) { const p = sys.planets.find(p => p.id === e.body); if (e.kind === 'nova') blast = { at: performance.now(), au: Math.max(5, ...sys.planets.map(p => Math.min(p.a, 80))) * 3, seed: 7, fromSun: O.star(sys.star).radius }; else if (p) { torn.delete(p.id); lose(p.lost ? p : { ...p, lost: F.CODE[e.kind] }); } if (ageOf() == null) send(false); else { const v = view(); if (v && v.shreds) v.shreds(STAR, remains(sys)); } }
+const adrift = p => { const t = going.get(p.id), u = t === undefined ? 1 : (performance.now() - t) / GOING; return { ...F.flight(p, Math.min(1, u)), e: 0, days: 1e9, ...(u >= 1 && { free: true }) }; };
+const tidy = () => { sys = F.heed(S.clean(sys), ageOf() ?? undefined); };
 // What it is made of is the cause, its mass follows. Another size or core: ice keeps its share of the mass, the atmosphere stays as much as it was.
 const body3 = (p, m) => { const b = m || p, k = m ? O.RE : 1; return { b, r: b.r / k, k }; }, iceOf = (p, m) => I.shares(weight(p, m), (m || p).core || 0, (m || p).water).ice;
 function reshape(p, m, change) { const { b, k } = body3(p, m), was = weight(p, m), ice = iceOf(p, m); change(b, k); if (ice > .01) b.water = +I.waterFor(b.r / k, b.core, Math.min(ice, .499)).toPrecision(4); b.air = +(b.air * was / I.mass(b.r / k, b.core, b.water)).toPrecision(4); }
 const kindOf = p => N.isGas(p) ? 'gas' : iceOf(p) > .1 ? 'water' : (p.core || 0) > .72 ? 'iron' : 'rock';
-function travel(from, to) { if (!from.length) return; to.push(copy(sys)); sys = from.pop(); epoch = day; dirty = true; judging = !!task(); const w = o.now(); settle(true); refresh(); if (w && w.id !== STAR && !body(w.id).p) o.choose(STAR); else panel(); }
+function travel(from, to) { if (!from.length) return; if (window.GenesisEpochs) window.GenesisEpochs.hold(); to.push(copy(sys)); sys = F.heed(from.pop(), ageOf() ?? undefined); epoch = day; dirty = true; judging = !!task(); const w = o.now(); settle(true); refresh(); if (w && w.id !== STAR && !body(w.id).p) o.choose(STAR); else panel(); }
 
 // ---- the panel ------------------------------------------------------------------------------------------------------------------
 const side = el('aside', 'forge'), strip = el('div', 'forge-strip glass', '<canvas></canvas>'), pill = el('div', 'forge-pill glass'), sheet = el('div', 'forge-sheet glass'), tip = el('div', 'forge-say glass'); sheet.hidden = tip.hidden = true; side.setAttribute('aria-label', T('Мои системы')); for (const e of [side, pill, strip, sheet, tip]) { e.hidden = true; o.box.insertBefore(e, o.before); }
@@ -274,14 +340,14 @@ const ICON = { goal: 'M6 21V4M6 5h12l-3 4 3 4H6', tick: 'M5 12l5 5 9-10', paw: '
 const icon = k => `<svg viewBox="0 0 24 ${/undo|redo/.test(k) ? 28 : 24}" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`, button = (act, k, t, cls = '') => `<button type="button" data-act="${act}" class="${cls}" ${t && cls.includes('only') ? `title="${esc(t)}" aria-label="${esc(t)}"` : ''}>${k ? icon(k) : ''}${cls.includes('only') ? '' : `<span>${esc(t)}</span>`}</button>`;
 const chip = (act, pic, t, on) => `<button type="button" class="chip" data-act="${act}" ${on === undefined ? '' : `aria-pressed="${on}"`}><i style="${pic}"></i><span>${esc(t)}</span></button>`;
 // A slider on a scale of equal steps or of equal ratios (log); from zero upwards a ratio scale has its zero at the very left end.
-function dial(key, label, { min, max, log, get, set, say: words, marks = [], back = '', steps, low: least, own, act }) {
+function dial(key, label, { min, max, log, get, set, say: words, marks = [], back = '', steps, low: least, own, act, free }) {
   // steps: the ends of stretches of equal length, each with equal ratios inside.
   const N = 1000, zero = log && min <= 0, low = zero ? least || max / 1e4 : min, wide = steps && N / (steps.length - 1), to = v => steps ? (i => (i + Math.log(v / steps[i]) / Math.log(steps[i + 1] / steps[i])) * wide)(clamp(steps.findIndex(s => s > v) - 1, 0, steps.length - 2) + (v >= steps[steps.length - 1] ? steps.length - 2 : 0)) : log ? zero && v < low ? 0 : (zero ? 30 : 0) + (N - (zero ? 30 : 0)) * Math.log(v / low) / Math.log(max / low) : N * (v - min) / (max - min), from = x => steps ? (i => steps[i] * (steps[i + 1] / steps[i]) ** (x / wide - i))(Math.min(steps.length - 2, Math.floor(x / wide))) : log ? zero && x < 15 ? 0 : low * (max / low) ** clamp((x - (zero ? 30 : 0)) / (N - (zero ? 30 : 0)), 0, 1) : min + (max - min) * x / N;
-  dials.push({ key, get, set, words, to, from, own }); const tag = act ? 'div' : 'label';      // act: the arrow that gives the setting back to the model; a button cannot stand in a label
-  return `<${tag} class="dial-row" data-key="${key}"><span>${esc(label)}${act ? button(act, 'undo', T('Вернуть как в модели'), 'only own') : ''}</span><output></output><input type="range" min="0" max="${N}" step="1" aria-label="${esc(label)}" style="${back}">${marks.length ? `<em>${marks.map(([v, t]) => `<i style="left:${clamp(to(v) / 10, 0, 100)}%" title="${esc(t)}">${esc(t)}</i>`).join('')}</em>` : ''}</${tag}>`;
+  dials.push({ key, get, set, words, to, from, own, free }); const tag = act ? 'div' : 'label';      // act: the arrow that gives the setting back to the model; a button cannot stand in a label
+  return `<${tag} class="dial-row" data-key="${key}"${free ? ' data-free' : ''}><span>${esc(label)}${act ? button(act, 'undo', T('Вернуть как в модели'), 'only own') : ''}</span><output></output><input type="range" min="0" max="${N}" step="1" aria-label="${esc(label)}" style="${back}">${marks.length ? `<em>${marks.map(([v, t]) => `<i style="left:${clamp(to(v) / 10, 0, 100)}%" title="${esc(t)}">${esc(t)}</i>`).join('')}</em>` : ''}</${tag}>`;
 }
 const swatch = c => `background:radial-gradient(circle at 34% 30%,${c})`, LOOKS = { rock: '#e2b48c,#8a5b3e 55%,#1d120d', water: '#bfe4ff,#2f78c4 50%,#071a36', iron: '#d6d2ce,#6f6964 55%,#161412', gas: '#fbe6c4,#c99a68 50%,#3a2415', moon: '#e8e6e2,#8f8c88 55%,#1b1a1a', twin: '#d8f0ff,#3f8f6a 45%,#0a2a3a' };
-const NOW = '<p class="forge-now" data-now></p>', LIFE = `<section class="forge-life" data-lava></section><section class="forge-life" data-life></section>`, LIMITS = '<p class="forge-facts forge-why" data-why hidden></p>', compare = (x, one) => '×' + sig(x) + ' ' + one;
+const NOW = '<p class="forge-now" data-now></p>', FATE = '<section class="forge-life" data-fate></section>', LIFE = `<section class="forge-life" data-lava></section><section class="forge-life" data-life></section>`, LIMITS = '<p class="forge-facts forge-why" data-why hidden></p>', compare = (x, one) => '×' + sig(x) + ' ' + one;
 const HEFT = '<p class="forge-facts" data-heft></p>', span3 = p => { const [min, max] = N.sizes(sys, p); return { min, max }; };
 /// Size, iron core, water and ice: what the mass, the pull and the density follow from.
 function matter(p, m) {
@@ -296,22 +362,74 @@ function amount(p, m) {
   const b = m || p, one = weight(p, m) / 1e3, most = Math.max(holds(p, m).air * one, 1e-9); return dial(m ? 'mair' : 'air', T('Сколько атмосферы'), { min: 0, max: most, low: Math.min(1e-4, most / 1e3), log: true, get: () => Math.min(b.air * one, most), set: v => { b.air = +(v / one).toPrecision(4); }, say: v => v ? compare(v, T('от земной')) : T('нет'), marks: [[.0049, T('Марс')], [1, T('Земля')], [93, T('Венера')]].filter(x => x[0] < most) });
 }
 const groups = GenesisForgeGroups({ dial, chip, swatch, sig, icon, esc, reply: known, air: airOf, system: () => sys, facts: (p, m) => facts(p, m, true), high: b => { const g = made.get(b.id); return g && g.info.heightM ? g.info.heightM[1] : 0; } });
-const aged = v => v < 1 ? (n => T('{n} млн лет', { n: T.num(n), w: T.num(n * 100) }))(v < .1 ? Math.round(v * 1e3) : Math.round(v * 100) * 10) : T('{n} млрд лет', { n: T.num(v, 1), e: T.num(v * 10) });
+const aged = v => v < 1e-3 ? T('{n} тыс. лет', { n: v < 1e-6 ? '<1' : sig(v * 1e6) }) : v < 1 ? (n => T('{n} млн лет', { n: T.num(n), w: T.num(n * 100) }))(v < .1 ? Math.round(v * 1e3) : Math.round(v * 100) * 10) : T('{n} млрд лет', { n: T.num(v, 1), e: T.num(v * 10) });
 // ---- where in the Universe the system stands (universe.js) ----------------------------------------------------------------------------
 const placeName = p => p ? p.k ? T(W.LIST.find(q => q.key === p.k).name) : T('Своя точка в Галактике') : T('Недалеко от Солнца'), scenic = p => `background-image:url(${p && !p.k ? 'galaxy.webp' : HERE + 'universe/' + (p ? p.k : 'home') + '.webp'}${V})${p && !p.k ? `;background-size:400%;background-position:${[p.x, -p.y].map(v => (clamp((.5 + v / (2 * W.HALF)) * 4 - .5, 0, 3) / 3 * 100).toFixed(1) + '%').join(' ')}` : ''}`;
 const lightYears = ly => ly < 1e3 ? T('{n} св. лет', { n: sig(ly) }) : ly < 1e6 ? T('{n} тыс. св. лет', { n: sig(ly / 1e3), w: sig(ly / 1e4) }) : T('{n} млн св. лет', { n: sig(ly / 1e6), w: sig(ly / 1e4, 3) }), remote = p => T('{d} от Солнца', { d: lightYears(W.far(p)) });
 /// The whole system is carried there at once, the camera with it; then the camera turns so that what is worth seeing stands behind the star.
 function stand(p) {
-  sheet.hidden = true; edit(() => { if (p) sys.place = p; else delete sys.place; }); panel(); say(placeName(sys.place) + ', ' + remote(sys.place));
-  const v = view(), at = W.facing(sys.place); if (!v || !v.system || !there()) return; v.system(system(sys, false), true).then(() => { const s = v.state(); if (at && s.body === STAR) v.go({ body: STAR, ...at, distance: s.distance, tilt: 0, heading: 0, fly: !o.calm }); }).catch(e => console.warn(e));
+  sheet.hidden = true; p = W.clean(p); edit(() => { if (p) sys.place = p; else delete sys.place; }, false, 'place'); panel(); say(placeName(sys.place) + ', ' + remote(sys.place)); face();
 }
+const breadth = () => Math.max(.02, ...sys.planets.filter(p => !p.lost).map(p => p.a * (1 + p.e)));
+// A system opened by a link or from the shelf: the camera has just come to it by itself, so it may turn to what is worth seeing. Whoever has looked round or shared a view keeps theirs.
+let aimed = false;
+function aim() {
+  const v = view(); if (aimed || !sys.place || !there()) return; const s = v.state(); aimed = true; if (s.body === STAR && Math.abs(s.lat - 24) < .5 && Math.abs(s.lon - 20) < .5) face();
+}
+/// grown: how many times wider the system is than the one the camera stood before.
+function face(grown = 1) {
+  const v = view(), at = W.facing(sys.place); if (!v || !v.system || !there()) return; v.system(system(sys, false), true).then(() => { const s = v.state(); if ((at || grown !== 1) && s.body === STAR) v.go({ body: STAR, ...at, distance: s.distance * grown, tilt: 0, heading: 0, fly: !o.calm }); }).catch(e => console.warn(e));
+}
+/// Another place, and what is left of the system there, as one change that can be taken back.
+function arrived(q) { edit(() => { sys.star = q.star; sys.planets = q.planets; if (q.place) sys.place = q.place; else delete sys.place; }, false, 'star'); send(false); }
 function placeSheet() {
   const p = sys.place || null, now = W.map(p), dot = ({ x, y }) => `left:${(50 + 50 * x / W.HALF).toFixed(2)}%;top:${(50 - 50 * y / W.HALF).toFixed(2)}%`, inside = Math.hypot(now.x, now.y) < W.HALF, card = q => `<div class="card"><button type="button" data-act="stand:${q ? q.key : ''}" aria-pressed="${q ? !!p && p.k === q.key : !p}"><i style="${scenic(q && { k: q.key })}"></i><b>${esc(placeName(q && { k: q.key }))}</b><small>${esc(q ? T(q.told) : T('Обычное место: вокруг те же звёзды, что видны с Земли'))}</small></button></div>`;
   sheetOf = placeSheet; sheet.hidden = false; sheet.innerHTML = `<div class="forge-head"><h2>${T('Где во Вселенной')}</h2>${button('close', '', '×', 'x')}</div><div class="forge-where"><button type="button" class="forge-map" data-act="spot" aria-label="${T('Карта Галактики: нажмите, куда поставить систему')}"><img src="galaxy.webp${V}" alt="" draggable="false"><i class="sun" style="${dot({ x: 0, y: -W.SUN })}"><span>${T('Солнце')}</span></i>${inside ? `<i class="here" style="${dot(now)}"></i>` : ''}</button><div><p>${T('Нажмите на любую точку нашей Галактики, и система встанет туда. Или выберите готовое место ниже.')}</p><p class="forge-facts">${T('От места зависят небо над планетами, соседние звёзды и встречи с ними. Климат от него не зависит: влияние чужих звёзд на климат модель не считает.')}</p><div class="forge-keep">${button('anywhere', 'dice', T('Случайная точка'))}</div></div></div><div class="cards forge-places">${[null, ...W.LIST].map(card).join('')}</div><p class="forge-note">${T('Направления и расстояния измерены. Соседние звёзды там, где их не измерил никто, нарисованы.')}</p>`;
 }
 function placed() {
-  const box = side.querySelector('[data-place]'); if (!box) return; const q = W.story(sys.place, sys), line = ([t, n]) => T(t, n && Object.fromEntries(Object.entries(n).map(([k, v]) => [k, k === 'ly' ? v < 10 && +v.toPrecision(2) % 1 ? T('{n} св. года', { n: sig(v) }) : lightYears(v) : aged(v)])));
-  const h = q.lines.map(l => `<p>${esc(line(l))}</p>`).join('') + (q.age ? `<div class="forge-keep">${button('coeval', '', T('Сделать ровесницей'))}</div>` : ''); if (box.dataset.said !== h) { box.dataset.said = h; box.innerHTML = h; }
+  const box = side.querySelector('[data-place]'); if (!box) return; const q = W.story(sys.place, sys), line = ([t, n]) => T(t, n && Object.fromEntries(Object.entries(n).map(([k, v]) => [k, k === 'x' || k === 'y' ? sig(v) : k === 'ly' ? v < .1 ? T('{n} а. е.', { n: sig(v * 63241) }) : v < 10 && +v.toPrecision(2) % 1 ? T('{n} св. года', { n: sig(v) }) : lightYears(v) : aged(v)])));
+  const h = q.lines.map(l => `<p>${esc(line(l))}</p>`).join('') + (q.age ? `<div class="forge-keep">${button('coeval', '', T('Сделать ровесницей'))}</div>` : '') + (q.approach ? `<div class="forge-keep">${button('stand:sgra', '', T('Встать рядом с дырой'))}</div>` : '') + (q.closer ? `<div class="forge-keep">${button('start:hole', '', T('Показать такую систему'))}</div>` : ''); if (box.dataset.said !== h) { box.dataset.said = h; box.innerHTML = h; }
+}
+// ---- the star is moved, with all its planets (voyage.js) ----------------------------------------------------------------------------------
+// The way is a look ahead: `sys` stays as it is until somebody says «Остаться здесь».
+let trip = null, flying = 0; const BY = [, 'mirror', 'jet'], WAY = { near: 'К соседней звезде', bh1: 'К Gaia BH1', sgra: 'К дыре в центре Галактики', sling: 'Из Галактики пращой' };
+const halt = () => { cancelAnimationFrame(flying); flying = 0; }, way = () => trip && sys.star.eng ? V_.plan(sys, { by: BY[sys.star.eng], to: trip.to, near: trip.near }) : null;
+function shown() { const p = trip && trip.u > 0 && way(); if (!p || !p.ok) return sys; if (trip.u >= 1) return V_.arrive(sys, p); const { place } = V_.at(p, trip.u); return place ? { ...sys, place: W.clean(place) } : sys; }
+/// The mirror stands in the scene as long as the star has it.
+let rigged = false; function rig() { const v = view(), on = !!sys.star.eng && !O.DEAD[sys.star.d]; if (!v || !v.collectors || !there() || !on && !rigged) return; v.collectors(STAR, on ? V_.works(sys.star, BY[sys.star.eng]) : null); rigged = on; }
+/// The camera beside the engine; with a way chosen it looks at what lies behind the star, as from every place (GenesisUniverse.facing).
+let closer = false;      // a system that is put anew stops a flight of the camera: it goes when that is done
+function beside(fly) { const v = view(); if (!v || !v.go || !there() || !sys.star.eng) return; const s = v.state(); if (s.body !== STAR) return; v.go({ body: STAR, lat: 12, lon: s.lon, ...(trip && W.facing(shown().place)), distance: V_.works(sys.star, BY[sys.star.eng]).au * 9 * AU * 1e3, tilt: 0, heading: 0, fly }); }
+function wind(u) { trip.u = clamp(u, 0, 1); send(true); values(); }
+function sail() { const p = way(); if (!p || !p.ok) return; halt(); if (scrollY > 0) scrollTo({ top: 0, behavior: o.calm ? 'auto' : 'smooth' });      // on a phone the star is above the settings
+  { const s = view() && view().state(); if (s && s.body === STAR && (closer || s.distance > 1e11)) { closer = false; beside(false); } } const from = trip.u >= 1 ? 0 : trip.u, t0 = performance.now(), long = o.calm ? 0 : 16e3 * (1 - from); const step = t => { if (!trip || !open) return; const u = long ? Math.min(1, from + (1 - from) * (t - t0) / long) : 1; wind(u); if (u < 1) flying = requestAnimationFrame(step); else { flying = 0; closer = true; send(false); panel(); } }; flying = requestAnimationFrame(step); }
+const named = ids => ids.map(id => (body(id).p || {}).n).filter(Boolean).join(', '), slowly = ms => ms < 1e3 ? T('{n} м/с', { n: sig(ms) }) : T('{n} км/с', { n: sig(ms / 1e3, 3) }), spell = gyr => gyr < 1e-3 ? T('{n} тыс. лет', { n: sig(gyr * 1e6), w: sig(gyr * 1e5) }) : aged(gyr);
+function route(p) {
+  if (!p) return []; const l = [], no = { old: () => T('Не долетит: нужно {t}, а звезде осталось светить {u}.', { t: spell(p.years), u: spell(p.lives) }), here: () => T('Звезда уже здесь.'), outside: () => T('Отсюда двигатель звезду не довезёт: слишком далеко.'), alone: () => T('Соседних звёзд здесь нет.'), dead: () => '', torn: () => T('Так близко дыры разорвут саму звезду.'), slow: () => T('Дыры бросят её со скоростью {v}: Галактика не отпустит. Пройдите ближе.', { v: slowly(p.kick * 1e3) }) }[p.why];
+  if (no) l.push(no()); if (no && p.why !== 'slow') return l;
+  if (!no) { l.push(T('{d} за {t}, самое большее {v}.', { d: lightYears(p.ly), t: spell(p.years), v: slowly(p.top * 1e3) })); if (p.to === 'near') l.push(T('Мимо неё звезда пройдёт не останавливаясь.')); if (p.spiral) l.push(T('Толчок слишком слабый, чтобы лететь прямо: звезда ходит вокруг Галактики, и круг понемногу меняется.')); if (p.burnt > .005) l.push(T('Звезда потеряет {n} % вещества, потускнеет, а орбиты планет станут шире.', { n: sig(p.burnt * 100) })); }
+  if (p.kick && !no) l.push(T('Пара дыр бросит её со скоростью {v}.', { v: slowly(p.kick * 1e3) })); if (p.kick) l.push(T('Допущение: рядом с дырой в центре есть вторая, в сто тысяч Солнц. Сейчас такой там не видно.'));
+  if (p.round) l.push(T('Вокруг дыры она ходит со скоростью {v}, один оборот за {n} лет.', { v: slowly(p.round * 1e3), n: sig(p.turn) }), T('Часы здесь почти не отстают. Даже на самой близкой устойчивой орбите они идут медленнее только в 1,4 раза, а у быстро вращающейся дыры примерно в 11.'));
+  if (p.to === 'sgra' || p.kick) l.push(p.lost.length ? T('Дыра отнимет планеты: {l}.', { l: named(p.lost) }) : T('Все планеты останутся со звездой.')); return l;
+}
+/// On the way the card names where the star is now.
+const placeCard = (p = shown().place) => `<i style="${scenic(p)}"></i><span><b>${esc(placeName(p))}</b><small>${esc(remote(p))}</small></span>`;
+const routed = p => route(p).map(t => `<p>${esc(t)}</p>`).join('');
+function voyage() {
+  if (O.DEAD[sys.star.d]) return ''; const e = sys.star.eng, p = way(); let h = `<h3>${T('Сдвинуть звезду')}</h3><div class="chips">${chip('engine:1', swatch('#fff,#b9d4ff 50%,#33507e'), T('Зеркалом'), e === 1)}${chip('engine:2', swatch('#eaf2ff,#6f9dff 50%,#14245c'), T('Струёй вещества'), e === 2)}</div>`;
+  if (e) {
+    const k = V_.push(sys.star, BY[e]); h += `<p class="forge-facts">${esc(T(e === 1 ? 'Зеркало висит с одной стороны на свете самой звезды. Свет уходит в другую сторону и толкает её, планеты летят вместе с ней.' : 'Свет поднимает вещество звезды, оно сгорает и бьёт струёй. Звезда летит в другую сторону и понемногу худеет.') + ' ' + T('За миллион лет разгон до {v}.', { v: slowly(k.a * 3.15576e13) }))}</p><div class="chips">${V_.GOALS.map(to => chip('aim:' + to, swatch(to === 'near' ? '#fff7e0,#ffd27a 50%,#8a4b10' : '#000 45%,#ffb26b 55%,#2a1206'), T(WAY[to]), !!trip && trip.to === to)).join('')}</div>`;
+    if (trip) h += (trip.to === 'sling' ? dial('pass', T('Как близко к дырам'), { free: true, min: 30, max: 2000, log: true, get: () => trip.near, set: v => { trip.near = +v.toPrecision(3); halt(); wind(0); }, say: stretchOf }) : '') + `<section class="forge-life" data-trip aria-live="polite">${routed(p)}</section>`
+      + (p && p.ok ? dial('trip', T('Полёт'), { free: true, min: 0, max: 1, get: () => trip.u, set: v => { halt(); wind(v); }, say: u => { const p = way(); return p && p.ok ? spell(p.years * u) : ''; } }) + `<div class="forge-keep">${button('sail', '', T('Полететь'), 'main')}${trip.u >= 1 ? button('settle', '', T('Остаться здесь')) : ''}</div>` : '');
+  }
+  return h;
+}
+/// A star of eight Suns and more explodes in the end.
+function ends() {
+  const n = F.nova(sys); return n ? `<h3>${T('Конец звезды')}</h3><p class="forge-facts">${T(n.d === 1 ? 'Когда ей будет {t}, она рухнет в чёрную дыру' : 'Когда ей будет {t}, она взорвётся и оставит нейтронную звезду', { t: aged(n.t) })}</p><div class="forge-keep">${button('explode', '', T('Взорвать звезду'))}</div>` : '';
+}
+function doom(p, m) {
+  const box = side.querySelector('[data-fate]'); if (!box || !p) return; const b = m || p, l = fateLines(p, m), h = (l.length ? `<p class="${b.lost ? 'forge-why' : ''}">${esc(l.join(' '))}</p>` : '') + (b.since !== undefined && b.a0 ? `<div class="forge-keep">${button('restore', 'undo', T('Вернуть на прежнюю орбиту'), 'main')}</div>` : ''); if (box.dataset.said !== h) { box.dataset.said = h; box.innerHTML = h; }
 }
 function panel() {
   if (!open) return; const w = o.now(), { p, m } = w ? body(w.id) : {}; dials = []; const s = O.star(sys.star);
@@ -324,24 +442,28 @@ function panel() {
         + (O.DEAD[sys.star.d] ? dial('star', T('Звезда'), { min: O.DEAD[sys.star.d].m[0], max: O.DEAD[sys.star.d].m[1], log: true, get: () => sys.star.m, set: v => { sys.star.m = +v.toPrecision(3); }, say: () => T(classOf(sys.star).name) + ', ' + T('×{x} Солнца', { x: sig(sys.star.m) }) }) + `<div class="forge-keep">${button('alight', 'undo', T('Сделать обычной звездой'))}</div>` : dial('star', T('Звезда'), { steps, get: () => sys.star.m, set: v => { sys.star.m = +v.toPrecision(3); delete sys.star.k; delete sys.star.r; if (sys.star.age) sys.star.age = Math.min(sys.star.age, O.star(sys.star).lives); }, say: () => { const c = classOf(sys.star); return c.text + ', ' + T(c.name); }, marks: cls.map((c, i) => [Math.sqrt(steps[i] * steps[i + 1]), c]), back: `--track:linear-gradient(90deg,${cls.map((c, i) => `${GenesisStar.tint(c)} ${(100 * (i + .5) / 7).toFixed(1)}%`).join()})` }))
         + `<p class="forge-facts" data-facts></p>`
         + dial('age', T('Возраст'), { min: S.YOUNGEST, max: Math.min(s.lives, 13.8), log: true, get: () => Math.min(sys.star.age || 4.57, s.lives), set: v => { sys.star.age = +v.toPrecision(3); }, say: aged })
-        + `<h3>${T('Где во Вселенной')}</h3><button type="button" class="forge-place" data-act="places"><i style="${scenic(sys.place)}"></i><span><b>${esc(placeName(sys.place))}</b><small>${esc(remote(sys.place))}</small></span></button><section class="forge-life" data-place></section>`
+        + ends()
+        + `<h3>${T('Где во Вселенной')}</h3><button type="button" class="forge-place" data-act="places">${placeCard()}</button>`
+        + (sys.place && sys.place.k === 'sgra' ? dial('au', T('До чёрной дыры'), { min: W.NEAREST, max: W.FARTHEST, log: true, get: () => sys.place && sys.place.au || 1000, set: v => { sys.place = { k: 'sgra', au: +v.toPrecision(3) }; }, say: v => T('{n} а. е.', { n: sig(v, 3) }) }) : '') + `<section class="forge-life" data-place></section>`
+        + voyage()
         + `<h3>${T('Добавить планету')}</h3><div class="chips">${chip('add:twin', swatch(LOOKS.twin), T('Как Земля'))}${chip('add:rock', swatch(LOOKS.rock), T('Каменную'))}${chip('add:water', swatch(LOOKS.water), T('Океан'))}${chip('add:gas', swatch(LOOKS.gas), T('Газовую'))}</div>`
         + `<h3>${T('Попробовать задачу')}</h3><div class="chips one">${button('tasks', 'goal', T('Короткие задачи'), 'chip')}</div>`
-        + `<h3>${T('Начать с готовой')}</h3><div class="chips">${chip('start:sun', swatch('#fff7e0,#ffd27a 50%,#8a4b10'), T('Солнечная система'))}${chip('start:trappist', swatch('#ffc9a0,#e0572a 50%,#4a1206'), 'TRAPPIST-1')}${button('start:random', 'dice', T('Случайная'), 'chip')}${button('start:empty', 'plus', T('Пустая'), 'chip')}</div>`
+        + `<h3>${T('Начать с готовой')}</h3><div class="chips">${chip('start:sun', swatch('#fff7e0,#ffd27a 50%,#8a4b10'), T('Солнечная система'))}${chip('start:trappist', swatch('#ffc9a0,#e0572a 50%,#4a1206'), 'TRAPPIST-1')}${chip('start:hole', swatch('#000 38%,#e08a3a 46%,#5a2408 62%,#0a0402'), T('Карлик у чёрной дыры'))}${button('start:random', 'dice', T('Случайная'), 'chip')}${button('start:empty', 'plus', T('Пустая'), 'chip')}</div>`
         + `<div class="forge-keep">${button('save', 'save', T('Сохранить'), 'main')}${button('shelf', 'list', T('Сохранённые'))}${button('link', 'link', T('Поделиться'))}${button('carry', 'carry', T('Звезду в другую систему'))}${button('file', 'down', T('В файл'))}${button('load', 'open', T('Из файла'))}</div></div>`;
     } else if (!m) {
       const of = kindOf(p);
-      h += `<div class="forge-in">${name(p.n, w.title)}${NOW}<div class="chips four">${Object.keys(KIND).map(k => chip('kind:' + k, swatch(LOOKS[k]), T(KIND[k]), k === of)).join('')}</div>`
+      h += `<div class="forge-in">${name(p.n, w.title)}${NOW}${FATE}<div class="chips four">${Object.keys(KIND).map(k => chip('kind:' + k, swatch(LOOKS[k]), T(KIND[k]), k === of)).join('')}</div>`
         + (of === 'gas' ? dial('m', T('Масса планеты'), { min: N.GAS[0], max: N.GAS[1], log: true, get: () => p.m, set: v => { const was = p.r / O.radius(p.m, 'gas'); p.m = +v.toPrecision(3); p.r = O.radius(p.m, 'gas') * was; }, say: v => v < 130 ? compare(v, T('Земли')) : compare(v / 317.8, T('Юпитера')), marks: [[17, T('Нептун')], [317.8, T('Юпитер')]] })
           + dial('r', T('Размер'), { ...span3(p), log: true, get: () => p.r, set: v => { p.r = +v.toPrecision(4); }, say: () => compare(p.r, T('Земли')) }) : matter(p))
-        + dial('a', T('Орбита'), { min: .005, max: 80, log: true, get: () => p.a, set: v => { p.a = +v.toPrecision(4); }, say: v => v < .1 ? T('{n} млн км', { n: sig(v * 149.6) }) : T('{n} а. е.', { n: sig(v, 3) }), back: '--track:var(--zone)' })
+        + dial('a', T('Орбита'), { steps: [S.LIMITS.a[0], .1, 3, 80, S.LIMITS.a[1]], get: () => p.a, set: v => { p.a = +v.toPrecision(4); }, say: stretchOf, back: '--track:var(--zone)' })
+        + dial('v', T('Скорость'), { min: .5, max: 2, get: () => F.pace(p), set: v => { F.launch(p, +v.toFixed(2)); }, say: v => T('{n} км/с', { n: sig(F.speed(sys, p, v), 3) }) + (v >= F.FREE ? ', ' + T('звезда её не удержит') : ''), marks: [[1, T('по кругу')], [F.FREE, T('улетит')]], back: '--track:linear-gradient(90deg,#ffffff70 61%,#e0452f 61%)' })
         + (of === 'gas' ? HEFT : amount(p) + LIMITS)
         + LIFE
         + groups.planet(p, sys.star)
         + `<h3>${T('Спутники')}</h3><canvas class="forge-moons" role="img" aria-label="${T('Спутники')}"></canvas><div class="chips one">${chip('moon', swatch(LOOKS.moon), T('Добавить спутник'))}</div>`
         + `<div class="forge-keep">${button('fly', 'down', T('Подлететь'), 'main')}${button('link', 'link', T('Поделиться'))}${button('twin', 'twin', T('Копия'))}${button('carry', 'carry', T('В другую систему'))}${button('drop', 'bin', T('Убрать'))}</div></div>`;
     } else {
-      h += `<div class="forge-in">${name(m.n, w.title)}${NOW}<canvas class="forge-moons" role="img" aria-label="${T('Спутники')}"></canvas>`
+      h += `<div class="forge-in">${name(m.n, w.title)}${NOW}${FATE}<canvas class="forge-moons" role="img" aria-label="${T('Спутники')}"></canvas>`
         + matter(p, m) + dial('ma', T('Расстояние'), { min: p.r * O.RE * 1.05, max: Math.max(O.leash(p, s.mass) * 1.3, p.r * O.RE * 4), log: true, get: () => m.a, set: v => { m.a = Math.round(v); }, say: v => T('{n} тыс. км', { n: sig(v / 1000, 3) }), back: '--track:var(--leash)' })
         + amount(p, m) + LIMITS + LIFE
         + groups.moon(p, m) + `<p class="forge-facts">${T('Ближе красной черты планета разорвала бы спутник, дальше второй он улетел бы')}</p><div class="forge-keep">${button('fly', 'down', T('Подлететь'), 'main')}${button('link', 'link', T('Поделиться'))}${button('twin', 'twin', T('Копия'))}${button('carry', 'carry', T('В другую систему'))}${button('drop', 'bin', T('Убрать'))}</div></div>`;
@@ -353,13 +475,13 @@ function panel() {
 function values() {
   for (const [k, l] of [['undo', past], ['redo', ahead]]) { const b = side.querySelector(`[data-act="${k}"]`); if (b) b.disabled = !l.length; }
   taskCard(); if (mode !== 'build') return; const s = O.star(sys.star), w = o.now(), { p, m } = w ? body(w.id) : {};
-  if (p && !m) { const at = v => clamp(100 * Math.log(v / .005) / Math.log(80 / .005), 0, 100).toFixed(1) + '%', z = waters(), hot = Math.max(O.torn(p, s), s.radius * O.SUN / AU); side.style.setProperty('--zone', `linear-gradient(90deg,#e0452f ${at(hot)},#ffffff70 ${at(hot)},#ffffff70 ${at(z[0])},#4fd18b80 ${at(z[0])},#4fd18b ${at(z[1])},#4fd18b ${at(z[2])},#4fd18b80 ${at(z[3])},#ffffff70 ${at(z[3])})`); }
+  if (p && !m) { const to = dials.find(d => d.key === 'a').to, at = v => clamp(to(clamp(v, ...S.LIMITS.a)) / 10, 0, 100).toFixed(1) + '%', z = waters(), far = Math.min(S.LIMITS.a[1], F.edge(sys)), hot = Math.max(O.torn(p, s), s.radius * O.SUN / AU); side.style.setProperty('--zone', `linear-gradient(90deg,#e0452f ${at(hot)},#ffffff70 ${at(hot)},#ffffff70 ${at(z[0])},#4fd18b80 ${at(z[0])},#4fd18b ${at(z[1])},#4fd18b ${at(z[2])},#4fd18b80 ${at(z[3])},#ffffff70 ${at(z[3])},#ffffff70 ${at(far)},#e0452f ${at(far)})`); }
   if (m) { const lo = p.r * O.RE * 1.05, hi = Math.max(O.leash(p, s.mass) * 1.3, p.r * O.RE * 4), at = v => clamp(100 * Math.log(v / lo) / Math.log(hi / lo), 0, 100).toFixed(1) + '%', a = at(O.roche(p)), b = at(O.leash(p, s.mass)); side.style.setProperty('--leash', `linear-gradient(90deg,#e0452f ${a},#ffffffb0 ${a},#ffffffb0 ${b},#e0452f ${b})`); }
   for (const d of dials) { const row = side.querySelector(`[data-key="${d.key}"]`); if (!row) continue; const v = d.get(), i = row.querySelector('input'); if (document.activeElement !== i || !gesture) i.value = d.to(v); const t = d.words(v); row.querySelector('output').textContent = t; if (d.own) row.classList.toggle('owned', !!d.own()); i.setAttribute('aria-valuetext', t); }
-  const q = side.querySelector('[data-now]'); if (q && p) { const r = known(p, m), t = r && value(r, solid(r) ? 'surfaceK' : 'equilibriumK'), pa = r && solid(r) ? value(r, 'pressurePa') : 0; q.textContent = t == null ? '' : (solid(r) ? T('На поверхности') : T('У верхушек облаков')) + ' ' + T.num(Math.round(t - 273.15)) + ' °C' + (pa > 100 ? ' · ' + sig(pa / 101325) + ' ' + T('атм') : ''); }
+  const q = side.querySelector('[data-now]'); if (q && p) { const r = p.lost && p.lost < 3 || m && m.lost ? null : known(p, m), t = r && value(r, solid(r) ? 'surfaceK' : 'equilibriumK'), pa = r && solid(r) ? value(r, 'pressurePa') : 0; q.textContent = t == null ? '' : (solid(r) ? T('На поверхности') : T('У верхушек облаков')) + ' ' + T.num(Math.round(t - 273.15)) + ' °C' + (pa > 100 ? ' · ' + sig(pa / 101325) + ' ' + T('атм') : ''); }
   const g = side.querySelector('[data-heft]'); if (g && p) { const { r } = body3(p, m), mass = weight(p, m), den = 5.514 * mass / r ** 3; g.textContent = [T('Масса {x}', { x: mass < .01 ? compare(mass * 81.3, T('Луны')) : mass < 130 ? compare(mass, T('Земли')) : compare(mass / 317.8, T('Юпитера')) }), T('притяжение {n} g', { n: sig(mass / r ** 2) }), T('плотность {n} г/см³', { n: sig(den) })].join(' · ') + (m || !N.isGas(p) ? '. ' + T('Притягивает вся масса, не только ядро, но железо тяжелее камня, а камень тяжелее льда') : ''); }
   const n = side.querySelector('[data-why]'); if (n && p) { const t = plainly(why(p, m).join('. ').replace(/\.\. /g, '. ')); n.textContent = t; n.hidden = !t; }
-  lava(p, m); alive(p, m); placed();
+  doom(p, m); lava(p, m); alive(p, m); placed(); { const box = side.querySelector('[data-trip]'); if (box) { const c = side.querySelector('.forge-place'), here = placeCard(); if (c && c.said !== here) { c.said = here; c.innerHTML = here; } const h = routed(way()); if (box.dataset.said !== h) { box.dataset.said = h; box.innerHTML = h; } } }
   const f = side.querySelector('[data-facts]'); if (f) f.textContent = s.dead ? [compare(s.mass, T('массы Солнца')), s.dead === 'hole' ? T('Она ничего не светит') : T.num(+(s.hot).toPrecision(2)) + ' K', T('Поперечник {d} км', { d: sig(2 * s.radius * O.SUN, 3) }), ...(s.dead === 'hole' ? [] : [T('светит {x} Солнца', { x: '×' + sig(s.light) })])].join(' · ') : [compare(s.mass, T('массы Солнца')), T.num(Math.round(s.kelvin / 10) * 10) + ' K', T('светит {x} Солнца', { x: '×' + sig(s.light) }), T('живёт {n} млрд лет', { n: sig(s.lives), e: sig(s.lives * 10) })].join(' · ');
 }
 // ---- the task somebody has taken, over the sliders -----------------------------------------------------------------------------
@@ -380,7 +502,7 @@ function taskSheet() {
 // How far life can go is known from the climate at once, what grows when the ground is drawn, the animals when the camera is there: the scene makes them (genesis:kinds).
 /// Why there is lava, or what it lacks: nobody switches it on, the orbit, the age and the star do.
 function lava(p, m) {
-  const box = side.querySelector('[data-lava]'); if (!box || !p) return; const r = known(p, m); if (!solid(r) || !m && N.isGas(p)) { if (box.innerHTML) box.innerHTML = ''; return; }
+  const box = side.querySelector('[data-lava]'); if (!box || !p) return; const r = known(p, m); if (!solid(r) || !m && N.isGas(p) || p.lost || m && m.lost) { if (box.innerHTML) box.innerHTML = box.dataset.said = ''; return; }
   const d = depths(p, m), s = D.story(d, p, m, O.star(sys.star).light), n = q => q && Object.fromEntries(Object.entries(q).map(([k, v]) => [k, k === 'x' ? '×' + sig(v) : v < 10 ? sig(v) : T.num(v >= 1e3 ? +v.toPrecision(3) : Math.round(v))])), line = ([t, q]) => T(t, n(q));
   const alone = d.cause === 'tide' && m && p.moons.length < 2, h = `<h3>${T('Лава')}</h3>${s.lines.map(l => `<p>${esc(line(l))}</p>`).join('')}${s.advice ? `<p class="forge-why">${esc(line(s.advice))}</p>` : ''}`
     + (alone ? `<p class="forge-facts">${T('Без соседнего спутника такая орбита со временем стала бы кругом, и лава бы застыла')}</p>` : '') + (d.melt && value(r, 'pressurePa') > GenesisLava.CLEAR ? `<p class="forge-facts">${T('Воздух нарисован прозрачнее, чем он был бы: иначе лавы под ним не увидеть')}</p>` : '') + (d.melt === 'rivers' ? `<p class="forge-facts">${T('Реки по всей поверхности дорисованы: на самой Ио лава стоит озёрами и течёт у вулканов')}</p>` : '');
@@ -398,7 +520,7 @@ function peopled(b, stage) {
   return `<h3>${T('Народ')}</h3><p>${esc(T(q.no ? NOBODY[q.no] || NOBODY.never : !h ? 'Считаю историю народа…' : h.ended != null && h.ended <= 0 ? 'Здесь жил народ, но он вымер. Его годы стоят на шкале под планетой.' : 'Здесь живёт народ. Его прошлое, будущее и след на планете стоят на шкале лет под планетой.'))}</p>`;
 }
 function alive(p, m) {
-  const box = side.querySelector('[data-life]'); if (!box || !p) return; const r = known(p, m), b = m || p; if (!r) { if (box.innerHTML) box.innerHTML = ''; return; }
+  const box = side.querySelector('[data-life]'); if (!box || !p) return; const r = known(p, m), b = m || p; if (!r || p.lost && p.lost < 3 || m && m.lost) { if (box.innerHTML) box.innerHTML = box.dataset.said = ''; return; }
   const g = made.get(b.id), s = GenesisLife.story(r, g && g.info), all = s.stage === 'animals' ? dwellers('my-' + b.id) : [], kinds = window.GENESIS_HERDS ? GENESIS_HERDS.main(all) : all.slice(0, 6), many = all.length ? total('my-' + b.id) : 0, grown = /animals|plants/.test(s.stage) && g ? GenesisLife.plants(g.info) : [], num = q => q && Object.fromEntries(Object.entries(q).map(([k, v]) => [k, T.num(v, v < 10 && v % 1 ? 1 : 0)])), line = ([t, q]) => T(t, num(q));
   const h = `<h3>${T('Жизнь')}</h3>${s.lines.map(l => `<p>${esc(line(l))}</p>`).join('')}${s.advice ? `<p class="forge-why">${esc(line(s.advice))}</p>` : ''}`
     + (grown.length ? `<p>${esc(grown.map(line).join('. '))}</p>` : '') + (s.stage === 'animals' ? `<div class="forge-keep">${button('beasts', 'paw', T('К животным'), 'main')}</div>` : '')
@@ -420,17 +542,18 @@ let sought = 0, hungry = null; async function meet(file) {
 side.addEventListener('pointerdown', e => { pressed = !!e.target.closest('button'); });
 side.addEventListener('input', e => {
   if (e.target.classList.contains('forge-name')) { const w = o.now(), { p, m } = body(w.id), v = e.target.value.replace(/[<>]/g, ''); edit(() => { if (p) (m || p).n = v; else sys.name = v || 'GENESIS'; }, true); return; }
-  const row = e.target.closest('[data-key]'), d = row && dials.find(d => d.key === row.dataset.key); if (d) edit(() => d.set(d.from(+e.target.value)), true, d.key.replace(/^own-|^m(?=.)/, ''));
+  const row = e.target.closest('[data-key]'), d = row && dials.find(d => d.key === row.dataset.key); if (d && d.free) { d.set(d.from(+e.target.value)); return; } if (d) edit(() => d.set(d.from(+e.target.value)), true, d.key.replace(/^own-|^m(?=.)/, ''));
 });
-side.addEventListener('change', e => { gesture = false; tell(); settle(true); if (e.target.type === 'range') panel(); });      // the ends of the other sliders depend on this one
+side.addEventListener('change', e => { if (e.target.closest('[data-free]')) { panel(); return; } const held = gesture; gesture = false; if (held) parted(); tell(); settle(true); if (e.target.type === 'range') panel(); });      // the ends of the other sliders depend on this one
 const free = letter => { const l = new Set(sys.planets.flatMap(p => [p.id, ...p.moons.map(m => m.id)])); for (let i = 1; ; i++) if (!l.has(letter + i)) return letter + i; };
 function place(m) {      // the widest quiet gap between the orbits, near the warm belt while there is none there
   const z = waters(), mid = O.star(sys.star).dead === 'hole' ? 1 : Math.sqrt(z[1] * z[2]), l = sys.planets.map(p => p.a).sort((a, b) => a - b); if (!l.length || l.every(a => Math.abs(Math.log(a / mid)) > .45)) return mid;
   const s = O.star(sys.star), lo = Math.max(.01, s.radius * O.SUN / AU * 5), edges = [lo / 1.6, ...l, Math.min(75, l[l.length - 1] * 3.2)]; let best = 0, a = mid; for (let i = 0; i + 1 < edges.length; i++) { const g = Math.log(edges[i + 1] / edges[i]) * (i + 2 === edges.length ? .8 : 1); if (g > best) { best = g; a = Math.sqrt(edges[i] * edges[i + 1]); } } return a;
 }
 const ACTS = {
-  places() { placeSheet(); }, stand(k) { stand(k ? { k } : null); }, coeval() { const { age } = W.story(sys.place, sys); if (age) { edit(() => { sys.star.age = +age.toPrecision(3); }, false, 'age'); panel(); } },
-  spot(_, b, e) { const r = b.getBoundingClientRect(); stand(W.clean({ x: ((e.clientX - r.left) / r.width * 2 - 1) * W.HALF, y: (1 - (e.clientY - r.top) / r.height * 2) * W.HALF })); },
+  places() { placeSheet(); }, stand(k) { stand(k ? { k, ...(k === 'sgra' && { au: W.NEAREST }) } : null); },      // sgra: as near to the hole as the planets allow, nature.js moves it out
+  coeval() { const { age } = W.story(sys.place, sys); if (age) { edit(() => { sys.star.age = +age.toPrecision(3); }, false, 'age'); panel(); } },
+  spot(_, b, e) { const r = b.getBoundingClientRect(); const x = ((e.clientX - r.left) / r.width * 2 - 1) * W.HALF, y = (1 - (e.clientY - r.top) / r.height * 2) * W.HALF; stand(Math.hypot(x, y) < 8 * 2 * W.HALF / r.width ? { k: 'sgra', au: W.NEAREST } : { x, y }); },
   anywhere() { const r = 1.5 + 13.5 * Math.sqrt(Math.random()), a = Math.random() * TAU; stand(W.clean({ x: r * Math.cos(a), y: r * Math.sin(a) })); },
   fresh() {      // the plus in the list: what stands now stays in the list, then an empty system
     if (dirty && sys.planets.length && !shelve(true)) { say(T('Браузер не дал сохранить: не хватает места. Сохраните файл.')); return; } sheet.hidden = true; mode = 'build'; replace(start('empty'));
@@ -458,14 +581,18 @@ const ACTS = {
   carry() { if (o.now().id === STAR) { const { age, ...sun } = sys.star; invite({ sun: { ...sun }, title: sys.name, id: STAR, told: sun.m, trimmed: false, mine: true }); return; } const c = GenesisCopy.own(S.advance(copy(sys), day - epoch), o.now().id); if (c) invite({ ...c, mine: true }); }, into(k) { if (!guest) return; if (guest.sun && k !== 'new') swapSheet(k); else receive(k); }, swap(k) { receive(k); }, others() { guestSheet(); },
   alight() { edit(() => { const { age } = sys.star; sys.star = { m: Math.min(1, sys.star.m), ...(age && { age }) }; tidy(); }, false, 'star'); refresh(); panel(); },
   beasts() { meet(null); }, beast(f, b) { meet(b.dataset.act.slice(6)); },
-  fly() { const s = o.scene(), w = o.now(); wish = null; if (!w) return; const g = (made.get(w.id.replace('my-', '')) || {}).spot; if (!g && awaited(w.id)) { wish = w.id; return; } if (!s) return; if (g) s.go({ ...g, distance: 5000, tilt: 74, hour: 10 }); else s.go({ distance: s.view.state().distance * .3 }); },
-  start(k) { replace(start(k)); }, save() { shelve(); panel(); }, shelf() { shelfSheet(); }, file() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(sys, null, 1)], { type: 'application/json' })); a.download = (sys.name.replace(/[\\/:*?"|]+/g, ' ').trim() || 'genesis') + '.genesis.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); },
+  fly() { const s = o.scene(), w = o.now(); wish = null; if (!w || code_(sys, w.id.replace('my-', '')) < 3) return; const g = (made.get(w.id.replace('my-', '')) || {}).spot; if (!g && awaited(w.id)) { wish = w.id; return; } if (!s) return; if (g) s.go({ ...g, distance: 5000, tilt: 74, hour: 10 }); else s.go({ distance: s.view.state().distance * .3 }); },
+  start(k) { const v = view(), here = v && v.state().body === STAR, was = breadth(); replace(start(k)); const grown = here ? breadth() / was : 1; if (sys.place || grown !== 1) face(grown); }, save() { shelve(); panel(); }, shelf() { shelfSheet(); }, file() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(ofToday(), null, 1)], { type: 'application/json' })); a.download = (sys.name.replace(/[\\/:*?"|]+/g, ' ').trim() || 'genesis') + '.genesis.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); },
   load() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { if (f.size > 1e6) throw new Error('size'); replace(proper(JSON.parse(await f.text()))); dirty = true; sheet.hidden = true; } catch (e) { say(T('В этом файле нет системы GENESIS')); } }; i.click(); },
   async link() {
     const w = o.now(), id = w && body(w.id).p ? w.id : STAR, place = id !== STAR && o.place ? o.place() : null, u = new URL(location.href); u.search = ''; u.hash = await forge.address(id, place);
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: id === STAR ? sys.name : w.title, url: u.href }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(u.href); } catch (_) { const a = document.createElement('textarea'); a.value = u.href; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } say(place ? T('Ссылка скопирована: она откроет это место') : T('Ссылка скопирована: в ней вся система'));
   },
+  engine(v) { const e = +v; edit(() => { if (sys.star.eng === e) delete sys.star.eng; else sys.star.eng = e; }, false, 'eng'); if (!sys.star.eng) trip = null; closer = !!sys.star.eng; send(false); panel(); },
+  aim(to) { halt(); trip = { to, near: trip ? trip.near : 550, u: 0 }; closer = true; send(false); panel(); }, sail() { sail(); },
+  settle() { const p = way(); if (!p || !p.ok) return; const q = V_.arrive(sys, p); halt(); arrived(q); trip = null; panel(); say(placeName(sys.place) + '. ' + T('Звезде теперь {t}', { t: aged(sys.star.age) })); },
+  explode() { explode(); }, restore() { const { p, m } = body(o.now().id); edit(() => { F.restore(m || p); }, false, 'a'); panel(); },
   watch() { play(); }, back() { stop(true); }, leave() { stop(false); }, close() { sheet.hidden = true; }, take(i) { const x = shelf()[+i]; if (x) { sheet.hidden = true; replace(proper(x.sys), x.sid); } },
   copy(i) { const l = shelf(), x = l[+i]; if (!x) return; l.splice(+i + 1, 0, { sid: Date.now().toString(36), at: Date.now(), sys: { ...copy(x.sys), name: x.sys.name + ' 2' } }); write(SHELF, l); shelfSheet(); },
   bin(i) { const l = shelf(), [x] = l.splice(+i, 1); write(SHELF, l); if (x && x.sid === sid) { sid = null; dirty = true; store(); } binned = x; shelfSheet(); }, unbin() { if (binned) { write(SHELF, [binned, ...shelf()]); binned = null; shelfSheet(); } },
@@ -525,23 +652,23 @@ function plan(g, q, W, H) {      // a system from above, distances by their loga
 
 // ---- the strip: the star, its warm belt and the planets in a row, each can be taken and moved ------------------------------------------
 const imgs = {}, img = u => { let i = imgs[u]; if (!i) { i = imgs[u] = new Image(); i.onload = () => draw(); i.src = u; } return i; }, pen = c => { const w = c.clientWidth, h = c.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (!w || !h) return null; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.font = '12px Geologica,system-ui,sans-serif'; return { g, w, h }; };
-const cv = strip.firstChild; let span = [.01, 40], planned = 0; const X = (v, W) => 46 + (W - 70) * Math.log(v / span[0]) / Math.log(span[1] / span[0]), away = (x, W) => span[0] * (span[1] / span[0]) ** clamp((x - 46) / (W - 70), 0, 1);
+const cv = strip.firstChild, spot = (p, W) => p.lost === 3 ? W - 26 : p.lost && !(gesture && touched.id === p.id) ? Math.max(52, X(p.a, W)) : X(p.a, W); let span = [.01, 40], planned = 0; const X = (v, W) => 46 + (W - 70) * Math.log(v / span[0]) / Math.log(span[1] / span[0]), away = (x, W) => span[0] * (span[1] / span[0]) ** clamp((x - 46) / (W - 70), 0, 1);
 function draw() { if (!planned && open) planned = requestAnimationFrame(() => { planned = 0; strips(); moonStrip(); stability(); }); }
 function strips() {
-  const s = O.star(sys.star), z = waters(); if (!drag) { const l = s.dead === 'hole' ? [.3, 6, ...sys.planets.map(p => p.a)] : [...sys.planets.map(p => p.a), z[0], z[3]]; span = [Math.max(.004, Math.min(...l) / 1.6), Math.max(...l) * 1.6]; } const q = pen(cv); if (!q) return; const { g, w: W, h: H } = q, y = H * .5, c = GenesisStar.colour(s.kelvin).map(v => Math.round(255 * v));
+  const s = O.star(sys.star), z = waters(); if (!drag) { const at = sys.planets.filter(p => !p.lost).map(p => p.a), l = [...at, ...(s.dead === 'hole' ? [.3, 6] : [z[0], z[3]])], hot = Math.max(...sys.planets.map(p => O.torn(p, s)), F.mouth(s)), low = Math.min(...l); span = [Math.max(S.LIMITS.a[0], low < 30 * hot ? Math.min(low / 1.6, hot * .6) : low / 1.6), Math.max(...l) * 1.6]; } const q = pen(cv); if (!q) return; const { g, w: W, h: H } = q, y = H * .5, c = GenesisStar.colour(s.kelvin).map(v => Math.round(255 * v));
   const x0 = X(z[0], W), x3 = X(z[3], W), b = g.createLinearGradient(x0, 0, x3, 0), t = v => clamp((X(v, W) - x0) / (x3 - x0), 0, 1); b.addColorStop(0, '#4fd18b00'); b.addColorStop(t(z[1]), '#4fd18b66'); b.addColorStop(t(z[2]), '#4fd18b66'); b.addColorStop(1, '#4fd18b00'); g.fillStyle = b; g.fillRect(x0, 8, x3 - x0, H - 16); if (s.dead !== 'hole' && x3 - x0 > 90) { g.fillStyle = '#bff3d6'; g.textAlign = 'center'; g.fillText(T('вода жидкая'), (x0 + x3) / 2, 20); }
   g.fillStyle = '#ffffff45'; g.fillRect(30, y - .5, W - 44, 1); if (s.dead === 'hole') coal(g, 0, y, 24); else { const glow = g.createRadialGradient(0, y, 4, 0, y, 44); glow.addColorStop(0, '#fff'); glow.addColorStop(.45, `rgb(${c})`); glow.addColorStop(1, `rgba(${c},0)`); g.fillStyle = glow; g.fillRect(0, 0, 44, H); }
   const sel = o.now() && o.now().id, busyAt = []; for (const i of sys.planets.map((p, i) => i).sort((a, b) => sys.planets[a].a - sys.planets[b].a)) {
-    const p = sys.planets[i], x = X(p.a, W), r = clamp(5 + 6 * Math.log2(1 + p.r), 7, 25), bad = faults.find(f => (f.at === i || f.with === i) && /cross|close|burnt/.test(f.what)), on = sel === 'my-' + p.id || body(sel).p === p; g.strokeStyle = bad ? '#ff6a4d' : '#ffffff80'; g.lineWidth = bad ? 2 : 1; if (p.e > .02) { g.beginPath(); g.moveTo(X(p.a * (1 - p.e), W), y); g.lineTo(X(p.a * (1 + p.e), W), y); g.lineWidth = 3; g.stroke(); }
-    const u = paints.get(p.id), im = u && img(u.url); g.globalAlpha = fault(i) ? .3 : 1; if (p.ring) { g.strokeStyle = '#e2cfae'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r * 1.75, r * .5, -.25, 0, 7); g.stroke(); } if (im && im.complete && im.naturalWidth) g.drawImage(im, x - r / .9, y - r / .9, 2 * r / .9, 2 * r / .9); else { g.fillStyle = '#8d97ad'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.globalAlpha = 1;
+    const p = sys.planets[i], x = spot(p, W), r = clamp(5 + 6 * Math.log2(1 + p.r), 7, 25), bad = faults.find(f => (f.at === i || f.with === i) && /cross|close|burnt|torn|eaten|gone/.test(f.what)), on = sel === 'my-' + p.id || body(sel).p === p; g.strokeStyle = bad ? '#ff6a4d' : '#ffffff80'; g.lineWidth = bad ? 2 : 1; if (p.e > .02) { g.beginPath(); g.moveTo(X(p.a * (1 - p.e), W), y); g.lineTo(X(p.a * (1 + p.e), W), y); g.lineWidth = 3; g.stroke(); }
+    const u = paints.get(p.id), im = u && img(u.url); g.globalAlpha = fault(i) || p.lost ? .3 : 1; if (p.ring) { g.strokeStyle = '#e2cfae'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r * 1.75, r * .5, -.25, 0, 7); g.stroke(); } if (im && im.complete && im.naturalWidth) g.drawImage(im, x - r / .9, y - r / .9, 2 * r / .9, 2 * r / .9); else { g.fillStyle = '#8d97ad'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.globalAlpha = 1;
     if (on || bad) { g.strokeStyle = bad ? '#ff6a4d' : '#fff'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.stroke(); }
     const name = (list.find(w => w.id === 'my-' + p.id) || {}).title || p.n, w2 = g.measureText(name).width / 2, xx = clamp(x, w2 + 2, W - w2 - 2); if (on || !busyAt.some(([a, b]) => xx - w2 < b + 6 && xx + w2 > a - 6)) { busyAt.push([xx - w2, xx + w2]); g.fillStyle = on ? '#fff' : '#c5cfe4'; g.textAlign = 'center'; g.fillText(name, xx, H - 8); }
   }
 }
-const hit = (e, W) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left; let best = null, d = 26; for (const p of sys.planets) { const q = Math.abs(X(p.a, W) - x); if (q < d) { d = q; best = p; } } return { p: best, x }; };
-cv.addEventListener('pointerdown', e => { const W = cv.clientWidth, { p, x } = hit(e, W); if (!p) { if (x < 44) o.choose(STAR); return; } drag = { p: p.id, x, off: X(p.a, W) - x, moved: false }; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
-cv.addEventListener('pointermove', e => { const W = cv.clientWidth; if (!drag) { cv.style.cursor = hit(e, W).p ? 'grab' : ''; return; } const x = e.clientX - cv.getBoundingClientRect().left; if (!drag.moved && Math.abs(x - drag.x) < 5) return; drag.moved = true; const p = sys.planets.find(p => p.id === drag.p); if (p) edit(() => { p.a = +away(x + drag.off, W).toPrecision(4); }, true, 'a'); });
-for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { if (!drag) return; const d = drag; drag = null; if (d.moved) { gesture = false; tell(); settle(true); } o.choose('my-' + d.p); draw(); });
+const hit = (e, W) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left; let best = null, d = 26; for (const p of sys.planets) { const q = Math.abs(spot(p, W) - x); if (q < d) { d = q; best = p; } } return { p: best, x }; };
+cv.addEventListener('pointerdown', e => { const W = cv.clientWidth, { p, x } = hit(e, W); if (!p) { if (x < 44) o.choose(STAR); return; } drag = { p: p.id, x, off: spot(p, W) - x, moved: false }; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+cv.addEventListener('pointermove', e => { const W = cv.clientWidth; if (!drag) { cv.style.cursor = hit(e, W).p ? 'grab' : ''; return; } const x = e.clientX - cv.getBoundingClientRect().left; if (!drag.moved && Math.abs(x - drag.x) < 5) return; drag.moved = true; const p = sys.planets.find(p => p.id === drag.p); if (p) edit(() => { p.a = +away(x + drag.off, W).toPrecision(4); if (p.v >= F.FREE) delete p.v; }, true, 'a'); });
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { if (!drag) return; const d = drag; drag = null; if (d.moved) { gesture = false; parted(); tell(); settle(true); } o.choose('my-' + d.p); draw(); });
 function moonStrip() {
   const c = side.querySelector('.forge-moons'), w0 = o.now(), { p, m } = w0 ? body(w0.id) : {}; if (!c || !p) return; const q = pen(c); if (!q) return; const { g, w: W, h: H } = q, s = O.star(sys.star), R = p.r * O.RE, near = O.roche(p), far = O.leash(p, s.mass), lo = R, hi = Math.max(far * 1.5, near * 2, ...p.moons.map(m => m.a * 1.1)), at = v => 34 + (W - 48) * Math.log(v / lo) / Math.log(hi / lo), y = H * .46, i = sys.planets.indexOf(p); moonStrip.at = at;
   const zone = (a, b) => { g.fillStyle = '#e0452f38'; g.fillRect(a, 4, b - a, H - 24); }; zone(at(R), at(near)); zone(at(far), W); g.fillStyle = '#ff7a5c'; g.fillRect(at(near), 4, 1, H - 24); g.fillRect(at(far), 4, 1, H - 24); g.fillStyle = '#ffb39f'; g.textAlign = 'left'; g.fillText(T('кольцо'), Math.min(at(near) - 2, at(R) + 2), H - 5); g.textAlign = 'right'; g.fillText(T('улетит'), W - 2, H - 5); g.fillStyle = '#ffffff45'; g.fillRect(28, y, W - 34, 1);
@@ -553,11 +680,11 @@ function moonStrip() {
 // ---- does it hold ---------------------------------------------------------------------------------------------------------------------------
 const age = y => y < 1 ? T('{n} сут', { n: T.num(Math.max(1, Math.round(y * 365))) }) : y < 1e4 ? T.n(Math.round(y), 'год') : y < 1e6 ? T('{n} тыс. лет', { n: sig(y / 1e3) }) : T('{n} млн лет', { n: sig(y / 1e6), w: T.num(Math.round(y / 1e4)) }), called = (i, l = sys.planets) => { const p = l[i]; return p ? (list.find(w => w.id === 'my-' + p.id) || {}).title || p.n : ''; };
 function stability() {
-  if (!open) return; const alive = sys.planets.map((p, i) => i).filter(i => !fault(i)), name = i => called(alive[i]), now = faults.find(f => /burnt|ring|lost/.test(f.what)), v = verdict; let kind = 'ok', text, act = '';
+  if (!open) return; const alive = sys.planets.map((p, i) => i).filter(bound), name = i => called(alive[i]), lost = faults.filter(f => /burnt|ring|lost|torn|eaten|gone/.test(f.what)), here = o.now(), now = lost.find(f => here && sys.planets[f.at] === body(here.id).p) || lost[0], v = verdict; let kind = 'ok', text, act = '';
   if (film) { kind = film.over ? 'bad' : 'run'; text = film.text || T('Прошло {t}', { t: age(film.years) }); act = `${button('back', 'undo', T('Вернуть как было'))}${film.over ? button('leave', '', T('Оставить так')) : ''}`; }
   else if (!sys.planets.length) text = T('Добавьте первую планету');
   else if (!refused && v && v.events && v.events.length && (v.done || v.fate === 'breaks')) { const e = v.events.find(e => e.what !== 'meet') || v.events[0]; kind = 'bad'; text = T({ out: '{a}: улетит из системы через {t}', star: '{a}: упадёт на звезду через {t}', merge: '{a} и {b} столкнутся через {t}', meet: '{a} и {b} сойдутся слишком близко через {t}' }[e.what], { a: name(e.at), b: name(e.with), t: age(e.t) }); act = button('watch', '', T('Посмотреть')); }
-  else if (now) { kind = 'warn'; const p = sys.planets[now.at]; text = now.what === 'burnt' ? T('{a}: звезда её сожжёт', { a: called(now.at) }) : T(now.what === 'ring' ? '{a}: спутник разорван, теперь это кольцо' : '{a}: спутник улетит', { a: called(now.at) }); }
+  else if (now) { kind = 'warn'; const p = sys.planets[now.at]; text = T({ burnt: '{a}: звезда её сожжёт', torn: '{a}: звезда разорвала её', eaten: '{a}: упала на звезду', gone: '{a}: улетела от звезды', ring: '{a}: спутник разорван, теперь это кольцо', lost: '{a}: спутник улетел' }[now.what], { a: called(now.at) }); }
   else if (refused && v && v.done) { const l = refused.sys.planets, e = refused.verdict.events.find(e => e.what !== 'meet') || refused.verdict.events[0]; text = T({ out: 'Орбиты сдвинуты: {a} улетела бы из системы через {t}', star: 'Орбиты сдвинуты: {a} упала бы на звезду через {t}', merge: 'Орбиты сдвинуты: {a} и {b} столкнулись бы через {t}', meet: 'Орбиты сдвинуты: {a} и {b} сошлись бы слишком близко через {t}' }[e.what], { a: called(e.at, l), b: called(e.with, l), t: age(e.t) }); act = button('watch', '', T('Посмотреть')); }
   else if (!v || refused) { kind = 'run'; text = T(refused ? 'Ищу устойчивую орбиту…' : 'Проверяю орбиты…'); }
   else if (!v.done) { kind = 'run'; text = T('Проверяю орбиты: {t}, пока держится', { t: age(v.years) }); }
@@ -567,7 +694,7 @@ function stability() {
 // What the pulls will do, shown in some seconds: the same count as in the worker, its orbits drawn as they change.
 let film = null;
 function play() {
-  rebase(); const src = refused || { sys, verdict }, e = src.verdict.events.find(e => e.what !== 'meet') || src.verdict.events[0], alive = src.sys.planets.map(copy), was = copy(sys), q = { star: sys.star, planets: alive }, sim = O.future(q, { orbits: 1e6 }), first = Math.min(...alive.map(p => S.days(sys, p))), end = Math.max(e.t * 365.25 * 1.03, first * 30); o.choose(STAR);
+  rebase(); const src = refused || { sys, verdict }, e = src.verdict.events.find(e => e.what !== 'meet') || src.verdict.events[0], alive = src.sys.planets.filter(p => !p.lost).map(copy), was = copy(sys), q = { star: sys.star, planets: alive }, sim = O.future(q, { orbits: 1e6 }), first = Math.min(...alive.map(p => S.days(sys, p))), end = Math.max(e.t * 365.25 * 1.03, first * 30); o.choose(STAR);
   film = { was, sim, years: 0, over: false, text: '' }; const me = film, t0 = performance.now(), base = day; let told = 0;
   const angle = f => { const [x, y] = f.x, [u, v] = f.v, mu = O.G * (O.star(sys.star).mass + f.m * O.EARTH), r = Math.hypot(x, y), k = (u * u + v * v - mu / r) / mu, d = (x * u + y * v) / mu, ex = k * x - d * u, ey = k * y - d * v, ec = Math.hypot(ex, ey), a = 1 / (2 / r - (u * u + v * v) / mu), w = ec > 1e-6 ? Math.atan2(ey, ex) : 0, E = Math.atan2((x * u + y * v) / Math.sqrt(mu * Math.abs(a)), 1 - r / a); return { a, e: Math.min(ec, .97), w, f: E - ec * Math.sin(E) }; };
   (function step() {
@@ -587,6 +714,7 @@ function run(t) {
   // Over the star the planets go round by themselves: the viewer runs its date (`rush`) and the camera stays among the stars. At a planet the panel of the day sets the speed.
   let days = 0; if (v && there() && w && w.id === STAR && !o.calm && !document.hidden) { const s = v.state(); if (s.body === STAR && s.distance > 5 * w.radiusKm * 1e3) days = pace(); }
   if (days) held = true; if (!v || !v.rush) { if (days) { day += days * dt; v.time(day); } } else { if (days !== rushed) v.rush(rushed = days); if (held && there()) day = v.jd; }
+  if (going.size) { const now = performance.now(); for (const [id, t0] of going) if (now - t0 > GOING || !sys.planets.some(p => p.id === id && p.lost)) going.delete(id); send(going.size > 0); }
   running = requestAnimationFrame(run);
 }
 const forge = {
@@ -599,8 +727,8 @@ const forge = {
     rename(q); if (S.alike(q, sys)) return true;      // the page was only opened again: the past of the system and its place on the shelf stay
     const own = dirty && sys.planets.length > 0, laid = own && shelve(true); leaveTask(); past = [sys]; ahead = []; sys = q; forget(); sid = null; dirty = true; epoch = day; store(); await code(); faults = O.check(sys); refresh(); if (open) settle(true); if (laid) say(T('Ваша прежняя система лежит в «Моих системах»')); return false;
   },
-  async address(id, place) { return linked(await code(S.advance(copy(sys), day - epoch)), id, place); }, at: (id, place) => coded.text && linked(coded.text, id, place), ready,
-  speak() { rename(sys); learn(); store(); note(); side.setAttribute('aria-label', T('Мои системы')); stability.h = ''; refresh(); panel(); if (!sheet.hidden && sheetOf) sheetOf(); }, get state() { return sys; }, edit, body, get faults() { return faults; }, get verdict() { return verdict; }, get made() { return made; }, act: (k, v) => ACTS[k](v)
+  async address(id, place) { return linked(await code(S.advance(copy(ofToday()), day - epoch)), id, place); }, at: (id, place) => coded.text && linked(coded.text, id, place), ready,
+  speak() { rename(sys); learn(); store(); note(); side.setAttribute('aria-label', T('Мои системы')); stability.h = ''; refresh(); panel(); if (!sheet.hidden && sheetOf) sheetOf(); }, get state() { return sys; }, edit, body, get faults() { return faults; }, get verdict() { return verdict; }, get made() { return made; }, fate: perish, aging, unlose, act: (k, v) => ACTS[k](v)
 };
 new ResizeObserver(draw).observe(strip); addEventListener('pagehide', () => { if (open) { rebase(); store(); } });
 addEventListener('keydown', e => { if (!open || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || /text/.test(e.target.type)) return; e.preventDefault(); e.shiftKey ? travel(ahead, past) : travel(past, ahead); });

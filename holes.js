@@ -7,10 +7,12 @@
 ((root)=>{
 'use strict';
 const LY=3.261564,KM=2.953250,AU=149597870.7,KIN=2;                        // light years in a parsec, horizon's radius in km and au in km
-const KIND={giant:'Сверхмассивная чёрная дыра',fed:'Чёрная дыра, которую кормит звезда',quiet:'Спящая чёрная дыра',born:'Чёрная дыра, родившаяся при слиянии',quasar:'Квазар, сверхмассивная чёрная дыра'};
-const SHORT={fed:'ест газ звезды',quiet:'спящая',born:'родилась в слиянии',quasar:'квазар'};
+const KIND={giant:'Сверхмассивная чёрная дыра',fed:'Чёрная дыра, которую кормит звезда',quiet:'Спящая чёрная дыра',born:'Чёрная дыра, родившаяся при слиянии',quasar:'Квазар, сверхмассивная чёрная дыра',twin:'Выдуманная чёрная дыра, гипотеза'};
+const SHORT={fed:'ест газ звезды',quiet:'спящая',born:'родилась в слиянии',quasar:'квазар',twin:'гипотеза'};
 // Every card says where the hole stands and how this very hole was weighed. Those of Gaia are many and alike: see quiet() below.
 const TOLD={
+  'twin-1':'Такой дыры никто не находил, мы её придумали. По одной гипотезе, в первые мгновения Вселенной чёрные дыры могли рождаться парами. Потом расширение развело их: одна осталась здесь, вторая оказалась у Туманности Андромеды.',
+  'twin-2':'Сестра первой дыры, тоже придуманная. Она стоит у края Туманности Андромеды, в двух с половиной миллионах световых лет от первой, и весит ровно столько же.',
   'sgr-a':'Чёрная дыра в самом центре нашей Галактики, Млечного Пути. Её взвесили по звёздам, которые носятся вокруг неё, прежде всего по звезде S2.',
   'm87':'Стоит в центре M87, огромной эллиптической галактики в скоплении Девы. Это первая дыра, чью тень сфотографировали: снимок показали в 2019 году, и по размеру тени её взвесили.',
   'm31':'Стоит в центре Туманности Андромеды, ближайшей к нам большой галактики. Её взвесили по скорости молодых голубых звёзд, которые кружат совсем рядом с ней.',
@@ -25,7 +27,10 @@ const TOLD={
   'v404-cyg':'Стоит в нашей Галактике, в созвездии Лебедя, рядом с оранжевым гигантом. Она стягивает с него газ и иногда вспыхивает, последний раз в 2015 году. Дыру взвесили по движению и блеску этой звезды.',
   'a0620-00':'Стоит в нашей Галактике, в созвездии Единорога, рядом с оранжевым карликом. В 1975 году она ярко вспыхнула, сейчас почти не ест. Дыру взвесили по движению и блеску этой звезды.'};
 const HEART={'sgr-a':'центр Млечного Пути',m31:'центр Туманности Андромеды'},HOST={m87:'M87','cen-a':'NGC 5128','ngc-4258':'M106','perseus-a':'NGC 1275'};     // whose centre it is, on the wheel
-const MADE={gas:'рисунок газа',disc:'наклон газового диска',crowd:'небо вокруг',star:'размер и цвет звезды',mass:'масса звезды',phase:'место звезды на орбите',turn:'поворот орбиты',tilt:'наклон орбиты',place:'место на небе внутри дуги',knots:'узлы выброса'};
+const MADE={gas:'рисунок газа',disc:'наклон газового диска',crowd:'небо вокруг',star:'размер и цвет звезды',mass:'масса звезды',phase:'место звезды на орбите',turn:'поворот орбиты',tilt:'наклон орбиты',place:'место на небе внутри дуги',invented:'сама дыра, её масса и место',knots:'узлы выброса'};
+// The two that nobody has found: what a hole is by what is known, and what it would be as half of a wormhole. `to`: the one at the other end.
+const gate=q=>[{title:'По современной науке',text:'Внутри конец пути: все дороги ведут к центру, назад не выходит даже свет. Мост в другое место есть в уравнениях Эйнштейна, но он закрывается раньше, чем его успевает пройти свет.'},
+  {title:'Если это нора',text:'Гипотеза: внутри мост к сестре, и другая галактика в одном шаге. Чтобы держать его открытым, нужно вещество с отрицательной энергией, а его никто не находил.',to:q.id==='twin-1'?'twin-2':'twin-1'}];
 // What a horizon is set beside: diameter, km.
 const RULER=[[42.195,'марафон'],[12742,'Земля'],[1391400,'Солнце'],[115.8e6,'орбита Меркурия'],[299.2e6,'орбита Земли'],[9.01e9,'орбита Нептуна']];
 
@@ -49,7 +54,7 @@ const make=({T,fmt,near2})=>{
   function worlds(s){
     const all=[];s.holes.forEach((q,i)=>{const km=KM*q.massSun;
       all.push(words({id:q.id,set:'holes',kind:'hole',hole:q,order:i,parent:null,star:[q.ra,q.dec,q.pc*LY],gas:q.gas,massSun:q.massSun,massError:q.massError||0,ly:q.pc*LY,radiusKm:km,starK:q.gas==='hot'?3200:q.gas==='thin'?9500:5772,
-        thumb:`hole-${q.gas==='hot'?'hot':q.gas==='none'?'quiet':/^(giant|quasar)$/.test(q.group)?'disc':'thin'}.webp`,links:q.sources.map(x=>x.url),mate:q.star||null,drawn:q.drawn,highlights:q.quasar&&q.quasar.jet?[{title:'Струя со стороны',text:'Сбоку видно всю струю, она почти в десять раз длиннее, чем кажется с Земли. Длина посчитана по наклону, яркость и толщина узлов нарисованы.',go:{lat:12,lon:90,distance:5.2e22,heading:35}}]:undefined}));
+        thumb:`hole-${q.gas==='hot'?'hot':q.gas==='none'?'quiet':/^(giant|quasar)$/.test(q.group)?'disc':'thin'}.webp`,links:q.sources.map(x=>x.url),mate:q.star||null,drawn:q.drawn,highlights:q.quasar&&q.quasar.jet?[{title:'Струя со стороны',text:'Сбоку видно всю струю, она почти в десять раз длиннее, чем кажется с Земли. Длина посчитана по наклону, яркость и толщина узлов нарисованы.',go:{lat:12,lon:90,distance:5.2e22,heading:35}}]:q.group==='twin'?gate(q):undefined}));
       if(q.star)all.push(words({id:q.star.id,set:'holes',kind:'companion',of:q,order:i,parent:q.id,thumb:disc(q.star.kelvin||5772),starK:q.star.kelvin,starM:q.star.massSun,radiusKm:q.star.radiusSun*695700,meanC:q.star.kelvin&&Math.round(q.star.kelvin-273.15),hot:6000,ly:q.pc*LY,star:[q.ra,q.dec,q.pc*LY]}));
     });return all;
   }
@@ -59,7 +64,7 @@ const make=({T,fmt,near2})=>{
       cell('mass',T('Масса звезды'),T('{n} масс Солнца',{n:near2(q.star.massSun)}),'');cell('size2',T('Размер'),T('{n} Солнц в поперечнике',{n:near2(q.star.radiusSun)}),q.drawn.includes('star')?T('Оценка по цвету и яркости'):'');
       return;}
     const far=w.ly>5e8;
-    cell('mass',T('Масса дыры'),T('{n} масс Солнца',{n:large(w.massSun)}),w.massError?T('Точность измерения ±{n}\u00a0%',{n:near2(w.massError/w.massSun*100)}):T('Лучшая из опубликованных оценок'));
+    cell('mass',T('Масса дыры'),T('{n} масс Солнца',{n:large(w.massSun)}),w.hole.group==='twin'?T('Придумано'):w.massError?T('Точность измерения ±{n}\u00a0%',{n:near2(w.massError/w.massSun*100)}):T('Лучшая из опубликованных оценок'));
     cell('away',T('От Земли'),T('{n} св. лет',{n:w.ly<1e4?fmt(w.ly):large(w.ly)}),far?T('Вселенная растёт: пока свет шёл к нам, дыра ушла дальше'):T('Столько лет шёл к нам её свет'));
     cell('edge',T('Поперечник горизонта'),large(2*w.radiusKm)+' '+T('км'),T('Из-под этой границы не выходит даже свет'),true);
     if(w.hole.group==='quasar'){cell('blaze',T('Светит ярче Солнца'),T('в {n} раз',{n:large(+(w.hole.watts/3.828e26).toPrecision(2))}),T('Это свет газа, который падает в дыру. Он в сотни раз ярче всех звёзд Млечного Пути вместе'));

@@ -5,6 +5,7 @@
 //     o.ask(request)      the answer of the model            o.request   of today, docs/exoplanet.md
 //     o.plates(numbers)   GenesisDrift.make() in a worker, null: nothing moves    o.paint({t, level, request}) -> {info, pixels}   the ground of an age on that relief
 //     o.info, o.files     today's globe.json and where its files lie       o.high {v, w, h}: today's heights, m         o.id, o.seed, o.radiusKm, o.gravityG
+//   A planet of gas has no ground to draw: story.airy, its frames tell the star and the size, and nobody is asked for maps. o.star {kelvin, radius} and o.colour, its own as seen, instead of o.info, o.files, o.high, o.plates and o.paint.
 //   story.made            what the scene draws an age with: the numbers of the ground, the map of every age, made when asked for and kept
 //   story.made.ahead()    makes the maps of all ages one after another, from the coarse to the fine
 //
@@ -16,7 +17,8 @@ const CITE = { disc: { cite: 'Mamajek 2009, AIP Conf. Proc. 1158, 3', url: 'http
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, round = (x, n) => +x.toFixed(n), sig = x => +x.toPrecision(4);
 
 /// The request of another age. Oxygen and methane somebody has mixed in stand for today: before it the model has them by its own life.
-function asked(request, t, now) { if (t === now) return request; const q = { ...request, atAgeGyr: round(t, 5) }; if (t < now) { delete q.oxygenPpm; delete q.methanePpm; } return q; }
+/// since: they were mixed in at that moment, somebody has gone back to it and changed the numbers there (epochs.js).
+function asked(request, t, now, since = now) { if (t === now) return request; const q = { ...request, atAgeGyr: round(t, 5) }; if (t < Math.min(since, now)) { delete q.oxygenPpm; delete q.methanePpm; } return q; }
 function numbers(reply) {
   const d = {}; for (const [k, v] of Object.entries(reply.derived)) d[k] = v && v.value !== undefined ? v.value : v; const v = reply.verdict; Object.assign(d, { climate: v.climate, stage: v.stage, liquid: !!v.liquidWater, surface: v.surface });
   d.green = STAGES.indexOf(v.stage) >= 3 && (d.oxygenPermille >= 2 || d.uvbEarthTop < .1); return d;      // land plants of src/Exoplanet.h: under ozone, or a star with little ultraviolet
@@ -30,10 +32,39 @@ function below(z) {
 /// Light over the end of the star's even life and the share of its cooling, at x lifetimes, 1..TIP (examples/evolution.py).
 function giant(x) { const soft = .000065, p = .9, f = Math.log(((TIP - 1 + soft) / (TIP - x + soft)) ** p) / Math.log(((TIP - 1 + soft) / soft) ** p); return [Math.exp(f * Math.log(2730 / 1.84)), f]; }
 
+// Young giants are wide: radius against that of 4.5 billion years at 0.3 and 1, tables 2-4 of Fortney, Marley & Barnes 2007 (ApJ 659, 1661), masses of the Earth. The same rows as in world/era.js. Under the lightest nothing is known: 1.
+const WIDE = [[17, 1.042, 1.021], [76, 1.101, 1.040], [318, 1.105, 1.048]];
+function wide(mass, t) {
+  if (mass < 14) return 1; let i = 0; while (i < WIDE.length - 2 && mass > WIDE[i + 1][0]) i++; const [a, b] = [WIDE[i], WIDE[i + 1]], k = clamp(Math.log(mass / a[0]) / Math.log(b[0] / a[0]), 0, 1), [young, one] = [1, 2].map(n => a[n] + (b[n] - a[n]) * k);
+  return t >= 4.5 ? 1 : t >= 1 ? 1 + (one - 1) * (1 - Math.log(t) / Math.log(4.5)) : one + (young - one) * Math.log(Math.max(t, .003)) / Math.log(.3);
+}
+/// The way of a star off its even life, x lifetimes: light, heat and size against those at the end of it, how red it is.
+const SWELL = [1, 1.04, 1.1, 1.15, 1.185, 1.2, 1.208, 1.2125, 1.215, 1.2162, 1.2167, TIP];
+
+/// The history of a planet of gas: it gathers while there is gas in the disc, cools and shrinks, and its star ages over it.
+async function airy(o, today, at) {      // the model answers from 10 million years on: a younger star is taken as of then
+  const now = today.ageGyr, life = today.mainSequenceGyr, a = today.semiMajorAU, end = Math.min(LAST, life), born = Math.min(.003, now * .4), mass = o.massEarth, own = wide(mass, now), grow = t => round(wide(mass, t) / own, 4);
+  const grid = [born, .01, .03, .1, .3, 1]; for (let t = 1; t <= end; t += t < 8 ? .5 : 1) grid.push(t); grid.push(round(end - 1e-3, 3));
+  const ages = [...new Set([...grid.filter(t => Math.abs(t - now) > .004 && t >= born && t < end - 5e-4), now])].sort((p, q) => p - q), bright = d => d.luminosityAtAgeSun || d.starLuminositySun, states = await Promise.all(ages.map(t => at(t === now ? t : Math.max(t, .01)))), star = bright(today);
+  const bare = { from: 'model', climate: 'envelope', stage: 'none', locked: !!today.locked, pressurePa: null, co2: null, o2: null, ch4: null, warm: null, sea: 'none', level: null, waterOceans: null, ocean: 0, ice: 0, trees: 0, over: 0, disc: 0, melt: 0, steam: 0, swallow: 0, map: -1, light: [1, 1, 1], soil: o.colour, rock: o.colour, sand: o.colour, air: [0, 1, 0, 1, 1, 1, 1], leaf: null, herb: null };
+  const frames = ages.map((t, i) => { const d = states[i], L = bright(d); return { ...bare, t, surfaceC: d.equilibriumK ? round(d.equilibriumK - 273.15, 1) : null, lum: sig(L), flux: sig(d.fluxEarth), starK: Math.round(o.star.kelvin), starRad: +(o.star.radius * .00465 / a * Math.sqrt(L / star)).toPrecision(3), grow: t === now ? 1 : grow(t), disc: round(1 - smooth(.002, .009, t), 3) }; });
+  const first = frames[0], seed = (t, size, disc) => ({ ...first, t: round(t, 6), from: 'papers', climate: 'gathers', surfaceC: null, grow: size, disc }); frames.unshift(seed(0, .02, 1), seed(born * .6, .3, 1), seed(born * .999, first.grow, .95));
+  const events = [{ id: 'disc', t: 0, from: 'papers', ...CITE.disc }, { id: 'born', t: round(born, 5), from: 'papers', assumed: true }], last = frames[frames.length - 1]; let eaten = false;
+  if (life <= LAST / TIP) {
+    for (const x of SWELL) { const [up, f] = giant(x), starK = last.starK * (2602 / 5751) ** f, lum = last.lum * up, r = last.starRad * Math.sqrt(up) * (last.starK / starK) ** 2; eaten = eaten || r >= 1;
+      frames.push({ ...last, t: round(life * x, 5), from: 'papers', climate: 'giant-star', surfaceC: last.surfaceC == null ? null : Math.round((last.surfaceC + 273.15) * up ** .25 - 273.15), lum: sig(lum), flux: sig(lum / a ** 2), starK: Math.round(starK), starRad: +Math.min(r, 1).toPrecision(3), swallow: eaten ? 1 : 0, grow: eaten ? .02 : last.grow }); }
+    events.push({ id: 'giant', t: round(life, 5), from: 'papers', ...CITE.giant }, { id: eaten ? 'swallowed' : 'tip', t: round(life * TIP, 5), from: 'papers', ...CITE.giant });
+  }
+  const close = frames[frames.length - 1].t; if (life > LAST / TIP) events.push({ id: 'beyond', t: close, from: 'model', lifetimeGyr: +life.toPrecision(3) }); const early = Math.min(.03, now * .9);
+  const scale = [[0, 0], [round(born, 5), .05], [round(early, 5), .11], ...(life <= LAST / TIP ? [[round(life, 5), .87], [round(life * 1.2, 5), .93], [close, 1]] : [[close, 1]])];
+  const story = GenesisTime.tell({ schema: 1, id: o.id, own: true, airy: true, name: '', nowGyr: now, bornGyr: round(born, 5), endGyr: close, mainSequenceGyr: life, semiMajorAU: a, measured: false, radiusKm: o.radiusKm, gravityG: o.gravityG, dayHours: today.dayHours, periodDays: today.periodDays, scale, drift: null, moves: false, maps: 0, cell: [W, H], frames, events, chances: null, record: null });
+  story.airy = true; story.made = { base: 'mine/' + o.id + '/' + o.key + '/', cells: [], done: 0, drift: null, folk: () => null, lives: () => [], ahead() {}, rest() {}, onpaint: () => () => {}, stop() {} }; return story;
+}
+
 return async function past(o) {
-  const kept = new Map(), at = async t => { const k = round(t, 5); if (!kept.has(k)) kept.set(k, o.ask(asked(o.request, t, now)).then(numbers)); return kept.get(k); };
+  const kept = new Map(), at = async t => { const k = round(t, 5); if (!kept.has(k)) kept.set(k, o.ask(asked(o.request, t, now, o.since ?? now)).then(numbers)); return kept.get(k); };
   let now = NaN; const today = numbers(await o.ask(o.request)); now = today.ageGyr; kept.set(round(now, 5), Promise.resolve(today));
-  if (today.surface === 'envelope' || !(now > 0) || o.request.temperatureC != null) return null; const life = today.mainSequenceGyr, end = Math.min(LAST, life), a = today.semiMajorAU, info = o.info;
+  if (!(now > 0) || o.request.temperatureC != null) return null; if (today.surface === 'envelope') return o.star ? airy(o, today, at) : null; const life = today.mainSequenceGyr, end = Math.min(LAST, life), a = today.semiMajorAU, info = o.info;
 
   // ---- ages: a grid, today, and both sides of every change ----
   let grid = [.01, .05, .2, 1.5]; for (let t = .5; t <= end; t += t < 8 ? .5 : 1) grid.push(round(t, 3)); grid.push(round(end - 1e-3, 3)); grid = [...new Set(grid)].filter(t => Math.abs(t - now) > .06 && t < end - 5e-4 && t > 0).sort((a, b) => a - b);
@@ -82,7 +113,7 @@ return async function past(o) {
   const last = frames[frames.length - 1]; let eaten = false;
   if (life <= LAST / TIP) {
     const radius = Math.sqrt(last.lum) * (5772 / last.starK) ** 2;
-    for (const x of [1, 1.04, 1.1, 1.15, 1.185, 1.2, 1.208, 1.2125, 1.215, 1.2162, 1.2167, TIP]) {
+    for (const x of SWELL) {
       const [up, f] = giant(x), lum = last.lum * up, starK = last.starK * (2602 / 5751) ** f, r = radius * Math.sqrt(up) * (last.starK / starK) ** 2, hot = Math.max((last.surfaceC + 273.15) * up ** .25, 278.3 * (lum / a ** 2) ** .25), red = f ** .7, dry = hot > 278 + 95 * smooth(1e3, 1e5, last.pressurePa); eaten = eaten || r * .00465 >= a;
       frames.push({ ...last, ...(dry && { sea: 'none', ocean: 0, level: null }), t: round(life * x, 5), from: 'papers', climate: 'giant-star', stage: 'none', o2: null, co2: null, ch4: null, warm: null, pressurePa: null, surfaceC: Math.round(hot - 273.15), waterOceans: 0, lum: sig(lum), flux: sig(lum / a ** 2), starK: Math.round(starK), starRad: +Math.min(r * .00465 / a, 1).toPrecision(3), light: [1, round(1 - .38 * red, 3), round(1 - .68 * red, 3)],
         over: round(last.over * (1 - smooth(500, 900, hot - 273.15)), 2), melt: round(smooth(1350, 1750, hot), 2), swallow: eaten ? 1 : 0, trees: 0, ice: hot > 273 ? 0 : last.ice });
@@ -98,13 +129,13 @@ return async function past(o) {
   const queue = [], hands = Math.max(1, o.hands || 1); let busy = 0, over = false;
   const next = () => { while (busy < hands && queue.length && !over) { const j = queue.shift(); busy++; work(j.i).then(j.ok, j.no).finally(() => { busy--; next(); }); } };
   async function work(i) {
-    const t = cells[i], d = await at(t), { info: g, pixels } = await o.paint({ t, level: level(t, d), request: asked(o.request, t, now) }); g.t = t; done.set(i, g);
+    const t = cells[i], d = await at(t), { info: g, pixels } = await o.paint({ t, level: level(t, d), request: asked(o.request, t, now, o.since ?? now) }); g.t = t; done.set(i, g);
     for (const f of frames) if (f.from === 'model') fill(f); GenesisTime.ready(data); for (const f of listeners) f(); return pixels;
   }
   const made = {
     base: 'mine/' + o.id + '/' + o.key + '/', info, files: o.files, drift: plates, cells, ground, get done() { return done.size; },
     /// The map of an age as it was packed. soon: before all others.
-    map(i, soon = true) { if (!maps.has(i)) { let j; const p = new Promise((ok, no) => { j = { i, ok, no }; }); j.p = p; maps.set(i, p); p.catch(() => maps.delete(i)); queue.push(j); } if (soon) { const n = queue.findIndex(j => j.i === i); if (n > 0) queue.unshift(...queue.splice(n, 1)); } next(); return maps.get(i); },
+    map(i, soon = true) { if (!maps.has(i)) { let j; const p = new Promise((ok, no) => { j = { i, ok, no }; }); maps.set(i, p); p.catch(() => maps.delete(i)); queue.push(j); } if (soon) { const n = queue.findIndex(j => j.i === i); if (n >= 0) { queue[n].soon = true; queue.unshift(...queue.splice(n, 1)); } } next(); return maps.get(i); },
     has: i => done.has(i),
     /// When life of this stage or a higher one could be there: [[from, to]], billions of years after birth.
     lives(stage = 'microbial') { const out = [], least = STAGES.indexOf(stage); let since = null, end = 0; for (const f of frames) { if (f.from === 'model' && STAGES.indexOf(f.stage) >= least) { since ??= f.t; end = f.t; } else if (since !== null) { out.push([since, end]); since = null; } } if (since !== null) out.push([since, end]); return out; },
@@ -113,6 +144,8 @@ return async function past(o) {
     /// Who lives there then: the numbers for the scene to make the animals of, another set of kinds every 600 million years. null: nobody; e: which set, 0 is today's.
     folk(t) { const s = story.at(t); if (s.stage !== 'animals') return null; let best = null; for (const [i, g] of done) if (g.stage === 'animals' && (!best || Math.abs(cells[i] - t) < Math.abs(best.t - t))) best = g; const e = Math.round((t - now) / .6); return best && { e, numbers: { ...best, seed: (o.seed + 7919 * Math.abs(e) + (e < 0 ? 31 : 0)) % 2147483647 } }; },
     ahead() { const n = cells.length, order = [cells.indexOf(now)]; for (let step = 1; order.length < n && step < 64; step *= 2) for (let k = 0; k <= step; k++) order.push(Math.round(k * (n - 1) / step)); for (let i = 0; i < n; i++) order.push(i); for (const i of new Set(order)) if (i >= 0) made.map(i, false).catch(() => {}); },
+    /// No more work ahead: another history is wanted now. What is asked for is still made.
+    rest() { for (const j of queue.splice(0)) if (j.soon) queue.push(j); else j.no(new Error('later')); },
     onpaint(f) { listeners.add(f); return () => listeners.delete(f); }, stop() { over = true; queue.length = 0; listeners.clear(); }
   };
   story.made = made; return story;

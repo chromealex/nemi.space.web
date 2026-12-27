@@ -32,3 +32,18 @@
   .explore.slim .spots .menu-list>div.scrolls{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));max-height:min(42dvh,340px)}.explore.slim .spots .menu-list>div.scrolls>button{min-height:44px;padding:6px 10px}
   .menu-list input{font-size:16px;height:40px;flex-basis:180px}}
 @media(max-height:500px){.explore.slim .spots .menu-list>div.scrolls{max-height:calc(100dvh - 190px)}}
+/* Near the ground, on a wide screen with a mouse. The button of the keys stands by the small globe, over the searchlight and the weather, and its hint opens from that corner; what one can do now («К поверхности», the caught mouse)
+   keeps the middle of the foot. The row of places goes down to the scale of ages, and up again by --lifted while «Вернуться на орбиту» or one of those stands between them. */
+@media(min-width:821px) and (min-height:501px){
+  .explore.near:not(.slim,.pilot,.crafts){--lifted:0px;--low:var(--foot)}.explore.near:not(.slim,.pilot,.crafts):has(.epochs:not([hidden])){--low:calc(var(--fold) - 8px)}
+  .explore.near:not(.slim,.pilot,.crafts):has(:is([id=home],.helm>.go,.helm>.free):not([hidden])){--lifted:64px}
+  .explore.near:not(.slim,.pilot,.crafts) .spots{bottom:calc(var(--low) + var(--lifted))}.explore.near:not(.slim,.pilot,.crafts):has(#guess:not([hidden])):not(.mine):not(:has(.epochs:not([hidden]))) .spots{bottom:calc(var(--low) + var(--lifted) + 30px)}
+  .explore.near:not(.slim,.pilot,.crafts)>.helm{left:0;right:0;bottom:var(--low);box-sizing:border-box;padding-left:calc(50% + 150px)}
+  .explore.near:not(.slim,.pilot,.crafts)>.helm .ask{position:absolute;right:calc(var(--edge) + var(--globe) + 20px);bottom:calc(var(--foot) - var(--low) + 64px)}
+  .explore.near:not(.slim,.pilot,.crafts)>.helm .keys{left:auto;right:calc(var(--edge) + max(var(--globe),150px) + 14px);bottom:calc(var(--lifted) + 124px);transform:none}.explore.near:not(.slim,.pilot,.crafts)>.helm .keys.away{transform:translateY(8px)}
+  .explore.near:has(.skies .row:not([hidden]))>.helm .ask{visibility:hidden}
+  /* The row keeps to the middle of the picture, clear of the globe at one side and of the coordinates at the other. */
+  .explore.near:not(.slim,.pilot,.crafts) .spots{left:max(20vw,calc(var(--edge) + var(--globe) + 84px));right:max(20vw,calc(var(--edge) + var(--globe) + 84px))}}
+/* A planet of one's own has no such button on these windows (forge/forge.css). */
+@media(min-width:1101px) and (min-height:501px){.explore.near.mine:not(.slim,.pilot,.crafts):not(:has(>.helm>:is(.go,.free):not([hidden]))){--lifted:0px}.explore.near.mine:not(.slim,.pilot,.crafts)>.helm{padding-left:0;justify-content:center}}
+@media(min-width:1101px) and (min-height:501px) and (max-width:1360px){.explore.near.mine:not(.slim,.pilot,.crafts):not(:has(.epochs:not([hidden]))){--low:calc(var(--foot) + 56px)}}

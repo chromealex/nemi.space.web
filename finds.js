@@ -6,7 +6,7 @@
 const T = window.T, esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const GROUPS = [
   ['nature', '#7fd8d0', () => T('Природа'), ['nature', 'law']], ['stuff', '#e9b872', () => T('Вещества'), ['stuff']], ['tool', '#a9d67c', () => T('Инструменты'), ['tool']],
-  ['machine', '#c9a6f5', () => T('Машины'), ['machine', 'clock', 'gate', 'sense', 'craft']], ['force', '#ffd35c', () => T('Сила'), ['force']], ['life', '#f39a8b', () => T('Пища и дорога'), ['food', 'way', 'home']] ];
+  ['machine', '#c9a6f5', () => T('Машины'), ['machine', 'part', 'clock', 'gate', 'sense', 'craft']], ['force', '#ffd35c', () => T('Сила'), ['force']], ['life', '#f39a8b', () => T('Пища и дорога'), ['food', 'way', 'home']] ];
 const group = f => GROUPS.find(g => g[3].includes(f.kind)) || GROUPS[0], MOST = 6;
 // The words come joined out of parts: the whole is looked up first, then each part.
 const PARTS = [' → ', ': ', ', '], say = s => { const all = T(s); if (all !== s || T.code === 'ru') return all; const cut = PARTS.find(p => s.includes(p)); if (cut) return s.split(cut).map(say).join(cut); const m = /^(.+) \((.+)\)$/.exec(s); return m ? `${say(m[1])} (${say(m[2])})` : s.startsWith('ведут ') ? T(s.slice(6)) : s; };

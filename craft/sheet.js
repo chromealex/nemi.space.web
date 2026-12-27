@@ -11,6 +11,7 @@ const T = window.T, esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": 
 const data = d => Object.entries(d || {}).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("");
 const ICON = {
   back: '<path d="M14.5 5.5 8 12l6.5 6.5"/>', close: '<path d="m6.5 6.5 11 11m0-11-11 11"/>', up: '<path d="M12 19V6m-5.5 5L12 5.5l5.5 5.5"/>', down: '<path d="M12 5v13m-5.5-5 5.5 5.5 5.5-5.5"/>',
+  eye: '<path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.9"/>',
   light: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>', round: '<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 3v4h-4"/>', fly: '<path d="m4 11 16-7-6.5 16-2.6-6.6z"/>',
 };
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;

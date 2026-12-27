@@ -53,6 +53,8 @@ GENESIS_LANG({
 "Вы падаете вместе с волнами, поэтому тон ниже: у горизонта вдвое.":"Você cai junto com as ondas, por isso o tom é mais grave: metade no horizonte.",
 "Высота настоящая, {hz} Гц: чем тяжелее дыра, тем ниже.":"O tom é real, {hz} Hz: quanto mais pesado o buraco, mais grave.",
 "Одно колебание длится {t}, мы ускорили его в миллион раз. Чем тяжелее дыра, тем оно дольше.":"Uma vibração dura {t}; nós a aceleramos um milhão de vezes. Quanto mais pesado o buraco, mais longa ela é.",
+"Одно колебание длится {t}, мы ускорили его в сто раз. Чем тяжелее дыра, тем оно дольше.":"Uma vibração dura {t}; nós a aceleramos cem vezes. Quanto mais pesado o buraco, mais longa ela é.",
+"{x} с":"{x} s",
 "Одно колебание длится {t}, мы ускорили его в миллиард раз. Чем тяжелее дыра, тем оно дольше.":"Uma vibração dura {t}; nós a aceleramos um bilhão de vezes. Quanto mais pesado o buraco, mais longa ela é.",
 "Звон чёрной дыры":"O toque de um buraco negro",
 "В пустоте звука нет. Это гравитационные волны, переведённые в звук: так дрожит пространство у дыры, когда в неё что-то падает.":"No vácuo não há som. São ondas gravitacionais transformadas em som: assim treme o espaço junto ao buraco quando algo cai nele.",

@@ -56,7 +56,7 @@ function pulsar(q){const cap=(q.spots&&q.spots[0]||[])[2]||3,lean=Math.abs(Math.
 // M w = .37367-.08896i and .59944-.09270i, so 12074 Hz over the mass in suns, gone in two thirds of a period: a knock more than a note.
 const RING=[[12074.27,55.366e-6,1],[19369.51,53.132e-6,.35]];
 // Holes of stars ring where people hear. The great ones are speeded up a million times, the heaviest ten million or a billion times: one step cannot hold them all.
-const hole=w=>{const m=w.massSun,faster=m<1e4?1:m<2e8?1e6:m<1e9?1e7:1e9;return {faster,seconds:m/RING[0][0],hz:RING[0][0]/m*faster,with:{m:m/faster,busy:!!w.gas&&w.gas!=='none'}};};
+const hole=w=>{const m=w.massSun,faster=m<150?1:m<1e4?100:m<2e8?1e6:m<1e9?1e7:1e9;return {faster,seconds:m/RING[0][0],hz:RING[0][0]/m*faster,with:{m:m/faster,busy:!!w.gas&&w.gas!=='none'}};};
 // How a traveller hears waves that come in from outside, as the light of the sky: r in GM/c2, v against free fall from far away (examples/world/Fall.h).
 const caught=f=>Math.sqrt((1+f.v)/(1-f.v))/(1+Math.sqrt(2/f.r));
 
@@ -274,9 +274,9 @@ const START={wings:['Слышна крылатая машина','Шумят е�
 function pick(w,s,choice){
   if(!w||!s)return null;const none=(title,text)=>({key:'none',kind:'none',title,text,layers:[]}),file=(id,o)=>({key:id,kind:'data',...o,layers:[{file:id,gain:1}],...FILES[id]});
   if(w.kind==='hole'){
-    const q=hole(w),f=s.fall,k=f?caught(f):1,t=q.seconds,span=t<5400?T('{x} мин',{x:T.num(t/60,t<600?1:0)}):t<172800?T('{x} ч',{x:T.num(t/3600,t<36e3?1:0)}):T('{x} сут',{x:T.num(t/86400,t<864e3?1:0)});
+    const q=hole(w),f=s.fall,k=f?caught(f):1,t=q.seconds,span=t<60?T('{x} с',{x:T.num(t,2)}):t<5400?T('{x} мин',{x:T.num(t/60,t<600?1:0)}):t<172800?T('{x} ч',{x:T.num(t/3600,t<36e3?1:0)}):T('{x} сут',{x:T.num(t/86400,t<864e3?1:0)});
     const pitch=f?T(f.inside?'Горизонт позади. Волны снаружи ещё догоняют вас, обратно не выйдет ни одна. В центре расчёт кончается, и наступает тишина.':f.mode==='hang'?'Вы висите над дырой: время снаружи идёт быстрее, и тон выше. У самого горизонта он уходит за предел слуха.':'Вы падаете вместе с волнами, поэтому тон ниже: у горизонта вдвое.')
-      :q.faster===1?T('Высота настоящая, {hz} Гц: чем тяжелее дыра, тем ниже.',{hz:T.num(q.hz)}):T(q.faster===1e6?'Одно колебание длится {t}, мы ускорили его в миллион раз. Чем тяжелее дыра, тем оно дольше.':q.faster===1e7?'Одно колебание длится {t}, мы ускорили его в десять миллионов раз. Чем тяжелее дыра, тем оно дольше.':'Одно колебание длится {t}, мы ускорили его в миллиард раз. Чем тяжелее дыра, тем оно дольше.',{t:span});
+      :q.faster===1?T('Высота настоящая, {hz} Гц: чем тяжелее дыра, тем ниже.',{hz:T.num(q.hz)}):T(q.faster===100?'Одно колебание длится {t}, мы ускорили его в сто раз. Чем тяжелее дыра, тем оно дольше.':q.faster===1e6?'Одно колебание длится {t}, мы ускорили его в миллион раз. Чем тяжелее дыра, тем оно дольше.':q.faster===1e7?'Одно колебание длится {t}, мы ускорили его в десять миллионов раз. Чем тяжелее дыра, тем оно дольше.':'Одно колебание длится {t}, мы ускорили его в миллиард раз. Чем тяжелее дыра, тем оно дольше.',{t:span});
     const ring='hole:'+w.id,rec=HEARD[w.id],choices=rec&&!f?[[rec[0],T(rec[1])],[ring,T('Звон дыры')]]:[];
     if(choices.length&&choice!==ring)return {...file(rec[0],{title:T(rec[2]),text:T(rec[3])}),layers:[{file:rec[0],gain:AFAR}],choices};
     return {key:ring,choices,kind:'model',title:T('Звон чёрной дыры'),text:T('В пустоте звука нет. Это гравитационные волны, переведённые в звук: так дрожит пространство у дыры, когда в неё что-то падает.')+' '+pitch+' '+T('Как часто и как сильно дыру толкают, взято на глаз. Её вращение не учтено.'),

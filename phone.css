@@ -98,7 +98,8 @@ body:has(.explore.slim:not(.facts)) .build{display:none}
 .explore.phone.reading .bar{position:fixed;left:0;right:0;top:0;z-index:8;background:linear-gradient(#000c,transparent)}.explore.phone.reading .terms{display:none}
 /* Fingers mean a phone or a tablet: what changes while the camera moves is painted on sheets of its own, and small, so that the panels around it are not painted again. */
 @media(pointer:coarse){.scene-names{contain:strict}.scene-names span{text-shadow:none;background:#05080f80;border-radius:9px;padding:5px 7px}.scene-names .left span{margin-right:0}#rod i,#high b{will-change:transform}#high,.daytime,.thermo .says{contain:layout style}}
-.explore.phone .logo .powered{font-size:10px!important}
+/* Two short lines, no wider than the sign: in one the words would run under the tabs. */
+.explore.phone .bar .logo>span{top:-8.5px}.explore.phone .logo .powered{width:72px;font-size:9px!important;line-height:9px!important;white-space:normal!important}
 /* Everything round is round: Safari stretches a button with a picture inside by its height, whatever aspect-ratio says. */
 .explore.slim>.here{height:64px}.explore.slim.low.pilot>.here{height:56px}
 /* Near the ground, over the coordinates: the places, the searchlight, the weather, in one row from the left edge. Who is not there leaves no gap. */
@@ -132,3 +133,8 @@ body:has(.explore.slim:not(.facts)) .build{display:none}
 #top.phone.mine .sets{display:flex;left:0;right:0;top:0;padding:0 16px;gap:0 16px;flex-wrap:nowrap;justify-content:flex-start;overflow:auto hidden;scrollbar-width:none}#top.phone.mine .sets::-webkit-scrollbar{display:none}#top.phone.mine .sets button{flex:none;white-space:nowrap;font-size:14px}.explore.phone.mine .wheel:not(.moons){top:44px}
 /* On its side: the picture in the left half, the page of the workshop scrolls in the right one. */
 .explore.phone.low.mine:not(.reading){padding-left:50vw}.explore.phone.low.mine:not(.reading) .sky{position:fixed;left:0;right:auto;width:50vw;height:100dvh}.explore.phone.low.mine:not(.reading) .bar{margin:0 0 0 -50vw;width:100vw}.explore.phone.low.mine:not(.reading) .lift{position:fixed;left:auto;right:calc(50vw + 8px);top:calc(var(--row) + 4px)}
+/* Through other eyes (gaze.js): a button in the row of round ones, its words over the names below. */
+@media(max-width:820px){.gaze{right:12px;top:112px}}
+.explore.slim .gaze,.explore.slim.near .gaze,.explore.slim.crafts .gaze{right:calc(var(--r) + 48px);top:calc(var(--row) + 4px)}.explore.slim .gaze>button{width:40px;height:40px}.explore.slim .gaze>section{position:fixed;left:var(--l);right:calc(var(--r) + 52px);top:calc(var(--row) + 52px);width:auto;max-width:340px;padding:10px 13px;font-size:13px}.explore.slim .gaze>section small{font-size:12px}
+.explore.slim:is(.hours,.ages,.facts,.seeking) .gaze{visibility:hidden}
+.explore.slim:not(.near):has(.carry:not([hidden])) .gaze{right:calc(var(--r) + 96px)}      /* beside the sign that copies the planet (forge/copy.js) */

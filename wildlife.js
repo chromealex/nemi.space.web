@@ -48,7 +48,16 @@ function button(){                          // among the places of the world, by
   let row=at.spots.querySelector('div:not(.clock)');if(!row){row=document.createElement('div');at.spots.prepend(row);}row.append(b);at.spots.hidden=false;pool();
 }
 // Those in the water of an invented planet: a button of their own beside the first.
-function pool(){shore();if(own())deep();}
+function pool(){wild();shore();if(own())deep();}
+// What the animals of a planet do now and then, and one would wait for long: a hunt, and a herd that drinks.
+const SCENES=[['drink','К водопою','Животных у воды поблизости не нашлось.'],['hunt','К охоте','Хищника, рядом с которым пасётся добыча, поблизости не нашлось.']];      // [what is looked for, words, words when nobody is found]
+const packs=f=>f.kinds.filter(k=>k.hunts&&!k.fly&&!k.grove);
+const dry=new Set();      // planets on which a search met nobody at any water: their button goes
+function wild(){
+  if(!at||at.world&&at.world.living)return;const f=herds(),is=!!(f&&!f.past&&beasts(f.kinds).some(k=>!k.fly)),land=own()?[...at.spots.querySelectorAll('[data-folk]')].pop():at.spots.querySelector('[data-herds]');
+  for(const [want,name,none] of SCENES){let b=at.spots.querySelector(`[data-scene="${want}"]`);if(!is||!land||want==='hunt'&&!packs(f).length||want==='drink'&&dry.has(at.world&&at.world.id)){if(b)b.remove();continue;}
+    const t=T(name);if(!b){b=document.createElement('button');b.type='button';b.dataset.scene=want;b.addEventListener('click',e=>seek(e.currentTarget,want==='hunt'?packs(herds()):[{}],want,none));land.after(b);}if(b.textContent!==t)b.textContent=t;}
+}
 // Who else lives in the open sea of such a planet, once its scene has them: the camera goes to the nearest place by itself. Each button stands after the one before.
 const OPEN=[['deep','abyss','К гигантам глубин','Море здесь мелкое, гигантов в нём нет.'],['raft','raft','К поплавкам','Поплавков поблизости не нашлось.']];      // [mark, call of the view, words, words when nobody is found]
 function deep(){
@@ -60,7 +69,7 @@ function deep(){
 }
 async function sink(e,call,none){
   const mine=at,v=stage(),b=e.currentTarget,me=++asked;if(!v||b.disabled)return;b.disabled=true;mark(null);say(T('Ищу животных…'));
-  try{const spot=await(v.view||v)[call]();if(at!==mine||me!==asked)return;if(!spot){say(T(none));return;}say('');if(mine.view.light)mine.view.light(spot.lat,spot.lon);lit(mine);}catch(e){console.warn(e);if(at===mine&&me===asked)say(T(LOST));}finally{b.disabled=false;}
+  try{const spot=await(v.view||v)[call]();if(at!==mine||me!==asked)return;if(!spot){say(T(none));return;}say('');if(mine.view.light)mine.view.light(spot.lat,spot.lon);lit(mine);join({sea:true,great:call});}catch(e){console.warn(e);if(at===mine&&me===asked)say(T(LOST));}finally{b.disabled=false;}
 }
 function shore(){
   if(!at||at.world&&at.world.living)return;const f=herds(),is=!!(f&&!f.past&&f.sea&&f.sea.kinds.length),old=at.spots.querySelector('[data-shoal]'),land=own()?[...at.spots.querySelectorAll('[data-folk]')].pop():at.spots.querySelector('[data-herds]');if(!is){if(old)old.remove();return;}if(old){const t=T('К морским животным');if(old.textContent!==t)old.textContent=t;return;}if(!land)return;
@@ -71,26 +80,42 @@ let shone=null;
 function lit(mine){const v=mine.view,s=v.state();if(!v.sunOver||!s.sun||!s.sun.real||s.lat==null)return;v.sunOver(Math.max(-23,Math.min(23,s.lat)),s.lon-25);shone=v;}
 async function wade(e){
   const mine=at,f=herds(),b=e.currentTarget;if(!f||!f.sea||b.disabled)return;b.disabled=true;
-  try{const film=f.sea.kinds.some(k=>k.film);const found=await f.sea.go();if(at!==mine)return;if(!found){say(T(LOST));return;}lit(mine);const p=mine.spots.querySelector('p');if(p){p.textContent=told=T(film?'Тулкун, илу и акула с рифов взяты из фильма, остальные животные этого моря выведены моделью по числам планеты.':'Животные этого моря выведены моделью по числам планеты.');who='';p.classList.remove('past');}
+  try{const film=f.sea.kinds.some(k=>k.film);const found=await f.sea.go();if(at!==mine)return;if(!found){say(T(LOST));return;}lit(mine);join({sea:true});const p=mine.spots.querySelector('p');if(p){p.textContent=told=T(film?'Тулкун, илу и акула с рифов взяты из фильма, остальные животные этого моря выведены моделью по числам планеты.':'Животные этого моря выведены моделью по числам планеты.');who='';p.classList.remove('past');}
     for(const x of mine.spots.querySelectorAll('[aria-pressed]'))x.setAttribute('aria-pressed','false');
   }finally{b.disabled=false;}
 }
 const words=k=>k.film?`${T('{name}. Вид из фильма, тело, кожа и походка сделаны у нас.',{name:T(k.name)})} ${T(k.line)}`:k.past?`${T(k.name)}, ${k.latin}. ${T('Известно по находкам')}: ${T(k.known)}. ${T('Предположение')}: ${T(k.guess)}${k.as?'; '+T('показан на модели близкого родича: {name}',{name:T(k.as)}):''}.`:k.latin?T('{name}, {latin}. Вид живёт в этих краях на самом деле, а стадо на этом месте поставила программа.',{name:T(k.name),latin:k.latin}):T('{name}. Таких животных никто не видел: их тело рассчитала модель по условиям планеты.',{name:T(k.name)});
 /// Words under the planet; name: of the kind they are about, null: they stay until others come.
 function say(text,past,name=null){const p=at&&at.spots.querySelector('p');if(!p)return;p.textContent=told=text;who=name;p.classList.toggle('past',!!past);}
-function show(spot,night){if(own())mark(spot.file);const f=herds();say(words(spot)+(f&&f.follow&&!spot.grove?' '+T('Нажмите на животное, и камера пойдёт за ним.'):''),spot.past,spot.name);at.view.go({lat:spot.lat,lon:spot.lon,distance:spot.distance,tilt:spot.tilt,heading:spot.heading,...night?{}:{hour:10}});}
-window.GENESIS_HERDS={get at(){return at;},get herds(){return herds();},say:text=>say(text,true),show,main,census};      // for ancient/ancient.js and forge/forge.js
+function show(spot,night){if(own())mark(spot.file);say(words(spot),spot.past,spot.name);at.view.go({lat:spot.lat,lon:spot.lon,distance:spot.distance,tilt:spot.tilt,heading:spot.heading,...night?{}:{hour:10}});if(!spot.grove)join({file:spot.kind||spot.file,spot});}
+// Whoever pressed a button to come to an animal wants to stay with it (the owner's rule): once the camera is there it goes along with the nearest of them, as after a press on it (follow.js), and its card is open.
+// Who is in the picture comes first; after two seconds whoever is near, for the words over a herd may stand past its edge.
+// want: {file, spot: where it was found} on land; {sea: true} under water, great: the giant or the floater that button calls. A hand on the picture, a key or another button calls it off.
+let joins=0,quit=null;const LONG=60000;
+async function join(want){
+  if(quit)quit();const mine=at,me=++joins,view=()=>mine.view.stage||mine.view;let free=true,since=0;if(!mine)return false;
+  const off=e=>{if(e.type==='keydown'&&!/^(Tab|Enter|Shift|Control|Alt|Meta| )$/.test(e.key)||e.type!=='keydown'&&e.target&&(e.target.tagName==='CANVAS'||e.type==='pointerdown'&&e.target.closest&&e.target.closest('#spots button')))free=false;},on=['pointerdown','wheel','keydown'];
+  quit=()=>{free=false;for(const n of on)removeEventListener(n,off,true);quit=null;};for(const n of on)addEventListener(n,off,{capture:true,passive:true});
+  try{while(free&&at===mine&&me===joins&&(!since||performance.now()-since<(want.great?3:1)*LONG)){
+    await new Promise(r=>setTimeout(r,150));if(!free||at!==mine||me!==joins)return false;const f=herds(),s=view().state();if(!f||!f.follow||f.followed)continue;if(s.flying||want.sea&&want.great!=='raft'&&s.altitude>0){since=0;continue;}const p=want.spot;
+    if(p&&(s.altitude>Math.max(60,1.5*(p.distance||60))||Math.hypot(s.lat-p.lat,(s.lon-p.lon)*Math.cos(s.lat*Math.PI/180))*(mine.world.radiusKm||6371)*17.45>Math.max(250,3*(p.distance||60))))continue;
+    since=since||performance.now();const all=want.great?f.sea&&f.sea.great?f.sea.great(want.great):[]:want.sea?f.sea?f.sea.near():[]:f.near().filter(q=>(q.kind||q.file)===want.file||q.file===want.file),late=performance.now()-since>2000,seen=q=>q.id&&(late||q.x>.02&&q.x<.98&&q.y>-.05&&q.y<1.05)&&q.distance<(p?4*(p.distance||60)+60:1e4),one=all.find(seen);if(one&&await f.follow(one.id))return true;
+  }return false;}finally{if(me===joins&&quit)quit();}
+}
+window.GENESIS_HERDS={get at(){return at;},get herds(){return herds();},say:text=>say(text,true),show,join,main,census};      // for ancient/ancient.js and forge/forge.js
 async function visit(e){
   const f=herds(),b=e.currentTarget;if(!f||b.disabled)return;b.disabled=true;try{await f.read();}finally{b.disabled=false;}
   const film=f.kinds.filter(k=>k.film);return seek(b,film.length?film:f.kinds.filter(k=>!k.fly&&!k.grove));
 }
+/// A hunt leaves the place it began at: once one of the pack goes after its game the camera goes along with it, unless the visitor has chosen somebody else meanwhile.
+function chase(mine,me){const from=Date.now(),look=()=>{const f=herds();if(at!==mine||me!==asked||!f||f.followed||Date.now()-from>120000)return;const v=stage(),s=(v.view||v).state(),id=s.flying?0:f.hunter;if(id&&f.follow(id))return;setTimeout(look,400);};look();}
 /// To the nearest herd of these kinds. A newer press takes the place of this one.
-async function seek(b,list){
+async function seek(b,list,want,none=LOST){
   const mine=at,f=herds(),me=++asked;if(!f||b.disabled)return;b.disabled=true;
-  if(own()){mark(null);say(T('Ищу животных…'));}      // a search through a planet nobody has been to may take a while
+  if(own()||want){mark(null);say(T('Ищу животных…'));}      // a search through a planet nobody has been to may take a while
   try{let spot=null,night=null;      // night: a kind that shuns every sun is shown where and when it is dark
-    for(let i=0;i<list.length&&!spot&&me===asked;i++){const k=list[turn++%list.length];night=k.dark&&mine.darken?mine.darken():null;spot=await f.find(k.body,night||undefined);}
-    if(at!==mine||me!==asked)return;if(!spot){say(T(LOST));return;}mark(null);show({...list.find(k=>k.file===spot.file),...spot},night);
+    for(let i=0;i<list.length&&!spot&&me===asked;i++){const k=list[turn++%list.length];night=k.dark&&mine.darken?mine.darken():null;spot=await f.find(k.body,want?{...night,want}:night||undefined);}
+    if(at!==mine||me!==asked)return;if(!spot){if(want==='drink'&&mine.world)dry.add(mine.world.id);say(T(none));return;}mark(null);show({...f.kinds.find(k=>k.file===spot.file),...spot},night);if(want==='hunt')chase(mine,me);
   }finally{b.disabled=false;}
 }
 function names(){                           // follow the herds while the camera is near them

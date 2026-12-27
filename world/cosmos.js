@@ -295,8 +295,8 @@ function course(id, t) {
 // way: rows of [second of the visit, latitude, longitude, km (null: as far as the film stands), tilt, heading]. SEES: what the page adds: how much further off an upright screen stands, and the hand.
 const SEES = { wide: 1, near: 1, tilt: 0, turn: 0, earth: null }, SEAMS = { near: [1.9, 4.3, 2.5, .3] }, NEIGHBOURS = {
   mars: { R: 3389.5, sun: [8, -112], way: [[0, 8, -80, null, 0, 0], [6.5, 6, -87, 2400, 14, -14], [12, -5.4, -84.5, 420, 40, -10], [16.5, -7.1, -84.05, 34, 62, -10], [21, -7.3, -84, .06, 82, -8], [29, -7.3, -84, .045, 84, 14], [33, -4, -88, 260, 58, 2], [39, 13, -120, 1500, 44, -12], [48, 8, -100, null, 0, 0]] },
-  mercury: { R: 2439.7, sun: [0, -70], way: [[0, 10, -28, null, 0, 0], [6.5, 26, -36, 2300, 18, -14], [11.5, 50, -47, 340, 50, -50], [16, 57.5, -52.5, .06, 82, -96], [23, 57.5, -52.5, .045, 84, -80], [27.5, 61, -50, 420, 54, -50], [33, 72, -40, 1500, 42, -20], [42, 30, -28, null, 0, 0]] },
-  venus: { R: 6051.8, sun: [20, 270], way: [[0, 5, 312, null, 0, 0], [6, -4, 306, 5000, 30, 20], [10, -7.5, 303, 220, 66, 60], [13.2, -7.5, 303, 9, 66, 105], [16.8, -7.5, 303, .35, 74, 145], [21, -7.5, 303, .013, 74, 182], [28.5, -7.5, 303, .011, 74, 212], [33.5, -7, 304, 700, 42, 280], [42, -7.5, 303, null, 0, 360]] } };
+  mercury: { R: 2439.7, sun: [0, -70], way: [[0, 10, -28, null, 0, 0], [6, 26, -36, 2300, 18, -14], [10, 50, -47, 340, 50, -50], [13.4, 56.8, -51.8, 12, 68, -76], [16.6, 57.5, -52.5, .5, 79, -90], [19.6, 57.5, -52.5, .06, 82, -88], [24.2, 57.5, -52.5, .045, 84, -78], [28.4, 61, -50, 420, 54, -50], [33, 72, -40, 1500, 42, -20], [42, 30, -28, null, 0, 0]] },
+  venus: { R: 6051.8, sun: [20, 270], way: [[0, 5, 312, null, 0, 0], [5.6, -4, 306, 5000, 30, 20], [8.8, -7.5, 303, 230, 60, 52], [10.4, -7.5, 303, 160, 64, 72], [15, -7.5, 303, 14, 66, 112], [18, -7.5, 303, .5, 74, 150], [21.5, -7.5, 303, .013, 74, 182], [27.8, -7.5, 303, .011, 74, 210], [30.4, -7.4, 303.1, 10, 62, 238], [34.6, -7.2, 303.5, 130, 50, 268], [36.4, -7, 304, 900, 42, 286], [42, -7.5, 303, null, 0, 360]] } };
 for (const id in NEIGHBOURS) Object.assign(NEIGHBOURS[id], { at: TODAY[id][0], long: TODAY[id][1], km: NEIGHBOURS[id].R });
 /// The way between the rows: even, never past a row, logarithms for the distance.
 function flown(id, t) {
@@ -353,7 +353,11 @@ function led(o, s) {
 /// For the scene of world.js: where its camera stands, while its picture is the one that is seen; null outside of it.
 function rail(s) { const p = passing(s); if (!p || !GIANTS[p.id]) return null; const g = GIANTS[p.id]; return p.t < g.air[0] || p.t > g.long - g.air[1] ? null : { ...railed(s, dived(bare(s) - SUN)) }; }
 const whole_ = moment, pictured = (s, whole = true) => whole ? led(dived(bare(s + SUNF) - SUN), s + SUNF) : dived(bare(s + SUNF) - SUN, false);
-function film(s, whole) { const m = whole_(bare(s), whole); m.s = s; if (m.system) { m.system = pictured(s - SUNF, whole); if (whole !== false) todays(m, s); } return m; }
+/// whole: the scene of the visit that is on is at hand. Outside of the visits to the planets the way and what the planets look like never hang on that: with the visit gone the film would leap back to its own.
+const visited = s => { for (const id in VISITS) { const t = s - VISITS[id].at; if (t >= 0 && t < VISITS[id].long) return true; } return false; };
+function film(s, whole) {
+  const m = whole_(bare(s), whole); m.s = s; if (!m.system) return m; const led_ = whole !== false || !visited(s); m.system = dived(bare(s) - SUN, whole); if (led_) { led(m.system, s); todays(m, s); } return m;
+}
 /// How far the film stands from a planet at a second of the film, in sizes of it.
 // From where the film sees the Earth at a second of it, on the map of its day: degrees of the place under the eye, how far it stands from the middle in radii, which way is up in the picture (degrees from north), over which place the Sun stands.
 // wide: how much further off an upright screen stands (Cosmos::frame).

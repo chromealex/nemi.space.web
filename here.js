@@ -3,13 +3,14 @@
 //   const here = GenesisHere(button);              // a <button>; the page places it and hears the press
 //   here.show({globe: 'atlas/mars/globe/'});       // or {map: 'solar/bennu/color.jpg'}, or {} for a body without a map
 //   here.show({scene: view.chart('kepler-22-b')}); // what the scene itself made in the page: a map, maps of a globe, or only a colour
+//   here.show({plates: view.drifting});            // the lands of another age: they go to where they stand at its `t`, with the borders of their plates and arrows to where these are bound
 //   here.move({lat, lon, heading, tilt});          // degrees, every frame; heading from north, eastwards
 //
 // It knows nothing of the viewer behind the page: a map, a place and a heading are all it needs. The globe turns after the
 // camera, north stays up; the point is where the camera looks at, the light cone is the side it looks to.
 (()=>{
 'use strict';
-const RAD=Math.PI/180,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),maps=new Map();      // a map: {d: RGBA, W, H}
+const RAD=Math.PI/180,calm=matchMedia('(prefers-reduced-motion:reduce)'),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),maps=new Map();      // a map: {d: RGBA, W, H}
 const picture=u=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error(u));im.src=u;});
 function pixels(im,W=1024,H=512){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,W,H);return g.getImageData(0,0,W,H).data;}
 // The same picture the viewer has where one was measured; elsewhere from the planet's own heights, plants and ice. `get` gives a file as a blob.
@@ -51,15 +52,15 @@ const load=s=>{if(s.scene)return made(s.scene).then(even).catch(e=>{console.warn
 
 window.GenesisHere=button=>{
   const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');button.append(c);const g=c.getContext('2d'),ball=document.createElement('canvas'),b=ball.getContext('2d');
-  let what={},data=null,at=null,face='',mark='',rows=null,queued=0,turn=0,wide=0,drew=0;
+  let what={},data=null,at_=null,face='',mark='',rows=null,queued=0,turn=0,wide=0,drew=0,age=null,round=0,stood=null,cost=0;
   if(window.ResizeObserver)new ResizeObserver(()=>{wide=c.clientWidth;ask();}).observe(c);      // asking for the size with every frame makes the browser lay the page out anew
   // For every point of the disc: which way it looks and how much light it gets.
   function grind(n){const r=n/2,list=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=(x+.5-r)/r,v=(r-y-.5)/r,q=u*u+v*v;if(q>=1)continue;const z=Math.sqrt(1-q);list.push(y*n+x,u,v,z,(.34+.78*clamp(.72*z-.34*u+.5*v,0,1))*(.55+.45*Math.sqrt(z)),Math.min(1,(1-Math.sqrt(q))*r));}rows={n,p:new Float32Array(list)};}
   function draw(){
-    queued=0;const css=wide||(wide=c.clientWidth);if(!at||!css)return;drew=performance.now();const n=Math.round(css*Math.min(2,devicePixelRatio||1));if(!n)return;
+    queued=0;const css=wide||(wide=c.clientWidth);if(!at_||!css)return;const past=performance.now()-drew;drew=performance.now();if(what.plates)sail(past/1000);const n=Math.round(css*Math.min(2,devicePixelRatio||1));if(!n)return;
     if(c.width!==n){c.width=c.height=ball.width=ball.height=n;grind(n);face=mark='';}
     // The globe leans less than the camera goes, so the point moves over it too and the poles stay in sight.
-    const la=at.lat*.62,lo=at.lon,key=[la.toFixed(1),lo.toFixed(1),!!data].join();
+    const at=what.plates&&stood||at_,la=at.lat*.62,lo=at.lon,key=[la.toFixed(1),lo.toFixed(1),!!data,round].join();
     const sa=Math.sin(la*RAD),ca=Math.cos(la*RAD);
     if(key!==face){face=key;mark='';const im=b.createImageData(n,n),o=im.data,p=rows.p;
       for(let i=0;i<p.length;i+=6){const u=p[i+1],v=p[i+2],z=p[i+3],s=clamp(v*ca+z*sa,-1,1),lon=lo*RAD+Math.atan2(u,z*ca-v*sa),j=p[i]*4,l=p[i+4];let R=128,G=132,B=140;
@@ -67,19 +68,31 @@ window.GenesisHere=button=>{
           R=d[A]*p1+d[D]*p2+d[E]*p3+d[F]*p4;G=d[A+1]*p1+d[D+1]*p2+d[E+1]*p3+d[F+1]*p4;B=d[A+2]*p1+d[D+2]*p2+d[E+2]*p3+d[F+2]*p4;}
         o[j]=R*l;o[j+1]=G*l;o[j+2]=B*l;o[j+3]=255*p[i+5];}
       b.putImageData(im,0,0);}
-    const d=(at.lat*RAD-la*RAD),hd=(at.heading||0)*RAD,m=[d.toFixed(3),hd.toFixed(2)].join();if(m===mark)return;mark=m;
+    const d=(at.lat*RAD-la*RAD),hd=(at.heading||0)*RAD,m=[d.toFixed(3),hd.toFixed(2),round].join();if(m===mark)return;mark=m;
     g.clearRect(0,0,n,n);g.drawImage(ball,0,0);const r=n/2,x=r,y=r-Math.sin(d)*r,k=n/css;
+    if(data&&data.arrows)arrows(data.arrows,la*RAD,lo*RAD,r,k);
     // The cone lies on the ground, seen from above the globe's middle: towards the poles it is drawn shorter.
     g.save();g.translate(x,y);g.scale(1,Math.max(.35,Math.cos(d)));g.rotate(hd);const L=r*.62,fan=g.createRadialGradient(0,0,0,0,0,L);fan.addColorStop(0,'#fffc');fan.addColorStop(1,'#fff0');g.fillStyle=fan;g.beginPath();g.moveTo(0,0);g.arc(0,0,L,-Math.PI/2-.42,-Math.PI/2+.42);g.fill();g.restore();
     g.beginPath();g.arc(x,y,5.5*k,0,7);g.fillStyle='#0a0f1f';g.fill();g.beginPath();g.arc(x,y,4*k,0,7);g.fillStyle='#fff';g.fill();
   }
-  const ask=()=>{if(!queued)queued=setTimeout(draw,Math.max(0,200-(performance.now()-drew)));};      // five times a second is enough for a small globe
+  // The plates go to the age that is asked for as one looks on, whatever the scene behind is still busy with; who stands on one goes with it.
+  function sail(dt){
+    const to=what.plates.t;if(age===to&&data){stood=what.plates.place(at_,age);return;}const from=age;age=age==null||calm.matches||Math.abs(to-age)<.004?to:age+(to-age)*(1-Math.exp(-Math.min(dt,.25)/.45));
+    const from_=performance.now(),l=what.plates.lands(age);cost=performance.now()-from_;if(!l){data=null;age=from;return;}even(l);for(let i=0;i<l.edge.length;i++)if(l.edge[i])for(let j=0;j<3;j++)l.d[i*4+j]=l.d[i*4+j]*.35+[255,196,110][j]*.65;data=l;round++;stood=what.plates.place(at_,age);if(age!==to)ask();
+  }
+  function arrows(list,la,lo,r,k){
+    const sa=Math.sin(la),ca=Math.cos(la),on=q=>{const a=q.lat*RAD,o=q.lon*RAD-lo;return [r+r*Math.cos(a)*Math.sin(o),r-r*(Math.sin(a)*ca-Math.cos(a)*Math.cos(o)*sa),Math.sin(a)*sa+Math.cos(a)*Math.cos(o)*ca];};
+    g.lineCap='round';for(const q of list){const [x,y,z]=on(q);let [u,v,w]=on(q.to);if(z<.25||w<0)continue;const l=Math.hypot(u-x,v-y);if(l<3*k)continue;const m=clamp(l,9*k,r*.5)/l,dx=(u-x)*m,dy=(v-y)*m,a=Math.atan2(dy,dx),e=5*k;u=x+dx;v=y+dy;
+      const way=()=>{g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.moveTo(u-e*Math.cos(a-.55),v-e*Math.sin(a-.55));g.lineTo(u,v);g.lineTo(u-e*Math.cos(a+.55),v-e*Math.sin(a+.55));g.stroke();};g.strokeStyle='#0a0f1fcc';g.lineWidth=4*k;way();g.strokeStyle='#ffe2ad';g.lineWidth=1.8*k;way();}
+  }
+  const ask=()=>{if(!queued)queued=setTimeout(draw,Math.max(0,(what.plates&&age!==what.plates.t?Math.max(66,cost*3):200)-(performance.now()-drew)));};      // five times a second is enough for a small globe, unless its lands are on their way
   return {
-    show(s){what=s||{};data=null;at=null;face='';turn++;},
+    show(s){const was=what;what=s||{};data=null;at_=null;face='';stood=null;if(!was.plates||!what.plates)age=null;turn++;},
     // The map is asked for the first time it is needed: most visitors stay in orbit.
-    move(s){if(!isFinite(s.lat)||!isFinite(s.lon))return;if(!at){const mine=turn;load(what).then(d=>{if(mine===turn){data=d;ask();}});}
-      if(at&&Math.abs(at.lat-s.lat)<.02&&Math.abs(at.lon-s.lon)<.02&&Math.abs((at.heading||0)-(s.heading||0))<.3&&c.width===Math.round(wide*Math.min(2,devicePixelRatio||1)))return;
-      at={lat:s.lat,lon:s.lon,heading:s.heading};ask();}
+    move(s){if(!isFinite(s.lat)||!isFinite(s.lon))return;if(!at_){const mine=turn;if(!what.plates)load(what).then(d=>{if(mine===turn){data=d;ask();}});}
+      if(what.plates&&age!==what.plates.t)ask();
+      if(at_&&Math.abs(at_.lat-s.lat)<.02&&Math.abs(at_.lon-s.lon)<.02&&Math.abs((at_.heading||0)-(s.heading||0))<.3&&c.width===Math.round(wide*Math.min(2,devicePixelRatio||1)))return;
+      at_={lat:s.lat,lon:s.lon,heading:s.heading};ask();}
   };
 };
 })();

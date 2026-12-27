@@ -53,6 +53,8 @@ GENESIS_LANG({
 "Вы падаете вместе с волнами, поэтому тон ниже: у горизонта вдвое.":"You fall along with the waves, so the pitch is lower: half at the horizon.",
 "Высота настоящая, {hz} Гц: чем тяжелее дыра, тем ниже.":"The pitch is real, {hz} Hz: the heavier the hole, the lower it is.",
 "Одно колебание длится {t}, мы ускорили его в миллион раз. Чем тяжелее дыра, тем оно дольше.":"One vibration lasts {t}, we sped it up a million times. The heavier the hole, the longer it is.",
+"Одно колебание длится {t}, мы ускорили его в сто раз. Чем тяжелее дыра, тем оно дольше.":"One vibration lasts {t}, we sped it up a hundred times. The heavier the hole, the longer it is.",
+"{x} с":"{x} s",
 "Одно колебание длится {t}, мы ускорили его в миллиард раз. Чем тяжелее дыра, тем оно дольше.":"One vibration lasts {t}, we sped it up a billion times. The heavier the hole, the longer it is.",
 "Звон чёрной дыры":"Ringing of a black hole",
 "В пустоте звука нет. Это гравитационные волны, переведённые в звук: так дрожит пространство у дыры, когда в неё что-то падает.":"There is no sound in empty space. These are gravitational waves turned into sound: this is how space near the hole trembles when something falls in.",

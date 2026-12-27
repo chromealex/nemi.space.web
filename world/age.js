@@ -69,7 +69,7 @@ async function open(story, base, tell, lay, spread, spin, cut) {
   { const of = pixels(ground, W, W / 2), rgb = colour ? pixels(colour, W, W / 2) : of; for (let i = 0; i < tone.length; i++) rgb[i * 4 + 3] = tone[i] = of[i * 4 + 2]; map(3, W, W / 2, rgb); }
   // Cells already open are given at once, others are a promise: go() then waits for them, and what is shown stands meanwhile.
   const cells = new Map(), cell = i => { if (!cells.has(i)) { if (cells.size > 5) cells.delete(cells.keys().next().value); const p = one(i).then(v => { if (cells.get(i) === p) cells.set(i, v); return v; }, e => { if (cells.get(i) === p) cells.delete(i); throw e; }); cells.set(i, p); } return cells.get(i); };
-  const now = new Float32Array(w * h * 8), a = new Uint8Array(w * h * 4), b = new Uint8Array(w * h * 4); let want = null, shown = null, goal = null, late = 0, turn = 0, settled = true, aim = 0, stands = null, mean = 0;      // mean: 1, other maps stand in for those on their way; 2, and all that can move meanwhile has come to rest
+  const now = new Float32Array(w * h * 8), a = new Uint8Array(w * h * 4), b = new Uint8Array(w * h * 4); let want = null, shown = null, goal = null, late = 0, turn = 0, settled = true, aim = 0, stands = null, mean = 0, veil = 0, since = 9;      // veil: how much of the clouds is out of the way while the ages go by, since: seconds after they were last moved. mean: 1, other maps stand in for those on their way; 2, and all that can move meanwhile has come to rest
   // Eight channels of the two maps and where they lie in a cell: panel, colour.
   const WHERE = drift ? [[0, 0], [0, 1], [0, 2], [2, 0], [1, 0], [1, 1], [1, 2], [2, 1]] : [[0, 0], [0, 1], [0, 2], null, [1, 0], [1, 1], [1, 2], null], wide = drift ? 3 : 2;
   const numbers = s => {
@@ -105,12 +105,30 @@ async function open(story, base, tell, lay, spread, spin, cut) {
       }
       return s;
     },
+    /// The lands with their plates where they stand at `t`, for a small globe (site/here.js): {W, H, d: RGBA, edge: bytes, 255 on a border of two plates, arrows: [{lat, lon, to: {lat, lon}}],
+    /// where the middle of each plate goes in the next 60 million years}. null: nothing moves here. The cover is that of the moment shown.
+    lands(t, W = 256) {
+      if (!drift || !shown) return null; const H = W / 2, P = drift.d.plates, q = drift.turns(t), { w: iw, h: ih, at } = drift.id, d = new Uint8ClampedArray(W * H * 4), own = new Int16Array(W * H).fill(-1), sum = new Float64Array(P * 3), dry = want[15] < .5, level = want[20], half = drift.d.ages, later = drift.turns(Math.min(t + .06, half[half.length - 1]));
+      const m = (q, p) => { const o = p * 4, a = q[o], b = q[o + 1], c = q[o + 2], r = q[o + 3]; return [1 - 2 * (b * b + c * c), 2 * (a * b - c * r), 2 * (a * c + b * r), 2 * (a * b + c * r), 1 - 2 * (a * a + c * c), 2 * (b * c - a * r), 2 * (a * c - b * r), 2 * (b * c + a * r), 1 - 2 * (a * a + b * b)]; }, M = Array.from({ length: P }, (_, p) => m(q, p));
+      const s = shown, c = [0, 0, 0]; for (let y = 0, i = 0; y < H; y++) { const la = Math.PI * (.5 - (y + .5) / H), Y = Math.sin(la), k = Math.cos(la); for (let x = 0; x < W; x++, i++) {
+        const lo = ((x + .5) / W - .5) * 2 * Math.PI, X = k * Math.cos(lo), Z = -k * Math.sin(lo); let j = -1;
+        for (let p = P - 1; p >= 0; p--) { const n = M[p], a = n[0] * X + n[3] * Y + n[6] * Z, b = n[1] * X + n[4] * Y + n[7] * Z, e = n[2] * X + n[5] * Y + n[8] * Z, v = Math.acos(clamp(b, -1, 1)) / Math.PI, u = Math.atan2(-e, a) / (2 * Math.PI) + .5;
+          if (at[Math.min(ih - 1, Math.floor(v * ih)) * iw + Math.min(iw - 1, Math.floor(u * iw))] !== p) continue; if (own[i] < 0) { own[i] = p; sum[p * 3] += a * k; sum[p * 3 + 1] += b * k; sum[p * 3 + 2] += e * k; }
+          const l = Math.min(h - 1, Math.floor(v * h)) * w + Math.min(w - 1, Math.floor(u * w)); if (j < 0 || decode(now[l * 8 + 3]) > level) { j = l; if (decode(now[l * 8 + 3]) > level) break; } }      // where two lie one on the other the land of either is seen
+        const z = j < 0 ? -4000 : decode(now[j * 8 + 3]), ice = j < 0 ? 0 : now[j * 8 + 2] / 255; if (!dry && z < level) { const g = Math.exp((z - level) / 1500); c[0] = .006 + .03 * g; c[1] = .022 + .09 * g; c[2] = .06 + .13 * g; }
+        else { const f = smooth(200, 4500, z), T = j < 0 ? 0 : now[j * 8] / 255, G = j < 0 ? 0 : now[j * 8 + 1] / 255; for (let n = 0; n < 3; n++) { let v = lerp(s[n], s[4 + n], f); v += (s[16 + n] * 1.5 - v) * G * .8; v += (s[12 + n] * 1.2 - v) * T * .8; c[n] = v; } }
+        for (let n = 0; n < 3; n++) d[i * 4 + n] = 255 * Math.pow(clamp(c[n] + (.8 - c[n]) * ice, 0, 1), 1 / 2.2); d[i * 4 + 3] = 255; } }
+      const edge = new Uint8Array(W * H); for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (own[i] !== own[y * W + (x + 1) % W] || y < H - 1 && own[i] !== own[i + W]) edge[i] = 255;
+      const place = (n, v) => { const a = n[0] * v[0] + n[1] * v[1] + n[2] * v[2], b = n[3] * v[0] + n[4] * v[1] + n[5] * v[2], e = n[6] * v[0] + n[7] * v[1] + n[8] * v[2]; return { lat: Math.asin(clamp(b, -1, 1)) * 180 / Math.PI, lon: Math.atan2(-e, a) * 180 / Math.PI }; }, arrows = [];
+      for (let p = 0; p < P; p++) { const v = [sum[p * 3], sum[p * 3 + 1], sum[p * 3 + 2]], l = Math.hypot(...v); if (l < W * H * .008) continue; v.forEach((x, i) => { v[i] = x / l; }); arrows.push({ ...place(M[p], v), to: place(m(later, p), v) }); }
+      return { W, H, d, edge, arrows };
+    },
     /// Where the plates are at this moment, for bygone.js.
     get plates() { return { id: d.id, nowGyr: d.nowGyr, state: { t: aim }, drift: drift && { plates: drift.d.plates, id: drift.id, turns: drift.turns(aim) } }; },
     begin() { if (live) return; live = true; for (const [k, f] of kept) if (!f() && k === 'sheets' && drift) console.warn('world: the sheets of the plates were refused: continents stand still'); kept.clear(); },
     /// To this moment. A promise when its maps have yet to be opened; before the first step() it has to be waited for.
     go(t) {
-      const s = story.at(t); want = numbers(s); aim = t; settled = false;
+      const s = story.at(t); want = numbers(s); if (shown && t !== aim) since = 0; aim = t; settled = false;
       let to; if (drift) { const [i, k] = drift.find(drift.d.cells, t); to = [cell(i), cell(i + 1), k]; } else to = [cell(d.frames[s.i].map), cell(d.frames[s.j].map), s.k];
       const my = ++turn; late = 0; if (!to[0].then && !to[1].then) { goal = to; return; }
       // Maps of a made planet take seconds: meanwhile the plates go on under the nearest ones that are open.
@@ -119,14 +137,17 @@ async function open(story, base, tell, lay, spread, spin, cut) {
     },
     /// Once a frame; dt: seconds. False: nothing moves any more.
     step(dt) {
-      if (settled) return false; if (late && mean !== 1) return true;
+      // From orbit the lands are what is watched: under half a sky of clouds nobody sees them go. A single step of a second or so is not a scale that moves.
+      const was = veil; since += dt; if (dt > .5 || calm.matches) veil = 0; else { veil = lerp(veil, drift && since < 1.2 ? .85 : 0, 1 - Math.exp(-dt / .3)); if (veil < .01) veil = 0; }
+      const sky = () => { for (let i = 0; i < w * h; i++) for (let c = 0; c < 2; c++) b[i * 4 + c] = now[i * 8 + 4 + c] * (1 - veil) + .5; };
+      if (settled || late && mean !== 1) { if (veil !== was) { sky(); map(2, w, h, b); } return !settled || veil > 0 || since < 1.2; }
       const k = calm.matches || !shown ? 1 : 1 - Math.exp(-dt / .22), [p, q, m] = goal; let far = 0;
       if (!shown) shown = want.slice(); else for (let i = 0; i < 40; i++) { const x = STEP.has(i) ? want[i] : LOG.has(i) ? Math.exp(lerp(Math.log(shown[i]), Math.log(want[i]), k)) : lerp(shown[i], want[i], k); far = Math.max(far, Math.abs(x - want[i]) / Math.max(Math.abs(want[i]), .3)); shown[i] = x; }
       if (drift && stands != null) far = Math.max(far, Math.abs(aim - stands));
       const end = far < .002 && k < 1 ? 1 : k; if (end === 1) shown.set(want);
       // No ground at one of the two ages: between them it is there or not, a mean would be a pool on a seam.
       WHERE.forEach((at, c) => { if (!at) return; const out = c < 4 ? a : b, [panel, colour] = at;
-        for (let r = 0, j = 0; r < h; r++) for (let x = 0, i = (r * w * wide + panel * w) * 4 + colour; x < w; x++, i += 4, j++) { const o = j * 8 + c, none = drift && c === 3 && (p[i] < 8 || q[i] < 8), v = now[o] += ((none ? m < .5 ? p[i] : q[i] : p[i] + (q[i] - p[i]) * m) - now[o]) * end; out[j * 4 + c % 4] = v + .5; } });
+        for (let r = 0, j = 0; r < h; r++) for (let x = 0, i = (r * w * wide + panel * w) * 4 + colour; x < w; x++, i += 4, j++) { const o = j * 8 + c, none = drift && c === 3 && (p[i] < 8 || q[i] < 8), v = now[o] += ((none ? m < .5 ? p[i] : q[i] : p[i] + (q[i] - p[i]) * m) - now[o]) * end; out[j * 4 + c % 4] = v + .5; } }); if (veil) sky();
       if (drift) { stands = stands == null || end === 1 ? aim : lerp(stands, aim, end); turns(new Uint8Array(drift.turns(stands).buffer), drift.d.plates, drift.fine(stands)); }
       send(shown); map(1, w, h, a); map(2, w, h, b); settled = end === 1 && !late; if (end === 1 && late) mean = 2; return true;
     }

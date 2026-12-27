@@ -6,6 +6,8 @@
 //   GenesisEpochs.follow(t)    the same from another slider (article.js), which has its own words
 //   GenesisEpochs.year         of a planet with a people: the year of their history while the age is today's, null is now, the past is negative
 //   GenesisEpochs.setYear(y)   another year; the age goes back to today, and the ground, the climate and the stars stay as they are
+//   GenesisEpochs.hold()       of a planet of one's own that stands in another age: its numbers are about to be changed there. The age stays, the old history is seen till the new one is worked out,
+//                              and from then on the old one goes to the moment of the change and the new one on from it. false: the age is today's. GenesisEpochs.held: that moment while it is waited for
 //   genesis:year               {world, year} after each change. genesis:nation {world}: its world.nation has come or changed (nationTold() of world/NationLand.h):
 //                              {from, to, ended, stalled, steps: [{year, name, ru, life: {ru}}], chapters: [{year, say: [ru]}]}; without it there is no scale of years. The neighbours such a people can come to have
 //                              the same scale (works.js), and a body with no story of its own has that scale alone
@@ -56,18 +58,23 @@ const solar = () => world && world.set === 'solar', stars = () => !!(story && st
 const toX = q => folk() ? 0 : solar() ? GenesisEra.toX(q) : story.x(q), toT = x => solar() ? GenesisEra.toT(x) : story.t(x), age = () => t ?? NOW();
 const where = w => w && w.maps && w.atlas && w.atlas.ages ? `atlas/${w.atlas.slug}/` : '';
 const scene = () => window.GENESIS_EXPLORE && window.GENESIS_EXPLORE.flight;
-const era = () => solar() ? GenesisEra.solar(age(), kin[world.id] = kin[world.id] || view.kin(world.id)) : GenesisEra.other(story, age());
-const own = () => story && !stars() && age() <= story.endGyr + 1e-9;
+const era = () => solar() ? GenesisEra.solar(age(), kin[world.id] = kin[world.id] || view.kin(world.id)) : GenesisEra.other(tale_().story, age());
+const own = () => story && !stars() && age() <= tale_().story.endGyr + 1e-9;
+// Changes made in the past: [{t, story, base}], the history that was there before each moment, the first one first. After the last of them it is `story`.
+let forks = [], held = null, swaps = 0, swapping = false, back = null; const tale_ = (q = age()) => forks.find(f => q < f.t - 1e-6) || { story, base }, shed = l => { for (const f of l) if (f.story !== story && f.story.end) f.story.end(); };
+const unfork = () => { const l = forks; forks = []; held = null; swapping = false; swaps++; shed(l); };
 
 function draw() {      // everything the scene shows of the moment
-  if (!view || !world) return; if (stars()) { shine(); return; } const e = t == null ? null : era(); told = e; const id = world.id; clearTimeout(draw.back);
+  if (!view || !world || swapping) return; if (stars()) { shine(); return; } const e = t == null ? null : era(); told = e; const id = world.id; clearTimeout(draw.back);
   // Today comes back when a flight away from a world of another age is over: its ground is the start of the way.
   if (!e && view.aged && view.state().flying) { draw.back = setTimeout(draw, 300); gauges(e); return; }
   // The scene never shrinks a world to nothing while the camera is at it: the world stays until the camera has come to the star.
   clearTimeout(draw.late); if (e && e.bodies[id] && !e.bodies[id][0]) { const s = view.state(); if (s.body === id || s.flying) { e.bodies = { ...e.bodies, [id]: [1, e.bodies[id][1]] }; draw.late = setTimeout(() => { away(); draw(); }, 500); } }
-  if (e) { view.era(e, id); if (story && view.there(id)) view.age(story, Math.min(t, story.endGyr), base, id); }
+  if (e && dooms.length) for (const d of dooms) if (d.t <= t + 1e-9 && d.kind !== 'nova') { const s = view.state(); for (const b of family(d.body)) if (b === id && (s.body === id || s.flying)) draw.late = setTimeout(draw, 600); else e.bodies[b] = [0, 1]; }
+  if (world.set === 'mine') { const f = window.GENESIS_EXPLORE.forge; if (f && f.aging) f.aging(); }
+  const there = view.there(id); if (e) { view.era(e, id); if (story && !story.airy && view.has(id) && view.there(id)) { const a = tale_(); view.age(a.story, Math.min(t, a.story.endGyr), a.base, id); } }
   else { view.age(null, null, '', view.aged || id); view.era(null, id); }      // the camera may be at the star by now: the world of another age is another one
-  gauges(e);
+  if (view.there(id) !== there) words(); gauges(e);
 }
 // Double and multiple stars (lives.js): every star of the system has a life of its own.
 let near_ = 0, drawn_ = 0; function shine() {
@@ -90,7 +97,7 @@ let way_ = 0; function glide(q) {
 // The panel on the right takes the numbers of the moment; no detail brings today back.
 let quiet = true; function gauges(e) {
   if (!e) { if (!quiet) dispatchEvent(new CustomEvent('genesis:world', {})); quiet = true; return; } quiet = false; const d = { starK: e.kelvin, starL: e.lum, was: null, then: true };
-  if (own()) { const f = story.facts(t); Object.assign(d, { meanC: f.meanC, minC: f.minC, maxC: f.maxC, pressurePa: f.pressurePa, gases: f.gases || [] }); if (f.grow < .995 && world.radiusKm) Object.assign(d, { radiusKm: world.radiusKm * f.grow, gravity: world.gravity * f.grow }); }
+  if (own()) { const f = tale_().story.facts(t); Object.assign(d, { meanC: f.meanC, minC: f.minC, maxC: f.maxC, pressurePa: f.pressurePa, gases: f.gases || [] }); if (Math.abs(f.grow - 1) > .005 && world.radiusKm) Object.assign(d, { radiusKm: world.radiusKm * f.grow, gravity: f.grow > 1 ? world.gravity / f.grow ** 2 : world.gravity * f.grow }); }
   else if (solar() && world.kind !== 'star' && world.kind !== 'belt') { Object.assign(d, GenesisEra.body(world, e.t)); d.notes = { heat: T('Расчёт только по свету Солнца того времени') }; }
   if (world.kind === 'star') { const c = e.kelvin - 273; Object.assign(d, { meanC: c, minC: c * .985, maxC: c * 1.015, radiusKm: world.radiusKm * e.size, gravity: world.gravity * e.mass / e.size ** 2, layers: null, cls: GenesisStar.klass(e.kelvin, world.radiusKm * e.size / 695700) }); }
   if (world.set === 'solar' && world.au && e.mass !== 1) { d.au = world.au / e.mass; if (world.periodDays) d.periodDays = world.periodDays / e.mass ** 2; }
@@ -100,8 +107,13 @@ let quiet = true; function gauges(e) {
   if (world.id === 'moon' && e.bodies.moon) { d.orbitKm = world.orbitKm * e.bodies.moon[1]; d.periodDays = world.periodDays * e.bodies.moon[1] ** 1.5; d.awayKm = null; }
   dispatchEvent(new CustomEvent('genesis:world', { detail: d }));
 }
+/// From one planet of one's own to another the age stays: it waits here till the history of the next one is worked out.
+let keep = null; const drop = now => { if (keep == null && !now) return; keep = null; const f = window.GENESIS_EXPLORE.forge; if (f && f.aging) f.aging(); };
+/// A planet that is lost by today stands on its old orbit again before the first other age is shown.
+function unlose() { const f = dooms.length && window.GENESIS_EXPLORE.forge, p = f && f.unlose && f.unlose(); if (!p) return; const me = swaps; swapping = true; p.finally(() => { if (me === swaps) { swapping = false; draw(); } }); }
 function set(q, still) {
-  if (!world) return; if (folk()) { turnYear(null); return; } turnYear(null); if (!still) cancelAnimationFrame(way_); if (q != null) { q = clamp(q, 0, END()); if (Math.abs(q - NOW()) < 1e-6) q = null; } t = q; if (!still) play(false);
+  if (!world) return; if (folk()) { turnYear(null); return; } turnYear(null); if (!still) cancelAnimationFrame(way_); if (q != null) { q = clamp(q, 0, END()); if (Math.abs(q - NOW()) < 1e-6) q = null; } const was = age(), was_ = t; t = q; if (t == null || age() < was) fated = null; if (dooms.length) pass(was, age()); if (!still) play(false);
+  if (q != null && was_ == null && !swapping) unlose();
   if (q == null) draw();      // at once: a flight that is asked for next starts from the world of today
   else if (!busy) busy = requestAnimationFrame(() => { busy = 0; draw(); }); words(); if (stars()) return; clearTimeout(set.late); set.late = setTimeout(away, 700);
 }
@@ -117,6 +129,7 @@ function moon(ago) {
   return [a, b + ' ' + T('Разлив и рельеф условны.'), 'papers'];
 }
 function line() {      // what is told of the moment: [title, text, from]
+  if (held) return [T('Пересчитываю историю'), T('Настройки изменены в этот момент. Дальше всё пойдёт по-новому, а то, что было раньше, останется.'), 'model'];
   const q = age(), hit = events.find(e => Math.abs(e.t - q) < (stars() ? 1e-13 : 1e-6)); if (hit) return [...hit.words(), hit.from];
   const late = solar() && (q >= 12.1674 || q < .06), gone = told && !view.there(world.id);
   if (gone) return [q < 1 ? T('{name}: этого мира ещё нет', { name: world.title }) : T('{name}: этого мира больше нет', { name: world.title }), between(q)[2]()[0] + '.', 'papers'];
@@ -124,7 +137,7 @@ function line() {      // what is told of the moment: [title, text, from]
   if (stars()) return story.line(world);
   if (t == null && story) { const f = story.facts(q), b = GenesisTime.blur(story.data); if (b && b[0] <= q) return [f.title, f.text, f.from]; }      // at the edge already today: that is the news
   if (t == null) return story ? [story.facts(q).title, T('Потяните бегунок: в прошлое влево, в будущее вправо.'), ''] : [T('Так всё выглядит сейчас'), T('Потяните бегунок: в прошлое влево, в будущее вправо.'), ''];
-  if (own()) { const f = story.facts(q); return [f.title, f.land ? f.text + ' ' + f.land : f.text, f.from]; }
+  if (own()) { const f = tale_(q).story.facts(q); return [f.title, f.land ? f.text + ' ' + f.land : f.text, f.from]; }
   if (world.id === 'moon' && !late && q < NOW()) return moon(NOW() - q);
   if (solar() && world.kind !== 'star' && world.kind !== 'belt' && q > NOW() && GenesisEra.body(world, q).melts) return [T('Льды тают'), T('Солнце греет так сильно, что лёд здесь стал бы водой и паром. Поверхность показана сегодняшняя: какой она станет, посчитать не по чему.'), 'model'];
   const own_ = q > .01 && q < NOW() && (q < 3 && GenesisEra.wide(world.id, q) > 1.0055 ? [T('Молодой гигант'), T('Он ещё не остыл после рождения и на {n} % шире, чем сейчас. Облака показаны сегодняшние.', { n: num(100 * (GenesisEra.wide(world.id, q) - 1), 0) })]
@@ -150,6 +163,17 @@ function words() {
 // Before the Sun there was a Universe: the first step back from the birth of the star goes there.
 const before = () => solar() && window.GENESIS_UNIVERSE ? { words: () => [T('История Вселенной')], go: () => window.GENESIS_UNIVERSE(127) } : null;
 const near = way => { const q = age(), least = stars() ? 1e-13 : 1e-6, l = [...events, { t: NOW(), words: () => [T('Сегодня')] }].sort((a, b) => a.t - b.t); return way < 0 ? l.filter(e => e.t < q - least).pop() : l.find(e => e.t > q + least); };
+// ---- how the worlds of one's own system end (forge/fates.js) ----
+// Reckoned anew from the system whenever the track is dressed. A mark for each; whoever comes to one from before sees it happen.
+let dooms = [], fated = null;
+/// Who goes with a planet that is lost: its moons.
+const family = body => { const f = window.GENESIS_EXPLORE.forge, p = f && f.state.planets.find(p => p.id === body); return [body, ...(p ? p.moons.map(m => m.id) : [])].map(id => 'my-' + id); };
+const lost = () => { const f = world && world.set === 'mine' && window.GenesisFates && window.GENESIS_EXPLORE.forge, q = f && f.state; if (!q || !story || !q.planets) return []; try { return window.GenesisFates.fates(q, { from: 0, to: END() }); } catch (e) { console.warn(e); return []; } };
+const named = id => { const w = window.GENESIS_EXPLORE.worlds.find(w => w.id === 'my-' + id); return w ? w.title : T('Планета'); };
+const ENDS = { torn: n => T('{name}: разрывают приливы', { name: n }), eaten: n => T('{name}: падает на звезду', { name: n }), gone: n => T('{name}: улетает от звезды', { name: n }), nova: () => T('Звезда взрывается') };
+const doom = e => ({ t: e.t, from: 'model', doom: e, words: () => [ENDS[e.kind] ? ENDS[e.kind](named(e.body)) : T('{name}: этого мира больше нет', { name: named(e.body) }), e.why || ''] });
+/// was: the age shown before this one. Only a mark that was passed on the way there is shown, not all that a jump goes over.
+function pass(was, q) { const f = dooms.length && window.GENESIS_EXPLORE.forge; if (!f || !f.fate || q <= was) return; const e = dooms.filter(e => e.t > was + 1e-9 && e.t <= q + 1e-9).pop(); if (!e || toX(q) - toX(was) > .06 && Math.abs(q - e.t) > 1e-6 || fated === e.id) return; fated = e.id; f.fate(e); }
 let dressed = 0;
 function dress() {      // the track: the planet from afar above, the light of its star below
   if (folk()) { words(); return; }
@@ -157,12 +181,13 @@ function dress() {      // the track: the planet from afar above, the light of i
   // A few milliseconds at a time: some lines take a tenth of a second and more to work out.
   const paint = (c, f) => { const g = c.getContext('2d'); let i = 0; (function go() { if (me !== dressed) return; for (const t = performance.now(); i < N && performance.now() - t < 6; i++) { g.fillStyle = f(when[i]); g.fillRect(i, 0, 1, 1); } if (i < N) setTimeout(go); })(); };
   if (stars()) { shades(paint, rgb); return; }
-  const star = q => ours ? GenesisEra.sun(q).K : story_.at(q).starK; paint($('.sunny'), q => rgb(star(q))); $('canvas').hidden = !story; $('.sunny').classList.toggle('only', !story);
-  if (story) paint($('canvas'), q => q <= story_.endGyr + 1e-9 ? GenesisTime.shade(story_.data, q) : w.id === 'mars' ? 'rgb(70,58,54)' : 'rgb(12,12,16)');
-  const mine = story ? story.data.events.filter(e => story.event(e.t) && !(solar() && /^(disc|giant|tip)$/.test(e.id))).map(e => ({ t: e.t, from: e.from, words: () => story.event(e.t).words })) : [];
-  events = [...mine, ...(solar() ? SUN.filter(e => !mine.some(m => Math.abs(m.t - e[0]) < 1e-3)).map(e => ({ t: e[0], from: e[1], words: e[2] })) : [])].sort((a, b) => a.t - b.t);
+  const star = q => ours ? GenesisEra.sun(q).K : tale_(q).story.at(q).starK; paint($('.sunny'), q => rgb(star(q))); $('canvas').hidden = !story; $('.sunny').classList.toggle('only', !story);
+  if (story) paint($('canvas'), q => q <= story_.endGyr + 1e-9 ? GenesisTime.shade(tale_(q).story.data, q) : w.id === 'mars' ? 'rgb(70,58,54)' : 'rgb(12,12,16)');
+  const heard = s => s.data.events.filter(e => s.event(e.t) && !(solar() && /^(disc|giant|tip)$/.test(e.id))).map(e => ({ t: e.t, from: e.from, words: () => s.event(e.t).words }));
+  const mine = !story ? [] : forks.length ? [...forks, { story, t: Infinity }].flatMap((f, i, l) => [...heard(f.story).filter(e => e.t < f.t && e.t >= (i ? l[i - 1].t : 0)), ...(f.t < Infinity ? [{ t: f.t, from: '', turn: true, words: () => [T('Здесь вы поменяли настройки'), T('До этого момента история прежняя, после него посчитана заново.')] }] : [])]) : heard(story);
+  dooms = lost(); events = [...mine, ...dooms.map(doom), ...(solar() ? SUN.filter(e => !mine.some(m => Math.abs(m.t - e[0]) < 1e-3)).map(e => ({ t: e[0], from: e[1], words: e[2] })) : [])].sort((a, b) => a.t - b.t);
   $('.marks').innerHTML = story ? GenesisTime.marks(story.data, toX, 'ep') : '';
-  $('.dots').innerHTML = events.map(e => `<i style="left:${toX(e.t) * 100}%" title="${esc(e.words()[0])}"></i>`).join(''); $('.today').style.left = toX(NOW()) * 100 + '%'; words();
+  $('.dots').innerHTML = events.map(e => `<i ${e.turn || e.doom ? `class="${e.turn ? 'turned' : 'doom'}" ` : ''}style="left:${toX(e.t) * 100}%" title="${esc(e.words()[0])}"></i>`).join(''); $('.today').style.left = toX(NOW()) * 100 + '%'; words();
 }
 // Two or more stars: the star at hand above, the heaviest other below; a dead one is dark.
 function shades(paint, rgb) {
@@ -183,9 +208,9 @@ const STALLS = { time: () => T('Дальше они ещё не продвину
   few: () => T('Дальше не пройти: пищи мало, и на металл, машины и корабль не хватит рук.') };
 const STAGES = ['wander', 'rooted', 'shaped', 'driven', 'woven', 'leap', 'aloft', 'landed', 'ships', 'whole'];      // kEraNames of src/Nation.h
 // What carries their loads and themselves at a step: rows of carriedTold() of world/CarriedTold.h. GOODS: where loads go, the rest are they themselves.
-const GOODS = { town: () => T('По городу'), far: () => T('Между городами'), sea: () => T('За море') }, THEY = { folk: () => T('Сами между городами'), over: () => T('Сами за море') };
-const CARRIERS = { porter: () => T('носильщик'), packbeast: () => T('вьючный зверь'), drag: () => T('волокуша'), sled: () => T('сани за зверем'), skids: () => T('сани на гладкой колее'), barrow: () => T('ручная тележка'), wagon: () => T('повозка за зверем'), car: () => T('самоходная повозка'), landsail: () => T('повозка под парусом'), railcart: () => T('вагон за зверем'), cablecar: () => T('вагон на тяговой нити'), train: () => T('поезд'), capsule: () => T('капсула в трубе'), rowboat: () => T('лодка на вёслах'), barge: () => T('баржа за зверем'), raft: () => T('плот по течению'), sailboat: () => T('парусное судно'), ship: () => T('судно с двигателем'), airship: () => T('воздушный корабль на лёгком газе'), wings: () => T('крылатая машина'), cabin: () => T('кабина на нити'), cushion: () => T('машина на сжатом воздухе'), magnet: () => T('поезд на магнитах'), float: () => T('поплавок, который тянут сами'), beastfloat: () => T('поплавок за зверем'), diver: () => T('подводное судно') };
-const carried = (rows, whole) => rows.map(([where, by, of, kg, v]) => { const word = CARRIERS[by](), what = whole && of ? T('{what} ({of})', { what: word, of: T(of) }) : word; return T('{where}: {what}', { where: (GOODS[where] || THEY[where])(), what: whole ? T('{what}, {kg} кг, {v} м/с', { what, kg: num(kg, 0), v: num(v, v < 10 && v % 1 ? 1 : 0) }) : what }); }).join('. ') + '.';
+const GOODS = { town: () => T('По городу'), far: () => T('Между городами'), sea: () => T('За море') }, THEY = { folk: () => T('Сами между городами'), over: () => T('Сами за море') }, ERRANDS = { ride: () => T('Сами по городу'), build: () => T('Тяжёлое на стройку'), save: () => T('Спасение') };      // ERRANDS are told only where it says how it was counted
+const CARRIERS = { porter: () => T('носильщик'), packbeast: () => T('вьючный зверь'), drag: () => T('волокуша'), sled: () => T('сани за зверем'), skids: () => T('сани на гладкой колее'), barrow: () => T('ручная тележка'), wagon: () => T('повозка за зверем'), car: () => T('самоходная повозка'), landsail: () => T('повозка под парусом'), railcart: () => T('вагон за зверем'), cablecar: () => T('вагон на тяговой нити'), train: () => T('поезд'), capsule: () => T('капсула в трубе'), rowboat: () => T('лодка на вёслах'), barge: () => T('баржа за зверем'), raft: () => T('плот по течению'), sailboat: () => T('парусное судно'), ship: () => T('судно с двигателем'), airship: () => T('воздушный корабль на лёгком газе'), wings: () => T('крылатая машина'), cabin: () => T('кабина на нити'), cushion: () => T('машина на сжатом воздухе'), magnet: () => T('поезд на магнитах'), float: () => T('поплавок, который тянут сами'), beastfloat: () => T('поплавок за зверем'), diver: () => T('подводное судно'), foot: () => T('пешком'), rollers: () => T('груз на катках'), walker: () => T('машина на ногах'), crawler: () => T('машина на гусеницах'), creeper: () => T('ползущая машина'), rotor: () => T('машина на винтах'), skimmer: () => T('машина на крыльях у самой воды') };
+const carried = (rows, whole) => rows.map(([where, by, of, kg, v]) => { const word = CARRIERS[by](), what = whole && of ? T('{what} ({of})', { what: word, of: T(of) }) : word; return T('{where}: {what}', { where: (GOODS[where] || THEY[where] || ERRANDS[where])(), what: whole ? T('{what}, {kg} кг, {v} м/с', { what, kg: num(kg, 0), v: num(v, v < 10 && v % 1 ? 1 : 0) }) : what }); }).join('. ') + '.';
 let year = null; const Y = $('.years'), yearIn = Y.querySelector('input'), works = () => window.GenesisWorks || null, whose = w => works() ? works().home(w) : w && w.nation ? w : null, nation = () => { const h = whose(world), n = h && h.nation; return n && n.steps && n.steps.length && Math.max(n.to || 0, 0) > n.from ? n : null; }, lastOf = n => Math.max(n.to || 0, 0);
 const ago = y => { const n = Math.max(10, Math.round(Math.abs(y) / 10) * 10); return y < 0 ? T('{n} лет назад', { n: num(n, 0) }) : T('Через {n} лет', { n: num(n, 0) }); }, when = y => y ? ago(y) : T('Сегодня');
 function turnYear(y) { if (y === year) return; year = y; if (world) words(); dispatchEvent(new CustomEvent('genesis:year', { detail: { world, year } })); }
@@ -218,7 +243,7 @@ yearIn.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight:
 addEventListener('genesis:nation', e => { const h = e.detail && e.detail.world, at = window.GENESIS_EXPLORE && window.GENESIS_EXPLORE.at; if (!h) return;
   if (world && world.set === 'mine' && !whose(world) && !Y.hidden) { turnYear(null); years(); if (!story) { el.hidden = true; world = null; } return; }      // its numbers were changed: that people is no more
   if (el.hidden || !world || world.id !== at) { const w = window.GENESIS_EXPLORE && window.GENESIS_EXPLORE.worlds.find(w => w.id === at); if (w && whose(w) && whose(w).id === h.id) come(w).catch(x => console.warn(x)); return; }
-  if (whose(world) && whose(world).id === h.id) { if (!nation()) turnYear(null); else if (year != null) setYear(year); years(); } });
+  if (whose(world) && whose(world).id === h.id) { if (!nation()) turnYear(null); else if (back && back.id === h.id && year == null && t == null) { const y = back.year; back = null; setYear(clamp(y, nation().from, lastOf(nation()))); } else if (year != null) setYear(year); years(); } });
 
 input.addEventListener('input', () => { const x = input.value / 1e4, n = toX(NOW()); set(Math.abs(x - n) < .006 ? null : toT(x)); });      // today catches the knob
 input.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; e.preventDefault();
@@ -227,7 +252,7 @@ el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b
   if (b.classList.contains('run')) play(!playing); else if (b.classList.contains('now')) set(null); else if (b.dataset.step) { const n = near(+b.dataset.step) || +b.dataset.step < 0 && before(); if (n) n.go ? n.go() : glide(n.t); }
   else if (b.classList.contains('all')) overview(); });
 // The maps of other ages take seconds to open: they are asked for as soon as a hand comes near the scale.
-el.addEventListener('pointerenter', () => { if (t == null && story && !stars() && view && world) view.ready(story, base, world.id).catch(() => {}); });
+el.addEventListener('pointerenter', () => { if (t == null && story && !stars() && !story.airy && view && world) view.ready(story, base, world.id).catch(() => {}); });
 
 // ---- folded, till a hand comes ------------------------------------------------------------------------------
 // A small plate with the age at rest. The mouse opens it by coming, a finger or a key by pressing; it closes when they are elsewhere, never in the middle of a drag.
@@ -256,28 +281,42 @@ function tick(now) {      // the whole history in a minute and a half, slower be
 async function come(w) {
   const me = ++turn, s = scene(), sunny = w && w.sun && !w.candidate && window.GenesisStarLives, known = w && (w.set === 'solar' || where(w) || sunny || w.past || whose(w)) && !(w.kind === 'craft'); if (!w || !s || !s.view || !s.view.era) return;
   const kin_ = !!w && !!world && w !== world && whose(w) && whose(w) === whose(world); if (w !== world && !kin_) turnYear(null);      // among the worlds of one people its year stays
-  if (w.kind === 'craft') { if (t != null) set(null); el.hidden = true; return; }      // craft belong to our days
-  if (!known) { if (t != null) { set(null); } el.hidden = true; return; }
-  if (w.past && w !== world) { if (t != null) set(null); el.hidden = true; }      // the history of a planet of one's own takes seconds to work out
+  if (w.kind === 'craft') { drop(); if (t != null) set(null); el.hidden = true; return; }      // craft belong to our days
+  if (!known) { drop(); if (t != null) { set(null); } el.hidden = true; return; }
+  if (w.past && w !== world) { if (t != null) { if (world.set === 'mine' && w.set === 'mine') keep = t; set(null); } el.hidden = true; } else if (!w.past) keep = null;      // the history of a planet of one's own takes seconds to work out
   if (t != null && solar() && w.set === 'solar' && gone(w.id, t)) set(null);      // who asks for a world that is no more gets it as it is today
   await Promise.all([script('world/era.js'), script(sunny ? 'world/lives.js' : 'atlas/time.js')]); let b = where(w); const next = sunny ? GenesisStarLives.story(w) : w.past ? await w.past() : b ? await tale(b).catch(() => null) : null; if (me !== turn) return;
   if (w.past && next) { b = next.made.base; mine(next); } else if (w.past && !whose(w)) { el.hidden = true; world = null; return; }
   if (sunny && !next || !next && !sunny && w.set !== 'solar' && !whose(w)) { if (t != null) set(null); el.hidden = true; return; }      // a star of another sort: nobody has worked out its life here
   if (sunny && next === story && world) { world = w; shine.R = (w.radiusKm || 0) * 1000; shine.since = 0; el.hidden = false; dress(); if (t != null) draw(); else words(); return; }      // from star to star of one system the moment stays
-  if (stars()) { story.set(null); view.lives(null); t = null; }
-  if (t != null && next && !sunny && w !== world) s.view.ready(next, b, w.id).catch(() => {});
+  if (stars()) { story.set(null); view.lives(null); t = null; } if (next !== story || w !== world) unfork();
+  if (t != null && next && !sunny && !next.airy && w !== world) s.view.ready(next, b, w.id).catch(() => {});
   // the planet left behind keeps its age until the camera is over half way: one body at a time stands at another age
   if (t != null && world && w !== world && s.view.state().flying) { const t0 = performance.now(); while (s.view.state().flying && s.view.state().body !== w.id && performance.now() - t0 < 25000) { await new Promise(ok => setTimeout(ok, 120)); if (me !== turn) return; } }
   const same = world && (world.set === 'solar') === (w.set === 'solar') && (w.set === 'solar' || world.id === w.id), left = world; if (!same && t != null) { view.era(null, left.id); t = null; }
-  view = s.view; world = w; shine.R = (w.radiusKm || 0) * 1000; shine.since = 0; story = next; base = b; el.hidden = false; dress(); if (t != null) draw(); else { told = null; quiet = true; } words(); if (kin_ && year != null) dispatchEvent(new CustomEvent('genesis:year', { detail: { world, year } }));
+  view = s.view; world = w; shine.R = (w.radiusKm || 0) * 1000; shine.since = 0; story = next; base = b; el.hidden = false; dress(); if (t != null) draw(); else { told = null; quiet = true; } words(); if (keep != null) { const k = keep; keep = null; if (story && story === next) set(Math.min(k, END())); else drop(true); }
+  if (kin_ && year != null) dispatchEvent(new CustomEvent('genesis:year', { detail: { world, year } }));
 }
 // A planet put together on the page (forge/past.js): its maps are made here, one after another; the track takes its colours from them as they come.
 let still = null; function mine(next) {
   if (still === next) return; still = next; let wait = 0; next.made.onpaint(() => { wait = wait || setTimeout(() => { wait = 0; if (story === next && !el.hidden) dress(); }, 600); }); if (!matchMedia('(pointer:coarse)').matches) setTimeout(() => { if (story === next) next.made.ahead(); }, 2500);
 }
-addEventListener('genesis:past', e => { const w = e.detail.world; if (!window.GENESIS_EXPLORE || window.GENESIS_EXPLORE.at !== w.id) return; if (t != null && world === w) set(null); come(w).catch(x => console.warn(x)); });
+addEventListener('genesis:past', e => { const { world: w, none, put } = e.detail; if (!window.GENESIS_EXPLORE || window.GENESIS_EXPLORE.at !== w.id) return; if (t != null && world === w && put && !none) { swap(w, put).catch(x => { console.warn(x); swapping = false; }); return; } if (none) drop(); unfork(); if (t != null && world === w) set(null); come(w).catch(x => console.warn(x)); });
+function hold() { if (year != null && world && world.set === 'mine') back = { id: world.id, year }; if (t == null || !world || world.set !== 'mine' || !story || stars() || !story.made) return false; play(false); story.made.rest(); held = Math.min(held ?? t, t); words(); return true; }
+/// The new history takes the place of the old one from the moment of the change on. The scene gets the new system as it is today, and at once the age again.
+async function swap(w, put) {
+  const me = ++swaps, next = await w.past(), mineStill = () => me === swaps && world === w; if (!mineStill() || !next || held == null && next === story) return;      // none yet: its ground is still being drawn, and we are called again
+  if (t == null) { unfork(); await come(w); return; }
+  // Its maps of the moment are opened behind the old view, or the planet of today would stand there meanwhile. Whoever moves the scale on waits for those of another moment.
+  if (!!next.airy !== !!story.airy) { unfork(); set(null); await come(w); return; }      // rock that has become gas, or gas that has lost its air: one history does not go on into the other
+  if (next !== story && !next.airy) { const a = await view.ready(next, next.made.base, w.id).catch(() => null); for (let q = null; a && t != null && q !== t && mineStill();) { q = t; await Promise.resolve(a.go(Math.min(q, next.endGyr))).catch(() => {}); } if (!mineStill()) return; if (t == null) { unfork(); await come(w); return; } }
+  swapping = true; view.age(null, null, '', w.id); view.era(null, w.id); try { await put(); } finally { if (me === swaps) swapping = false; } if (!mineStill()) return;
+  const at = held, had = forks, was = { story, base }; held = null; if (next !== story) {
+    const before = had.filter(f => f.t < at - 1e-6), last = had.find(f => f.t >= at - 1e-6) || was; forks = at == null ? [] : [...before, { t: at, story: last.story, base: last.base }].slice(-3);
+    story = next; base = next.made.base; mine(next); shed([...had, was].filter(f => !forks.some(k => k.story === f.story))); }
+  dress(); if (t != null) set(Math.min(t, END()), true); }
 addEventListener('genesis:leave', e => { const w = e.detail && e.detail.world; if (world && w && !el.hidden) come(w).catch(x => console.warn(x)); });
 addEventListener('genesis:land', e => { if (e.detail.world !== world || el.hidden) come(e.detail.world).catch(x => console.warn(x)); else if (t != null) draw(); });
 T.onchange(() => { if (world && !el.hidden) { dress(); if (t != null) draw(); } }, 2);
-window.GenesisEpochs = { set, setYear, get year() { return year; }, follow(q) { set(q); }, get t() { return t; }, get world() { return world; } };
+window.GenesisEpochs = { set, setYear, hold, get held() { return held; }, get keep() { return keep; }, get year() { return year; }, follow(q) { set(q); }, get t() { return t; }, get world() { return world; } };
 })();

@@ -103,7 +103,7 @@ el.innerHTML = `<div class="air"></div><div class="sunmark" hidden><i></i><span>
 <div class="deck glass"><div class="head"><button type="button" class="glass-round run">${icon('<path class="go-on" d="M8 5.500v13l10.500-6.500z" fill="currentColor"/><path class="halt" d="M8.500 6v12M15.500 6v12"/>')}</button>
 <div class="clock"><small></small><b></b></div><dl><div class="hot"><dt></dt><dd></dd></div><div class="wide"><dt></dt><dd></dd></div></dl></div>
 <div class="line"><button type="button" class="step" data-step="-1">${icon('<path d="M14.500 6 8.500 12l6 6"/>')}</button><div class="rail"><i class="track"></i><div class="ticks"></div><i class="knob"></i><input type="range" min="0" max="${Math.round(C.END * 100)}" step="1" data-edge="0"></div><button type="button" class="step" data-step="1">${icon('<path d="m9.500 6 6 6-6 6"/>')}</button></div></div>
-<div class="finale"><img class="ours" src="genesis-own.svg" alt="GENESIS" width="704" height="136"><div class="ways"><button type="button" class="worlds"></button><button type="button" class="mine"></button></div><p class="engine" lang="en">Powered by <img src="aiverse.svg" alt="AIVERSE" width="734" height="108"></p></div>
+<div class="finale"><img class="ours" src="genesis-own.svg" alt="GENESIS" width="704" height="136"><div class="ways"><button type="button" class="worlds"></button><button type="button" class="mine"></button></div><p class="engine" lang="en">Powered by <img src="nemi-engine.svg" alt="NEMI ENGINE" width="1055" height="108"></p></div>
 <div class="veil"></div>`; { const m = document.createElement('div'); m.className = 'mist'; el.prepend(m); const w = document.createElement('div'); w.className = 'wait'; w.hidden = true; el.append(w); }
 const $ = q => el.querySelector(q), input = $('input'); box.append(el);
 $('.ticks').innerHTML = CHAPTERS.slice(1).map(c => `<i style="left:${c.s / C.END * 100}%"></i>`).join('');
@@ -142,7 +142,7 @@ function tick(now) {
   raf = requestAnimationFrame(tick); const dt = Math.min(.25, Math.max(0, now - then) / 1000), was = s; then = now; pace = dt;
   if (!hand.on && (hand.turn || hand.tilt || hand.near !== 1)) { const k = Math.exp(-3.2 * dt); hand.turn *= k; hand.tilt *= k; hand.near **= k; if (Math.abs(hand.turn) + Math.abs(hand.tilt) + Math.abs(hand.near - 1) < .01) { hand.turn = hand.tilt = 0; hand.near = 1; } }
   const stands = holds(now, dt), idle = !playing || stands; if (idle !== tick.idle) view.stands(tick.idle = idle); if (playing && !stands) { s = Math.min(C.END, s + dt * eased(dt)); if (s >= C.END) play(false); }
-  spin += ((playing ? .022 : .008) * (calm ? 0 : 1) - spin) * Math.min(1, dt * 2); const landed = descend(); view.moment(C.moment(s, !!visit && !!visit.goes), spin); sound.at(s, playing); voice.at(s, playing);
+  spin += ((playing ? .022 : .008) * (calm ? 0 : 1) - spin) * Math.min(1, dt * 2); const landed = descend(); sparing(landed && playing ? visit && visit.shot === 'step' ? 2 : 1 : 0); view.moment(C.moment(s, !!visit && !!visit.goes), spin); sound.at(s, playing); voice.at(s, playing);
   const x = s / C.END * 100; if (Math.abs(x - tick.x) > .005) { tick.x = x; $('.knob').style.left = $('.track').style.width = x + '%'; if (+input.value !== Math.round(s * 100)) input.value = Math.round(s * 100); }
   if (sound.on && sound.ctx && sound.ctx.state !== 'running') { hushed = now; quiet = quiet || now; } else quiet = 0; const ask = $('.quiet'), dumb = quiet > 0 && now - quiet > 1200; if (ask.hidden === dumb) ask.hidden = !dumb;
   const q = view.cosmoState.sun, mark = $('.sunmark'), lit = !landed && q.strength > .05 && s < C.LEAVE; if (mark.hidden === lit) mark.hidden = !lit; if (lit) { mark.style.transform = `translate(${(q.x * el.clientWidth).toFixed(1)}px,${(q.y * el.clientHeight).toFixed(1)}px)`; mark.style.opacity = Math.min(1, q.strength).toFixed(2); }
@@ -346,15 +346,30 @@ function beheld(v, t) {
 }
 function part(quiet) { if (!visit) return; const v = visit; visit = null; if (!v.kind) marks(); if (v.kind === 'reel') { if (v.under) view.sleep(false); v.film.pause(); v.film.removeAttribute('src'); v.film.load(); v.film.remove(); el.classList.remove('ground'); return; } if (v.eyes || v.herds) forgo(v); if (!v.was) return; if (!v.kind) view.march(null); view.sunOver(null); view.fair(null); const e = window.GenesisEpochs; if (!v.kind && e && e.t != null && !aged) e.set(null); view.go({ ...v.was, fly: false });
   if (quiet || !view.lean) return void view.aside(0); view.aside(1); setTimeout(() => { if (!visit) view.aside(0); }, 4000); }      // some pictures more, so that the ground of that age is given back
+/// One look at every place where a giant or a neighbour is drawn with something new: those programs held a Mac for .7 s at 3:22 and again at 6:16. GLIMPSES: the seconds of the visits at which each was first drawn (December 26 2026).
+/// The glade has more to make ready than the words before the film last, so whatever stands behind it in rehearse() would never have its turn.
+const GLIMPSES = { neptune: [8.5], saturn: [29, 15, 8.5, 2.2], mars: [29, 33, 21], mercury: [24.2, 19.6, 16.6] };
+async function glimpse() {
+  const mine = visit = { kind: 'glimpse', ready: false, was: null }, x = window.GENESIS_EXPLORE, gone = () => visit !== mine; if (x.at !== 'earth') return;
+  const { body, lat, lon, distance, tilt, heading } = view.state(); mine.was = { body, lat, lon, distance, tilt, heading }; view.aside(1);
+  for (const id in GLIMPSES) {
+    if (id === 'saturn') { view.go({ body: 'saturn-rings', lat: 12, lon: 40, distance: 400, tilt: 60, heading: 0, fly: false }); for (let q; !(q = view.placing()) || q[0] !== 2;) { await wait(100); if (gone()) return; } }
+    else if (NEAR[id]) { await view.show(id, false); while (!gone() && view.state().body !== id) await wait(80); }
+    else { view.go({ body: id, lat: -20, lon: -20, distance: 9e7, tilt: 0, heading: 0, fly: false }); while (!gone() && view.state().body !== id) await wait(80); }
+    for (const t of GLIMPSES[id]) { if (gone()) return; if (NEAR[id]) over(id, t); else view.rail(C.railed(C.GIANTS[id].at + t)); const from = performance.now(); for (let k = 0; k < 3 && performance.now() - from < (id === 'saturn' ? 9000 : 4000);) { await wait(100); if (gone()) return; k = there() ? k + 1 : 0; } }      // no less: the last programs of the clouds of Saturn come only when all of it is there
+  }
+  mine.ready = true;
+}
 /// Under the words before the film the picture stands dark, and nobody sees it stop: a computer goes through the preparations of both descents there once. What is drawn for the first time holds a Mac for .2 to .4 s
 /// a piece, and at the second time, behind the running film, it is no longer the first. Whatever is not done when the words are over is left. Gives what ends it.
 /// The Earth keeps the age of the glade from then on till the film is over (aged): the film stands for the maps of another age, and once is enough.
-let aged = false;
+/// The words before the film stand a little longer while the glimpse lasts: each first drawing of a program holds a page that never saw the film for up to a second, here nobody sees it. The glade goes on only while they are read anyway.
+const LINGER = 15000, rehearsed = []; let aged = false;      // rehearsed: what was done under the words and how long it took, ms (tools/bench)
 function rehearse() {
-  if (calm || visit) return () => {};
-  if (view.lean) { view.titles(true); view.aside(1); return () => { view.titles(false); if (!visit) view.aside(0); }; }      // a phone has no memory to spare: only the near ground of the planets, which is the longest of its shaders (World.cpp, curtain)
-  const me = opening; let on = true; view.titles(true); (async () => { for (const f of [prepare, gather]) { begin(f); const v = visit; while (on && visit === v && v && !v.ready && !v.never) await wait(100); if (!on || me !== opening || visit !== v) return; aged = f === prepare && v.ready || aged; part(true); } })();
-  return () => { on = false; view.titles(false); if (me === opening) part(true); };
+  if (calm || visit) return { over() {}, done: true };
+  if (view.lean) { view.titles(true); view.aside(1); return { over() { view.titles(false); if (!visit) view.aside(0); }, done: true }; }      // a phone has no memory to spare: only the near ground of the planets, which is the longest of its shaders (World.cpp, curtain)
+  const me = opening, it = { done: false, over() { on = false; view.titles(false); if (me === opening) part(true); } }; let on = true; view.titles(true); (async () => { for (const f of [glimpse, prepare, gather, near]) { const from = performance.now(); begin(f); const v = visit; while (on && visit === v && v && !v.ready && !v.never) await wait(100); if (!on || me !== opening || visit !== v) return; aged = f === prepare && v.ready || aged; rehearsed.push([f.name, Math.round(performance.now() - from), !!v.ready]); part(true); if (f === glimpse) it.done = true; } it.done = true; })().finally(() => { if (!on || visit === null) it.done = true; });
+  return it;
 }
 /// Over a visit that cannot be: the half second of the story it stands for goes by at the pace of the rest, so the picture does not jump, no words of it are shown, and the teller ends the line he is in.
 function leap(to) { s = Math.min(to, Math.max(s, C.full(C.bare(s) + pace))); voice.leap(s); wrote = then; }
@@ -537,11 +552,14 @@ async function open(at = 0, curtain = null) {
   try { view = await scene(); if (me !== opening) return false; from = null; await home(view); if (me !== opening) return false; await view.cosmos(true); if (me !== opening) { if (el.hidden) (part(), (centre(false), view.cosmos(false))); return false; } } catch (x) { if (me === opening) leave(); throw x; }
   view.roam(); s = 0; tick.x = -1; seek(at); view.moment(C.moment(s), 0);
   if (at < 1) { await voice.ready(); if (me !== opening) return false; }      // the teller begins with the picture
-  if (curtain && curtain.said) { const over = rehearse(); while (!curtain.read) { await wait(60); if (me !== opening) return false; } over(); curtain.hush(); if (at < 1) await voice.ready(); if (me !== opening) return false; await wait(calm ? 0 : 900); if (me !== opening) return false; }
+  if (curtain && curtain.said) { const it = rehearse(); while (!curtain.read) { await wait(60); if (me !== opening) return false; } for (const from = performance.now(); !it.done && performance.now() - from < LINGER;) { await wait(60); if (me !== opening) return false; } it.over(); curtain.hush(); if (at < 1) await voice.ready(); if (me !== opening) return false; await wait(calm ? 0 : 900); if (me !== opening) return false; }
   then = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); play(at < C.END - 1 && (!calm || !!curtain), true); words(true); el.classList.remove('dark'); if (curtain) curtain.lift(calm ? 0 : 500); $('.run').focus({ preventScroll: true }); return true;
 }
+/// Over the ground of a scene the film moves all the time: single grains then cost more than half of the picture, and nobody sees them. When it stands they are all there.
+/// k: 1 one layer of them without shadows, 2 (before the foot, where the ground fills the picture) none beyond 6 m either.
+let spared = 0; function sparing(k) { if (view.lean) k = 0; if (k !== spared) view.thrift(spared = k); }
 /// The Earth of today is given back.
-function today() { const e = window.GenesisEpochs; if (!aged) return; aged = false; if ((!visit || visit.kind) && e && e.t != null) e.set(null); }
+function today() { sparing(0); const e = window.GenesisEpochs; if (!aged) return; aged = false; if ((!visit || visit.kind) && e && e.t != null) e.set(null); }
 function leave() { opening++; visit = null; today(); crossed(); voice.close(); sound.close(); cancelAnimationFrame(raf); raf = 0; playing = false; el.hidden = true; el.classList.remove('dark'); box.classList.remove('cosmos'); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; dispatchEvent(new Event('genesis:universe')); }
 /// No picture of the film after part(): beside a visit it would begin the next one, and the Earth would keep the age of the glade.
 async function close() { if (el.hidden) return; const me = opening; await veil(true); if (me !== opening) return; cancelAnimationFrame(raf); if (view) (today(), part(), (centre(false), view.cosmos(false))); await wait(120); if (me !== opening) return; const back_ = from; from = null; leave(); if (back_) window.GENESIS_EXPLORE.go(back_); }
@@ -556,5 +574,5 @@ async function onward() {
 const photo = () => new Promise(ok => { const c = document.querySelector('#top .sky canvas'), g = document.createElement('canvas'); let left = 6; if (!c) return ok(null); g.className = 'universe-still'; g.width = c.width; g.height = c.height; const p = g.getContext('2d', { willReadFrequently: true });
   const take = () => { p.drawImage(c, 0, 0); const d = p.getImageData(g.width >> 1, g.height >> 1, 8, 8).data; if (d.some((v, i) => i % 4 < 3 && v > 8)) return ok(g); if (--left) requestAnimationFrame(take); else ok(null); }; requestAnimationFrame(take); });
 T.onchange(() => { if (!el.hidden && view) words(true); });
-window.GenesisUniverse = { open, close, quit() { if (el.hidden) return; if (view) (today(), part(), (centre(false), view.cosmos(false))); leave(); }, seek(q) { play(false); seek(q); }, onward, get s() { return s; }, get on() { return !el.hidden; }, get playing() { return playing; }, get visit() { return visit; }, chapters: CHAPTERS };
+window.GenesisUniverse = { open, close, quit() { if (el.hidden) return; if (view) (today(), part(), (centre(false), view.cosmos(false))); leave(); }, seek(q) { play(false); seek(q); }, onward, get s() { return s; }, get on() { return !el.hidden; }, get playing() { return playing; }, get visit() { return visit; }, rehearsed, chapters: CHAPTERS };
 })();

@@ -26,7 +26,9 @@ const CSS=`.dive-panel{position:absolute;z-index:3;left:var(--edge);top:84px;bot
 const glow=K=>{const k=clamp((K-800)/2600,0,1);return [Math.pow(k,.6),.75*k*k+.2*k,.45*k*k*k];};
 
 // Zones of the sea by depth in metres, and how much of red, green and blue each metre of clear water takes.
-const ZONES=[[0,'Солнечная зона'],[200,'Сумеречная зона'],[1000,'Полуночная зона'],[4000,'Абиссаль'],[6000,'Ультраабиссаль']],CLEAR=[.35,.055,.024];
+const ZONES=[[0,'Солнечная зона'],[200,'Сумеречная зона'],[1000,'Полуночная зона'],[4000,'Абиссаль'],[6000,'Ультраабиссаль'],[11000,'Глубже всех морей Земли']],CLEAR=[.35,.055,.024];
+// No sea on rock is as deep as this: such a one ends on ice that its own weight has made, hot as it is (docs/sea.md).
+const iced=bed=>bed>4e4;
 
 window.GenesisDepths=parent=>{
   const e=document.createElement('style');e.textContent=CSS;document.head.append(e);
@@ -69,7 +71,7 @@ window.GenesisDepths=parent=>{
   function water(bed,afar){
     const h=canvas.height=Math.max(120,canvas.parentNode.clientHeight)*2,g=canvas.getContext('2d'),im=g.createImageData(52,h),top=Math.asinh(Math.max(bed,1)/5);
     for(let y=0;y<h;y++)for(let x=0;x<52;x++){const z=5*Math.sinh(top*y/(h-1)),E=CLEAR.map(k=>Math.exp(-k*z)),m=Math.max(...E),f=Math.pow(m,.33),floor=y>h-16+3*Math.sin(x*.2)+2*Math.sin(x*.47),o=(y*52+x)*4;
-      for(let j=0;j<3;j++)im.data[o+j]=floor?[118,98,70][j]*(.55+.45*f):6+255*Math.pow(E[j]/m,.5)*f*[.45,.78,.92][j];im.data[o+3]=240;}
+      for(let j=0;j<3;j++)im.data[o+j]=floor?(iced(bed)?[176,205,222]:[118,98,70])[j]*(.55+.45*f):6+255*Math.pow(E[j]/m,.5)*f*[.45,.78,.92][j];im.data[o+3]=240;}
     g.putImageData(im,0,0);names.textContent='';let low=-1e9;const H=names.clientHeight;
     ZONES.forEach(([z,known],i)=>{const name=zoned(known,afar);if(z>=bed)return;const a=down(z,bed)*H,b=down(Math.min(bed,ZONES[i+1]?ZONES[i+1][0]:bed),bed)*H,y=(a+b)/2;if(b-a<14||y-low<19)return;low=y;
       const n=document.createElement('span'),s=document.createElement('small');n.textContent=T(name);n.style.top=y+'px';n.dataset.name=name;if(z){s.textContent=' '+T('от')+' '+T.num(z)+' '+T('м');n.append(s);}names.append(n);});
@@ -78,7 +80,7 @@ window.GenesisDepths=parent=>{
   return {sea(u,afar=false){
     const on=!!u;if(!on)return this.show(null,null);const now=performance.now();if(now-told<90)return;told=now;
     const h=canvas.parentNode.clientHeight,bed=Math.max(u.bedM,u.depthM+.15),was=of&&of.sea;el.classList.add('on');if(!was||Math.abs(was-bed)>bed*.03||of.afar!==afar||size!==h||code!==T.code){of={sea:bed,afar};size=h;code=T.code;if(h)water(bed,afar);}
-    const zone=ZONES.filter(z=>z[0]<=u.depthM).pop()||ZONES[0];el.classList.add('sea');set(big,T(zoned(zone[1],afar)));set(small,T('дно на глубине {h}',{h:long(bed)}));set(basis,'');set(note,u.light<1e-5?dark(afar):'');
+    const zone=ZONES.filter(z=>z[0]<=u.depthM).pop()||ZONES[0];el.classList.add('sea');set(big,T(zoned(zone[1],afar)));set(small,T(iced(bed)?'лёд на глубине {h}':'дно на глубине {h}',{h:long(bed)}));set(basis,iced(bed)?`${T.num(+(u.pressurePa/101325).toPrecision(2))} ${T('атм')} · ${T.num(Math.round(u.temperatureC))} °C`:'');set(note,iced(bed)&&bed-u.depthM<2e3?T('Это горячий лёд: твёрдым его держит давление, а не холод.'):u.light<1e-5?dark(afar):'');
     for(const n of names.children)if(n!==bead)n.classList.toggle('now',n.dataset.name===zoned(zone[1],afar));bead.style.top=100*down(u.depthM,of.sea)+'%';
   },show(P,r,afar=false){el.classList.remove('sea');
     const on=!!(P&&r);el.classList.toggle('on',on);el.classList.toggle('giant',on);if(!on)return;const now=performance.now();if(now-told<90)return;told=now;

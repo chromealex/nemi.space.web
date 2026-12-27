@@ -10,7 +10,7 @@
 // about what the known ones have. Rare is allowed, impossible is not. Settled twice is settled once (tests/forge.mjs).
 (root => {
 'use strict';
-const need = (name, file) => root[name] || require(file), O = need('GenesisOrbits', './orbits.js'), L = need('GenesisMoons', './moons.js'), I = need('GenesisInterior', './interior.js'), A = need('GenesisAir', './air.js');
+const need = (name, file) => root[name] || require(file), O = need('GenesisOrbits', './orbits.js'), L = need('GenesisMoons', './moons.js'), I = need('GenesisInterior', './interior.js'), W = need('GenesisUniverse', './universe.js'), A = need('GenesisAir', './air.js');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), four = x => +x.toPrecision(4), GASES = ['co2', 'o2', 'ch4', 'nh3', 'so2', 'h2', 'he', 'ar', 'h2o'];
 const MOST_PA = 1.99e7, SOLID = [.01, 10], GAS = [2, 4000];      // Earth masses: a solid world heavier than ten draws gas to itself (Pollack et al. 1996); lighter than two a planet does not keep it
 const isGas = p => O.made(p.m, p.r) === 'gas', light = (q, p) => O.star(q.star).light / p.a ** 2, age = (q, s) => Math.min(q.star.age || 4.57, s.lives, 13.8);
@@ -43,6 +43,7 @@ function once(q, { last = {}, known = null, tight = [], room = 10 }) {
   if (q.star.age > s.lives) { q.star.age = +(s.lives * .95).toPrecision(2); notes.push({ id: 'star', why: 'old', field: 'age' }); }
 
   for (const p of q.planets) {
+    if (p.lost) continue;      // fates.js: what somebody has lost stays as it was, for it can be brought back
     // ---- what it is made of
     if (isGas(p)) {
       delete p.core; keep(p, 'm', ...GAS, 'gas-mass'); const [a, z] = sizes(q, p); keep(p, 'r', a, z, 'gas-size');
@@ -60,21 +61,30 @@ function once(q, { last = {}, known = null, tight = [], room = 10 }) {
     if (p.ring && !isGas(p) && light(q, p) > 1.5e3) { p.ring = 0; note(p, 'ring-hot', 'ring'); }
   }
 
+  // ---- beside the black hole of the Galaxy it takes away what is too far from the star: the planet that was moved comes nearer, for all the rest the whole system stands farther off
+  const held = p => W.tide(s.mass, q.place.au) * .998 / (1 + p.e), pit = q.place && q.place.k === 'sgra', stay = p => { if (pit && !p.lost && p.a > held(p)) { p.a = four(held(p) * .999); note(p, 'tide', 'a'); } }, moved = q.planets.find(p => p.id === last.id && (last.field === 'a' || last.field === 'e')); if (moved) stay(moved);
+
   // ---- orbits: the planet that was moved goes to the nearest place where all of them hold
   const hard = i => O.check(q).filter(f => f.moon === undefined && (f.at === i || f.with === i) && (f.what === 'burnt' || f.what === 'cross' || f.what === 'close')), cramped = i => tight.length && O.gaps(q).some(g => (g.at === i || g.with === i) && g.hills < room);
   const free = i => !hard(i).length && !(tight.includes(q.planets[i].id) && cramped(i)), near = p => isGas(p) ? bare(q, p) / (1 - p.e ** 2) ** .25 : 0;
   const order = q.planets.map((p, i) => i).sort((i, j) => (q.planets[i].id === last.id) - (q.planets[j].id === last.id) || q.planets[j].a - q.planets[i].a).reverse();      // first the one that was moved, then from the star outwards
   for (const i of order) {
-    if (free(i)) continue; const p = q.planets[i], a = p.a, e = p.e, burnt = hard(i).some(f => f.what === 'burnt'); let done = false;
+    if (q.planets[i].lost || free(i)) continue; const p = q.planets[i], a = p.a, e = p.e, burnt = hard(i).some(f => f.what === 'burnt'); let done = false;
     if (last.id === p.id && last.field === 'e' || e > .3) for (let x = e; x > 0 && !done;) { x = Math.max(0, x - .01); p.e = +x.toFixed(3); done = free(i); }
     for (let k = 1; k < 700 && !done; k++) for (const x of [a * 1.008 ** k, a / 1.008 ** k]) if (!done && x < 80 && x > .003 && x > near(p)) { p.a = four(x); done = free(i); }
     if (done) note(p, burnt ? 'burnt' : 'crowd', p.a === a ? 'e' : 'a'); else { p.a = a; p.e = e; }
   }
   for (let i = q.planets.length - 1; i >= 0; i--) if (hard(i).length) { notes.push({ id: q.planets[i].id, why: 'no-room', field: 'a', name: q.planets[i].n }); q.planets.splice(i, 1); }
 
+  if (pit && q.planets.some(p => !p.lost)) {      // what the hole has taken already holds nothing back
+    const wide = Math.max(...q.planets.filter(p => !p.lost).map(p => p.a * (1 + p.e))), au = Math.min(W.FARTHEST, W.away(s.mass, wide) * 1.003); if (q.place.au < au * .999) { q.place.au = Math.min(W.FARTHEST, +(au * 1.0005).toPrecision(4)); notes.push({ id: 'star', why: 'hole-near', field: 'au' }); }
+    for (const p of q.planets) stay(p);
+  }
   for (const p of q.planets) {
     // ---- moons
+    if (p.lost) continue;
     for (const m of [...p.moons]) {
+      if (m.lost) continue;
       if (m.core == null) { const o = m.rho ? I.of(O.moonMass(m.r, m.rho), m.r / O.RE, m.water) : { core: .2, water: m.water }; m.core = +o.core.toFixed(3); m.water = four(o.water); }
       keep(m, 'core', 0, I.MOST_CORE, 'core'); keep(m, 'r', 50, Math.min(8000, .5 * p.r * O.RE), 'moon-big'); keep(m, 'water', 0, I.mostWater(m.r / O.RE, m.core), 'ice');
       const weigh = () => { m.rho = Math.round(I.mass(m.r / O.RE, m.core, m.water) * 5.9722e24 / (4 / 3 * Math.PI * (m.r * 1e3) ** 3)); };
@@ -86,7 +96,7 @@ function once(q, { last = {}, known = null, tight = [], room = 10 }) {
     }
     const clash = m => O.check({ star: q.star, planets: [p] }).some(f => f.what === 'moons' && (p.moons[f.moon] === m || p.moons[f.with] === m));
     for (const m of [...p.moons].sort((x, y) => (y.id === last.id) - (x.id === last.id))) {
-      if (!clash(m)) continue; const a = m.a, least = O.roche(p, m.rho) * 1.02 / (1 - (m.e || 0)), most = O.leash(p, s.mass) * .98 / (1 + (m.e || 0)); let done = false;
+      if (m.lost || !clash(m)) continue; const a = m.a, least = O.roche(p, m.rho) * 1.02 / (1 - (m.e || 0)), most = O.leash(p, s.mass) * .98 / (1 + (m.e || 0)); let done = false;
       for (let k = 1; k < 700 && !done; k++) for (const x of [a * 1.008 ** k, a / 1.008 ** k]) if (!done && x >= least && x <= most) { m.a = four(x); done = !clash(m); }
       if (done) note(m, 'moons', 'a'); else { p.moons.splice(p.moons.indexOf(m), 1); notes.push({ id: p.id, why: 'no-moon', field: 'moon', name: m.n }); }
     }
