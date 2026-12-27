@@ -349,13 +349,14 @@ const PLAIN = {
   return l*exp(-uLost.rgb*dist)+waterGlow(d,dist,uKd.w,up,E0); }`,
   main: `in vec4 vBed; in vec2 vOpen;
 void main(){ vec3 vP=vPos, calm=vStill, V=-normalize(vPos), up=normalize(uUp.xyz*(uUp.w+uA.w)+vStill), L; float mesh=length(vPos), mu=dot(up,uSun.xyz), r=uA.w, nu=max(dot(up,V),.002); vec2 uv=gl_FragCoord.xy/uSize.xy;
-  float wet=1., pane=0.; if(vSand>0.&&uLost.w<.5&&uMore.x>0.){ float s=smoothstep(1.,1.9,vSand), bank=groundFar(uv,-V), t=min(uUp.w/nu,bank), over=uUp.w/nu-bank, w=clamp(fwidth(over),.002,1.); if(dot(up,V)<.002) over=1e3; wet=1.-s*smoothstep(-w,w,over); pane=s*step(mesh,t); if(t>mesh){ vP=-V*mix(mesh,t,s); calm=mix(vStill,-V*t,s); } }      // no pane of water before the shore
+  float wet=1., pane=0.; if(vSand>0.&&uLost.w<.5&&uMore.x>0.){ float s=smoothstep(1.,1.9,vSand), bank=groundFar(uv,-V), sea=max(uUp.w-vLie.x,.01)/nu, t=min(sea,bank), over=sea-bank, w=clamp(fwidth(over),.002,1.); if(dot(up,V)<.002) over=1e3; wet=1.-s*smoothstep(-w,w,over); pane=s*step(mesh,t); if(t>mesh){ vP=-V*mix(mesh,t,s); calm=mix(vStill,-V*t,s); } }      // no pane of water before the shore
   float dist=length(vP), pix=dist*uB.w; vec2 q=seaQ(calm);
   float shore=-60., cov=1.; vec4 sheet=vec4(0.,0.,0.,-4e3); bool none=true;
-  if(uMore.x>0.){ if(dist>2600.) sheet=sheetFar(uv,-V,dist,shore); else { sheet=sheetAt(uv); shore=shoreAt(uv); } none=sheet.a>5e4; if(none) sheet=vec4(0.,0.,0.,-4e3); }
+  vec3 col=vec3(uv,0.); if(uMore.x>0.){ if(dist>500.) sheet=sheetFar(uv,-V,dist,shore); else { sheet=sheetAt(uv); shore=shoreAt(uv); }
+    if(dist>200.){ col=seaUnder(calm,up,sheet.a,uv); col.z*=smoothstep(200.,500.,dist); if(col.z>0.){ vec4 s=sheetAt(col.xy); sheet=sheet.a>5e4?s:mix(sheet,s,col.z); } } none=sheet.a>5e4; if(none) sheet=vec4(0.,0.,0.,-4e3); }
   if(uLost.w<.5&&uMore.x>0.&&dist>500.){ float w=clamp(fwidth(shore)*.6,.02,dist>3e4?8.:30.); cov=mix(1.,smoothstep(w,-w,shore),smoothstep(500.,2600.,dist)); if(cov<=0.) discard; }
   float far=max(max(smoothstep(4e3,8e3,dist),1.-uMore.z),none?0.:smoothstep(.12,.35,dot(up,V))*smoothstep(80.,300.,dist)); far=max(far,none?0.:pane); float dep=mix(vBed.x,-sheet.a,far), dc=mix(vBed.y,-sheet.a,far); vec2 open=mix(vOpen,vec2(1.),smoothstep(1e4,2e4,dist));
-  float sand=0.; vec4 run=vec4(0.); if(uLost.w<.5&&uMore.x>0.&&uMore.z>0.&&!none&&vSand>0.&&shore>-.17){ float t=groundFar(uv,-V); vec2 g=seaQ(-V*t), slip; float gp=t*uB.w, lv=bedOf(g,gp); vec2 slope=bedSoft(g,min(max(lv,.5)+1.,5.)).yz; vec4 w=seaSwash(g,mix(shore,bedAt(g,lv),.8),slope,beachOpen(g,lv,slope,shore).y,gp,slip); sand=smoothstep(-.17,.03,shore)*smoothstep(0.,.3,vSand);       // the last way of a wave, up the sand and back
+  float sand=0.; vec4 run=vec4(0.); if(uLost.w<.5&&uMore.x>0.&&uMore.z>0.&&!none&&vSand>0.&&shore>-.17){ float t=groundFar(uv,-V); vec2 g=seaQ(-V*t), slip; float gp=t*uB.w, lv=bedOf(g,gp); vec2 slope=bedSoft(g,min(max(lv,.5)+1.,5.)).yz; vec4 w=seaSwash(g,mix(shore,bedAt(g,lv),.8),slope,beachOpen(g,lv,slope,shore).y,gp,slip); sand=smoothstep(-.17,.03,shore)*smoothstep(0.,.3,vSand)*vLie.y;       // the last way of a wave, up the sand and back
     if(sand>0.) run=beach(g-slip,slope,w,t*uB.w,V,up,mu,dist); run*=smoothstep(8.5,5.,mesh*mesh*uB.w/max(uUp.w,.3)); if(sand>=1.){ if(run.a<=.002) discard; o=run; return; } }
   cov*=wet; if(cov<=0.){ if(run.a*sand<=.002) discard; o=run*sand; return; }
   float ice=uMore.y>0.?textureLod(tex7,uv,0.).r:0., still=1.-smoothstep(0.,.35,ice), foam=0.; vec4 sl=seaSlope(q,max(dep,60.*smoothstep(20.,200.,pix)+.02),pix,open.x,foam), sf=vec4(0.);
@@ -369,7 +370,7 @@ void main(){ vec3 vP=vPos, calm=vStill, V=-normalize(vPos), up=normalize(uUp.xyz
   float a2=var+3e-5, ch=max(dot(M,normalize(V+uSun.xyz)),1e-3), c2=ch*ch, D=exp(-(1.-c2)/(c2*a2))/(3.14159*a2*c2*c2), ns=max(dot(M,uSun.xyz),0.), F=.02+.98*pow(1.-max(dot(V,normalize(V+uSun.xyz)),0.),5.);
   vec3 glit=E*min(F*D*step(0.,dot(M,uSun.xyz)+sg*2.)/(4.*max(nu,sg*.75)*max(mu,sg*.75)+.004)*max(ns,sg*.35),24.)*sh, Ed=E*max(mu,0.)*.95+skyE, k=vec3(.34,.055,.022), deepC=vec3(.0028,.0125,.0245)*mix(vec3(1.),vec3(1.5,1.6,.95),smoothstep(120.,8.,dep));
 #ifdef SEA_MURK
-  float murk=uMore.y>0.?textureLod(tex7,uv,0.).g:0.; k*=exp(vec3(.9,2.5,4.1)*murk); 
+  float murk=uMore.y>0.?mix(textureLod(tex7,uv,0.).g,textureLod(tex7,col.xy,0.).g,col.z):0.; k*=exp(vec3(.9,2.5,4.1)*murk); 
 #ifdef SEA_MURK_SHEET
   deepC=mix(deepC,murkOf(sheet),murk);
 #else
@@ -613,7 +614,7 @@ function island(q, place) {
 
 async function mount(canvas, o) {
   o = Object.assign({ past: HERE + 'bygone/' }, o);
-  o = Object.assign({ solar: 'solar/', systems: HERE + 'systems.json', worlds: HERE + 'worlds.json', descended: HERE + 'descended/', holes: HERE + 'holes.json', neutrons: HERE + 'neutrons.json', suns: HERE + 'suns.json', rogues: HERE + 'rogues.json', clusters: HERE + 'clusters.json', nebulae: HERE + 'nebulae.json', mists: HERE + 'nebulae/', cities: HERE + 'cities/', peaks: null, relief: null, aircraft: 'https://raw.githubusercontent.com/chromealex/nemi.space/aircraft/aircraft.bin', atlas: 'atlas/', heights: HERE + 'heights/', craft: 'craft/', live: 'live/live.json', daylight: true, sky: HERE + 'sky/', galaxy: HERE + 'sky/galaxy.webp', galaxies: HERE + 'galaxies/', materials: HERE + 'materials/', stones: HERE + 'stones.bin', sea: HERE + 'sea/', animals: HERE + 'animals/', places: 'places/', wreck: HERE + 'wreck/', tracks: { moon: 'moon.tracks.bin' }, lean: TOUCH || SPARE, globes: () => null, jd: Date.now() / 864e5 + 2440587.5, start: 'earth', workers: SPARE ? 1 : Math.max(1, Math.min(TOUCH ? (navigator.deviceMemory || (APPLE ? 4 : 8)) > 4 ? 4 : 2 : navigator.hardwareConcurrency > 15 ? 10 : 6, (navigator.hardwareConcurrency || 4) - 2)) }, o);
+  o = Object.assign({ solar: 'solar/', systems: HERE + 'systems.json', worlds: HERE + 'worlds.json', descended: HERE + 'descended/', holes: HERE + 'holes.json', neutrons: HERE + 'neutrons.json', suns: HERE + 'suns.json', rogues: HERE + 'rogues.json', clusters: HERE + 'clusters.json', nebulae: HERE + 'nebulae.json', mists: HERE + 'nebulae/', cities: HERE + 'cities/', peaks: null, relief: null, aircraft: 'https://raw.githubusercontent.com/chromealex/nemi.space.web/aircraft/aircraft.bin', atlas: 'atlas/', heights: HERE + 'heights/', craft: 'craft/', live: 'live/live.json', daylight: true, sky: HERE + 'sky/', galaxy: HERE + 'sky/galaxy.webp', galaxies: HERE + 'galaxies/', materials: HERE + 'materials/', stones: HERE + 'stones.bin', sea: HERE + 'sea/', animals: HERE + 'animals/', places: 'places/', wreck: HERE + 'wreck/', tracks: { moon: 'moon.tracks.bin' }, lean: TOUCH || SPARE, globes: () => null, jd: Date.now() / 864e5 + 2440587.5, start: 'earth', workers: SPARE ? 1 : Math.max(1, Math.min(TOUCH ? (navigator.deviceMemory || (APPLE ? 4 : 8)) > 4 ? 4 : 2 : navigator.hardwareConcurrency > 15 ? 10 : 6, (navigator.hardwareConcurrency || 4) - 2)) }, o);
   { const l = document.createElement('link'); l.rel = 'preload'; l.href = HERE + 'engine.js' + PAIR; l.as = 'script'; document.head.append(l); }
   // The lighter maps of the first body: they stand for the first picture, the whole ones take their place after it (refine()).
   const lighter = u => PACKED && typeof u === 'string' && !!o.infos && !!(o.infos(u) || {}).first, cloudsOf = u => partOf(u, o.lean && lighter(u) ? 'cloud-light.jpg' : 'cloud-layer.jpg'), facePhoto = o.lean && PACKED ? HERE + 'earth-small.webp' : HERE + 'earth-half.jpg';
@@ -788,7 +789,7 @@ async function mount(canvas, o) {
   if (o.start === 'earth' && o.heights) archive.ask({ dead: true }, 0, new URL(o.cities + 'index.bin', location.href).href, 0, null, 0, 45000);
   let light = 0; archive.opening.then(() => { light = Math.max(archive.top, 0); for (const w of [...pool, ...hired]) w.postMessage({ light }); });
   while (pool.length < few) pool.push(hire());
-  // Craft: the cards of examples/craft and the daily feed of the working ones (sky.yml). Files go into the engine's own store.
+  // Craft: the cards of examples/craft and the daily feed of the working ones (site/feeds/orbits.yml). Files go into the engine's own store.
   const veil = {}, rest = { free: 0 }, files = new Map(), shots = new Map(), GM = 6.6743e-11, crafts = [], decks = {};
   // Craft with models of their own in the Solar System's viewer; tools/craft/probes.py turns them into packed GLB files.
   const PROBES = ['iss', 'webb', 'hubble', 'lro'], packed = new Set(PROBES.map(p => `models/${p}.glb`));
@@ -1238,6 +1239,9 @@ async function mount(canvas, o) {
   const watch_ = () => { clearInterval(ages.eye); ages.eye = setInterval(down_, 250); };
   const low_ = a => { const s = view.state(); return a.solid && !s.flying && s.body === a.body && s.altitude < REACH * scene.bodies[names.indexOf(a.body)].radius; };
   const again_ = () => { if (ages.era) view.era(...ages.era); };
+  // A year of a people (site/works.js) is no age of the system: nobody has set an era then, and without one the ground of today would stand in that of the year. The system of today, whole, is laid over itself.
+  const plain_ = id => { if (ages.era) return; let i = scene.bodies[names.indexOf(id)].parent; while (i >= 0 && scene.bodies[i].look !== 'star' && scene.bodies[i].parent >= 0) i = scene.bodies[i].parent; const s = scene.bodies[i]; if (!s) return; view.era({ today: true, size: 1, kelvin: s.kelvin || 5772, light: s.light || [1, 1, 1], bodies: {} }, id); ages.plain = true; };
+  const unplain_ = id => { if (ages.plain) view.era(null, id); };
   function bury(i) {
     if (view.state().flying) { setTimeout(() => bury(i), 500); return; }
     reshape([{ i, gone: true }]); Object.assign(scene.bodies[i], { gone: true, parent: -1, map: null }); names[i] = ''; delete globes[i]; if (open[i] !== undefined) { delete open[i]; tell({ close: i }); } ages.hidden.delete(i);
@@ -1285,7 +1289,7 @@ async function mount(canvas, o) {
     return { lay() { canvas.after(c); }, async fade(seconds = .6) { const f = view.state().frames; for (const t = performance.now(); view.state().frames < f + 3 && performance.now() - t < 700;) { M._world_touch(); await frame(); } c.style.transitionDuration = seconds + 's'; c.style.opacity = 0; setTimeout(() => { c.remove(); c.width = c.height = 0; }, seconds * 1000 + 100); } };
   }
   async function ground_(a) {
-    if (ages.busy) { clearTimeout(ages.late); ages.late = setTimeout(() => ground_(a), 200); return; } if (!ages.era || a.failed) return;
+    if (ages.busy) { clearTimeout(ages.late); ages.late = setTimeout(() => ground_(a), 200); return; } if (a.failed) return; plain_(a.body);
     const t = a.t, held = () => a.t === t && (ages.now === a || ages.twin && ages.twin.maps === a); ages.busy = true; let n = -1;
     try {
       const { parts, info, warm, ...ready } = await numbers_(a); ages.made = null;       // its sheets are given away below
@@ -1599,10 +1603,10 @@ async function mount(canvas, o) {
         const w = pool.filter(w => !w.dead).at(-1); if (!w) return null; for (let k = 0; sought.has('village'); k++) { if (k > 600) return null; await new Promise(ok => setTimeout(ok, 100)); }
         return (await new Promise(ok => { w.jobs++; sought.set('village', m => { w.jobs--; ok(m); }); w.postMessage({ village: body, numbers: theirs, moons: (p.moons || []).length, index, year: manner(p, who, year).year }); })).land;
       };
-      const w = { of: null, later: null, late: null, lights: null, folk: null, over: false, leave() { for (const a of [this.of, this.later]) if (a) a.leave(); } }; this.seeker = w;
+      const w = { of: null, later: null, late: null, lights: null, trades: null, folk: null, over: false, leave() { for (const a of [this.of, this.later, this.works]) if (a) a.leave(); } }; this.seeker = w;
       // The great houses of a later age (LaterYard.cpp) go behind those of the village in one file, with a mark of their own (Found.h), and the light on their ways before them: they stand in the districts round the old middle. Marked ground and a village in the trees stay as they are.
       let base = null; const loose = b => new DataView(b.buffer, b.byteOffset, 4).getUint32(0, true) << 8 === 0x53414D00, whole_ = () => {
-        const l = w.late, lit = w.lights ? [w.lights] : [], joined = parts => { const o = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { o.set(p, at); at += p.length; } return o; }, stage = base.stage === 'done' && !w.over ? 'some' : base.stage; if (!l || base.stage === 'plot' || !loose(base.bytes)) return { ...base, stage, bytes: lit.length ? joined([...lit, base.bytes]) : base.bytes };
+        const l = w.late, lit = [w.lights, w.trades].filter(Boolean), joined = parts => { const o = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { o.set(p, at); at += p.length; } return o; }, stage = base.stage === 'done' && !w.over ? 'some' : base.stage; if (!l || base.stage === 'plot' || !loose(base.bytes)) return { ...base, stage, bytes: lit.length ? joined([...lit, base.bytes]) : base.bytes };
         const folk = w.folk || new Uint8Array(0), from = 12 + folk.length, head = new Uint8Array(from + 36 * l.length), v = new DataView(head.buffer), parts = [...lit, base.bytes, head, ...l.map(t => t.house)]; v.setUint32(0, 0x3254414C, true); v.setUint32(4, l.length, true); v.setUint32(8, folk.length, true); head.set(folk, 12); l.forEach((t, i) => [t.heads, t.land, t.share, t.means, t.built, t.high, t.sky, Math.max(0, ['house', 'hall', 'vats', 'water', 'market', 'yard', 'among', 'work', 'rim', 'graves', 'shop'].indexOf(t.kind)), t.near ?? 1].forEach((n, k) => v.setFloat32(from + 36 * i + 4 * k, n, true)));
         return { bytes: joined(parts), stage, late: l.length };
       };
@@ -1613,11 +1617,12 @@ async function mount(canvas, o) {
       const asked = index ? cores.ask(manner(p, who, year), ground) : cores.ask({ ...manner(p, who, year), village }, m => { if (m.stage !== 'nobody' && m.stage !== 'none') return hears(m); if (this.towning === turn && this.seeker === w) w.of = cores.ask(manner(p, who, year), ground); }); w.of ||= asked;
       // Where all have one mother, how many they are says how large the hall is in which they meet.
       const great = () => { w.later = cores.ask({ ...manner(p, who, year), later: true, moons: (p.moons || []).length, people: town.mother ? Math.round(town.people) : 0 }, m => { if (m.why) console.warn('homes: ' + m.why); const homes = (m.later || []).filter(t => t.kind === 'house'), last = homes.length && homes.at(-1).from, now = (m.later || []).filter(t => t.from === last && t.land > 0); if (homes.length) w.late = now.map(t => t.kind === 'house' ? { ...t, share: 0 } : { ...t, heads: 0, share: t.count / t.quarter }); w.lights = m.lights || w.lights; w.folk = m.folk || w.folk; w.over = m.stage !== 'some'; if (base && this.seeker === w) next = whole_(); }); };
-      if (stands !== 'plan') await begun; if (this.towning !== turn) return null; if (!next && stands !== 'plan') { const r = await ready; if (r && !next) { base = { bytes: r, stage: 'ready' }; next = whole_(); } } let rose = 0, lit = false;      // 1: some of the late houses stand, 2: all that were looked for, old and late: until then the houses of a village are all alike
-      const put = async () => { const n = next; next = null; if (n) rose = n.stage === 'done' ? 2 : n.late ? 1 : rose; lit ||= !!w.lights; town = await settle(n && n.bytes) || town; if (town && n) say(stands = n.stage); else if (town) stands = 'plot'; return town; }; if (stands !== 'plan') await put(); if (!town) return null; great();
+      w.works = cores.ask({ ...manner(p, who, year), trades: true }, m => { if (m.why) console.warn('homes: ' + m.why); w.trades = m.trades || null; w.sure = true; if (w.trades && base && this.seeker === w) next = whole_(); });      // where they make and keep is a search of its own, about a minute long
+      if (stands !== 'plan') await begun; if (this.towning !== turn) return null; if (!next && stands !== 'plan') { const r = await ready; if (r && !next) { base = { bytes: r, stage: 'ready' }; next = whole_(); } } let rose = 0, lit = false, made = false;      // 1: some of the late houses stand, 2: all that were looked for, old and late: until then the houses of a village are all alike
+      const put = async () => { const n = next; next = null; if (n) rose = n.stage === 'done' ? 2 : n.late ? 1 : rose; lit ||= !!w.lights; made ||= !!w.trades; town = await settle(n && n.bytes) || town; if (town && n) say(stands = n.stage); else if (town) stands = 'plot'; return town; }; if (stands !== 'plan') await put(); if (!town) return null; great();
       const away = () => { const s = this.state(); if (s.body !== id) return true; const k = Math.PI / 180, c = Math.sin(s.lat * k) * Math.sin(town.lat * k) + Math.cos(s.lat * k) * Math.cos(town.lat * k) * Math.cos((s.lon - town.lon) * k); return s.distance > 4000 || Math.acos(Math.min(1, c)) * scene.bodies[body].radius > 4000; };
-      (async () => { while (this.towning === turn && this.seeker === w) { await new Promise(ok => setTimeout(ok, 1000)); if (this.towning === turn && next && (away() || (stands === 'plot' || stands === 'early' || (stands === 'ready' || stands === 'plan') && next.stage !== 'early') && next.stage !== stands || next.late && !rose || next.stage === 'done' && rose < 2 || w.lights && !lit)) await put();      // what lights their ways and what they carry comes with a search of its own: whoever stands there already sees it too
-        if (!next && stands === 'done' && this.seeker === w) this.seeker = null; } })();
+      (async () => { while (this.towning === turn && this.seeker === w) { await new Promise(ok => setTimeout(ok, 1000)); if (this.towning === turn && next && (away() || (stands === 'plot' || stands === 'early' || (stands === 'ready' || stands === 'plan') && next.stage !== 'early') && next.stage !== stands || next.late && !rose || next.stage === 'done' && rose < 2 || w.lights && !lit || w.trades && !made)) await put();      // what lights their ways and what they carry comes with a search of its own: whoever stands there already sees it too
+        if (!next && stands === 'done' && w.sure && this.seeker === w) this.seeker = null; } })();
       return town;
     },
     /// Years of folktown() with the same `index` made ready one after another while `on()` holds and nothing else is asked of the town: for a scale that is about to be moved.
@@ -2020,7 +2025,7 @@ async function mount(canvas, o) {
       }
       const i = names.indexOf(body); if (i < 0) return this;
       if (!today && ages.wait === body && ages.next && ages.next.base === base) { ages.want = t; return this; }
-      if (t == null || Math.abs(t - story.nowGyr) < 1e-6) { ages.turn++; ages.now = ages.wait = ages.made = null; M._world_age(i, 0); return this; }
+      if (t == null || Math.abs(t - story.nowGyr) < 1e-6) { ages.turn++; ages.now = ages.wait = ages.made = null; M._world_age(i, 0); unplain_(body); return this; }
       if (!ages.now || ages.now.base !== base) {
         const turn = ++ages.turn; ages.wait = body; ages.want = t; let a; try { a = await this.ready(story, base, body); do { t = ages.want; await a.go(t); } while (t !== ages.want); } finally { if (turn === ages.turn) ages.wait = null; } if (turn !== ages.turn) return this;
         ages.now = a; a.body = names[i]; ages.next = null; a.step(1); ages.last = performance.now(); watch_();
@@ -2042,7 +2047,7 @@ async function mount(canvas, o) {
     /// The whole system of the body the camera is at, at another age (Era.h, era.js): {size, kelvin, light, dust, hole, today, rings, mass, bodies: {id: [size, orbit]}}
     /// against today's; size 0: the body is not there. null: back to today. One body close up at that age: age().
     era(e, body = this.state().body) {
-      this.past = e && !e.today ? e : null; ages.era = e ? [e, body] : null; if (!e) { M._world_era(names.indexOf(body), 0, 0); return this; }
+      this.past = e && !e.today ? e : null; ages.plain = ages.plain && !!e && ages.era[0] === e; ages.era = e ? [e, body] : null; if (!e) { M._world_era(names.indexOf(body), 0, 0); return this; }
       const w = ages.twin, rows = Object.entries({ ...(w ? { [w.id]: [1, 1] } : {}), ...e.bodies }).flatMap(([id, [s, a]]) => w && w.id === id ? [[w.old, 0, a], [w.now, s, a]] : [[names.indexOf(id), s, a]]).concat([...ages.hidden].map(i => [i, 0, 1])).filter(r => r[0] >= 0), v = new Float64Array([1, e.size, e.kelvin, ...e.light, e.dust || 0, e.hole || .05, e.today ? 1 : 0, e.rings === false ? 0 : 1, e.mass || 1, e.ago || 0, ...rows.flat()]);
       heap(new Uint8Array(v.buffer), p => M._world_era(names.indexOf(body), p, v.length)); return this;
     },

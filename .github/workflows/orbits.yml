@@ -1,0 +1,32 @@
+name: Orbits
+# Fresh orbits of satellites and probes (live.py) and of the lunar orbiter LRO (lro_feed.py), once a day. The branch `orbits` holds one commit with
+# them, the pages read it from raw.githubusercontent.com. This file comes with every publication of the site, change it in examples/site/feeds of the sources.
+on:
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: orbits
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github/feeds }
+      - uses: actions/checkout@v4
+        with: { ref: orbits, path: new }
+      - name: Ask the sources
+        run: |
+          python3 .github/feeds/live.py new --old new && live=1 || live=0
+          python3 .github/feeds/lro_feed.py > lro.json && cp lro.json new/lro.json && moon=1 || moon=0
+          test $live = 1 -o $moon = 1
+          echo "whole=$((live * moon))" >> "$GITHUB_ENV"
+      - working-directory: new
+        run: |
+          git add -A
+          c=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$(git write-tree)" -m "Fresh orbits")
+          git push -f origin "$c:refs/heads/orbits"
+      - name: Say so when one of the two did not answer
+        run: test "$whole" = 1

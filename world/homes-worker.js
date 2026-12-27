@@ -3,6 +3,7 @@
 // {job, numbers, who, year, village: {land}} -> {job, plan: {head, plots, tail, kinds, houses, aloft, people}}, null where nobody lives up in the trees; plan.one: their town is one body that grew, and head is all of it (Colony.cpp); {..., village: {kind, number, trials}} -> {job, house}: a house of that kind (Village.cpp).
 // {job, numbers, who, later: {moons}} -> {job, plan: {lights, ages: [{from, engines, town}]}}, null where nobody ever has kilns; {..., later: {town, number, trials}} -> {job, house, root, told: {kind, from, engines, net, heads, high, wide, land, count, quarter, grows, grown, means, built, sky, near}}: a building of that age, null: none that stands or pays (LaterYard.cpp); {..., later: {town, root, number}}: the same house for others, root as it came with it.
 // {job, numbers, plants: {tries}} -> {job, lines}: the plants the planet chooses (Sowing.cpp), text; {key, numbers, plants: true} -> {key, name}: under what name they are kept, empty: it has none.
+// {job, numbers, who, trades: true} -> {job, trades}: bytes that tell where they make, keep and send on in all their years (LaterYard.cpp), empty: work stays in the houses.
 // {stop: true} drops the try at hand -> {job, stopped}; {pause: true} rests, {pause: false} goes on. ease: how long it rests for each stretch of work, 0: not at all.
 'use strict';
 importScripts('homes.js' + self.location.search);
@@ -34,6 +35,10 @@ onmessage = async e => {
     if (m.plants) {
       const p = text(m.numbers); try { if (!m.job) return postMessage({ key: m.key, name: g.UTF8ToString(g._sowing_name(p)) }); g._sowing_begin(p, m.plants.tries || 0); } finally { g._free(p); }
       if (!await work(n => g._sowing_step(n), 20)) return postMessage({ job: m.job, stopped: true }); return postMessage({ job: m.job, heap: g.HEAPU8.length, lines: g.UTF8ToString(g._sowing_lines()) });
+    }
+    if (m.trades) {
+      const p = text(m.numbers), who = text(m.who); let may; try { may = g._later_open(p, who, 0); } finally { g._free(p); g._free(who); } if (may && !await work(() => g._later_trade(), 1)) return postMessage({ job: m.job, stopped: true });
+      const n = may ? g._later_trades() : 0, at = n && g._later_lit(); return postMessage({ job: m.job, heap: g.HEAPU8.length, trades: g.HEAPU8.slice(at, at + n) });
     }
     if (m.later) {      // years of a people up to its engines, or one of the buildings of an age (LaterYard.cpp)
       const end = o => postMessage({ job: m.job, heap: g.HEAPU8.length, ...o }), stopped = () => postMessage({ job: m.job, stopped: true });

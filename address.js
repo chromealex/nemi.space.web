@@ -8,6 +8,7 @@
 //   GenesisAddress.look(scene, home)   the place on the screen now, null where a link cannot tell it: on the way, inside a hole
 //   GenesisAddress.write(id, place)    the text after #
 //   GenesisAddress.same(a, b)          the same place and look; the true light goes on by itself and does not count
+//   GenesisAddress.near(places, world, place)   the known place that is on the screen, '' for none (examples/cards.py)
 //   await GenesisAddress.stand(scene, place, still)    there at once, without a flight; still() false: the visitor wants something else
 //   await GenesisAddress.dress(scene, place, still)    the time of the year and the age, once the panels of the world stand
 //
@@ -60,6 +61,13 @@ const digits = p => clamp(Math.ceil(Math.log10((p.radius || 6.4e6) * RAD / Math.
 const where = p => { const n = digits(p); return [short(p.lat, n), short(p.lon, n), figures(p.distance), short(p.tilt, 1), round(p.heading)].join(','); };
 const ways = p => (p.way === 'i' ? '~i' + p.stop : p.way && p.way !== 'r' ? '~' + p.way : '') + (p.own ? '~p' + p.own.map((x, i) => i ? figures(x, 6) : x).join(',') : '') + (p.year != null ? '~y' + short(p.year, 1) : '') + (p.age != null ? '~a' + figures(p.age) : '');
 const write = (id, p) => `${id}@${where(p)}~${VERSION}${ways(p)}${p.sun ? `~s${short(p.sun.lat, 1)},${short(p.sun.lon, 1)}` : ''}`;
+/// Which of the known places a look of today is a look at: places {id: [lat, lon, metres, under, world or the Earth]}, metres from where it is seen well, or how far one swims round it; '' for none.
+function near(places, body, p) {
+  let best = '', least = Infinity; if (p.age != null) return best;
+  for (const id in places) { const [lat, lon, reach, under, home = 'earth'] = places[id]; if (home !== body || !!under !== (p.way === 'u') || !under && (p.distance > reach * 4 || p.way === 'i')) continue;
+    const far = Math.hypot(p.lat - lat, wrap(p.lon - lon) * Math.cos(lat * RAD)) * RAD * 6371e3; if (far < (under ? reach : reach / 2) && far < least) { best = id; least = far; } }
+  return best;
+}
 const light = (a, b) => !a || !b ? !a === !b : Math.abs(wrap(a.lon - b.lon)) * Math.cos(a.lat * RAD) + Math.abs(a.lat - b.lat) < (a.real && b.real ? 2 : .1) && !!a.real === !!b.real;
 const same = (a, b) => !!a && !!b && a.craft === b.craft && where(a) === where(b) && ways(a) === ways(b) && light(a.sun, b.sun);
 
@@ -101,5 +109,5 @@ async function dress(scene, p, still = () => true) {
   await stand(scene, p, still);
 }
 
-window.GenesisAddress = { VERSION, read, own, look, write, same, stand, round: round_, dress };
+window.GenesisAddress = { VERSION, read, own, look, write, same, near, stand, round: round_, dress };
 })();

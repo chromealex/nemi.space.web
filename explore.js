@@ -396,6 +396,8 @@ function where(s,h){
   const t=degrees(s.lat,'{x}° с. ш.','{x}° ю. ш.',n)+' '+degrees(lon,'{x}° в. д.','{x}° з. д.',n);if(t+sea!==spot){spot=t+sea;const all=[];for(const a of [88,-88])for(const b of [188,-188])all.push((degrees(a,'{x}° с. ш.','{x}° ю. ш.',n)+' '+degrees(b,'{x}° в. д.','{x}° з. д.',n)+sea).replace(/\d/g,'0'));plate(spot,all.join('\n'));}
 }
 const link=()=>{const u=new URL(location.href),h=standing?standing.hash:spell(sight());u.search='';if(h)u.hash=h;return u.href;};
+// A link given to somebody goes through the page of its place or world (p/, examples/cards.py): a messenger runs no script and never gets what stands behind #, so there it finds the picture and the name.
+const carded=url=>{const c=S.cards,u=new URL(url);if(!c||now.set==='mine')return url;const id=ground(now).id,p=Address.read(u.hash.slice(1)).place,k=p&&Address.near(c.places,id,p)||(c.worlds.includes(id)?id:'');if(!k)return url;if(!u.hash)u.hash='#'+id;u.pathname=u.pathname.replace(/[^/]*$/,'')+'p/'+k;return u.href;};
 // The address of the page follows the camera (address.js). It is written when the camera has come to rest, in place of the last one: the arrow of the
 // browser does not walk through every turn, and Safari allows a hundred such calls in half a minute. A world nobody has turned keeps its short name.
 const Address=window.GenesisAddress;let standing=null,moved=false,rest=null,last=null,written=null,wrote=0;      // standing: a link whose place is on its way to the screen
@@ -412,7 +414,7 @@ setInterval(()=>{
   try{history.replaceState(null,'',h);if(descent&&descent.steps===history.length)descent.hash=location.hash;}catch(e){console.warn(e);}
 },400);
 const shares=()=>$('#spot').dataset.share=T('Поделиться');shares();T.onchange(shares);
-$('#spot').addEventListener('click',async()=>{const e=$('#spot'),url=now.set==='mine'?new URL('#'+await forge.address(now.id,standing&&standing.place||sight()),location.href.replace(/[?#].*/,'')).href:link(),text=spot+'\n'+url;if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({title:T(ground(now).title),text:spot,url});return;}catch(x){if(x.name==='AbortError')return;}try{await navigator.clipboard.writeText(text);}catch(_){const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();document.execCommand('copy');a.remove();}
+$('#spot').addEventListener('click',async()=>{const e=$('#spot'),url=now.set==='mine'?new URL('#'+await forge.address(now.id,standing&&standing.place||sight()),location.href.replace(/[?#].*/,'')).href:carded(link()),text=spot+'\n'+url;if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({title:T(ground(now).title),text:spot,url});return;}catch(x){if(x.name==='AbortError')return;}try{await navigator.clipboard.writeText(text);}catch(_){const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();document.execCommand('copy');a.remove();}
   plate(T('Ссылка скопирована'),e.firstChild.dataset.wide||'');e.classList.add('done');clearTimeout(told);told=setTimeout(()=>{told=0;spot='';e.classList.remove('done');const v=active();if(v)height(v);},1600);});
 let arrive=null;                            // the view a link asks for, taken once its world is there
 const rodMarks=[...document.querySelectorAll('#rod span')];

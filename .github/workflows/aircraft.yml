@@ -1,0 +1,31 @@
+name: Aircraft
+# Where the airliners are, for the Earth of the site: aircraft.py, adsb.lol, ODbL 1.0. The branch `aircraft` holds one commit with the last snapshot,
+# the page reads it from raw.githubusercontent.com. This file comes with every publication of the site, change it in examples/site/feeds of the sources.
+# Five requests a run keep all runs of a day within the 500 the source gives away.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: aircraft
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github/feeds }
+      - run: |
+          mkdir old new
+          git fetch --depth 1 origin aircraft
+          for f in aircraft.bin state.json; do git show FETCH_HEAD:$f > old/$f; done
+          python3 .github/feeds/aircraft.py new --old old
+          git show FETCH_HEAD:README.md > new/README.md
+        env:
+          ADSBLOL_KEY: ${{ secrets.ADSBLOL_KEY }}
+      - run: |
+          export GIT_INDEX_FILE=$PWD/index.tmp
+          git --work-tree=new add -A .
+          c=$(git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit-tree "$(git write-tree)" -m "Aircraft snapshot")
+          git push -f origin "$c:refs/heads/aircraft"
