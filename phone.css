@@ -21,7 +21,7 @@
 .explore.slim .spots,.explore.slim.near .spots{position:absolute;left:0;right:0;bottom:var(--panel);padding:0;text-align:center}
 .explore.slim .spots .kinds{flex-wrap:nowrap;justify-content:safe center;gap:6px;padding:0 12px;overflow:auto hidden;scrollbar-width:none;pointer-events:auto}
 .explore.slim .spots .kinds>button{flex:none;min-height:32px;padding:0 12px;border:0;border-radius:99px;background:var(--pill);box-shadow:var(--pill-rim);font-size:13px;white-space:nowrap}.explore.slim .spots .kinds>button[aria-pressed=true]{background:#f3f6fb;color:#0a0f1f;text-shadow:none}
-.explore.slim .spots p{margin:0 12px 6px;padding:8px 12px;font-size:13px;line-height:1.35;max-width:none}.explore.slim .spots .clock{display:none}.explore.slim:not(.pilot):has(#home:not([hidden])) .spots p{margin:0 86px 50px 12px}
+.explore.slim .spots p{margin:0 12px 6px;padding:8px 12px;font-size:13px;line-height:1.35;max-width:none}.explore.slim .spots .clock{display:none}.explore.slim:not(.pilot):has(#home:not([hidden])) .spots p{margin:0 86px max(50px,var(--stack,0px) - var(--panel) - var(--ways,0px)) 12px}
 /* Plates under the logo and the round buttons at the right */
 .explore.slim:not(.pilot) .to-spots{display:none!important}
 .explore.slim .tool{position:absolute;z-index:4;right:var(--r);top:calc(var(--row) + 4px);width:40px;height:40px;--glass-r:50%;display:grid;place-items:center;padding:0;border:0;cursor:pointer}
@@ -46,7 +46,7 @@
 .explore.slim .thermo{right:var(--r);bottom:auto;top:calc(var(--row) + var(--rod) + 188px)}.explore.slim.pilot .thermo{right:var(--r);top:calc(var(--row) + var(--rod) + 136px)}
 .explore.slim .foot{left:0!important;right:0!important;top:auto;bottom:calc(var(--panel) + 44px)}.explore.slim #home{min-height:36px;padding:0 16px;font-size:13px}
 .explore.slim>.spot{left:var(--l);top:auto;bottom:calc(var(--panel) + 44px);min-height:36px;font-size:12px}.explore.slim>.here{right:var(--r);top:auto;bottom:calc(var(--panel) + 44px);width:64px}
-.explore.slim:not(.pilot)>.spot:not([hidden])~.foot{bottom:calc(var(--panel) + 88px)}.explore.slim.near:not(.pilot):has(>.spot:not([hidden])):has(#home:not([hidden])) .spots p{margin-bottom:94px}.explore.slim.low.near .spots p{display:none}
+.explore.slim:not(.pilot)>.spot:not([hidden])~.foot{bottom:calc(var(--panel) + 88px)}.explore.slim.near:not(.pilot):has(>.spot:not([hidden])):has(#home:not([hidden])) .spots p{margin-bottom:max(94px,var(--stack,0px) - var(--panel) - var(--ways,0px))}.explore.slim.low.near .spots p{display:none}
 .explore.slim .flight-words p{left:var(--l);right:64px;top:calc(var(--row) + 100px);font-size:12px}
 .explore.slim .scene-credit{left:var(--l);right:var(--r);bottom:calc(2px + var(--b));text-align:center;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(.explore.slim:not(.facts)) .build{display:none}
@@ -69,7 +69,8 @@ body:has(.explore.slim:not(.facts)) .build{display:none}
 .explore.slim.pilot :is(.tool:not(.to-spots),.dial,.name,.galaxy,.spots){display:none!important}
 .explore.slim.pilot .lift{top:var(--row)}
 .explore.slim.pilot>.here{right:var(--r);bottom:calc(var(--low) + var(--stick) + 10px);width:64px}.explore.slim.pilot>.spot{left:var(--l);right:auto;bottom:calc(var(--low) + var(--stick) + 12px);max-width:calc(100% - 96px)}
-.explore.slim.pilot .foot{bottom:calc(var(--low) + var(--stick)/2 - 24px)}.explore.slim.pilot #home{width:48px;min-height:48px;height:48px;padding:0;font-size:0}
+.explore.slim.pilot .foot{bottom:calc(var(--low) + var(--stick)/2 - 24px)}.explore.slim.pilot:not(.low) .foot .guess{position:absolute;bottom:calc(var(--stick)/2 + 140px);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;border-radius:16px;font-size:13px}      /* clear of the sticks: over the buttons of the places */
+.explore.slim.pilot #home{width:48px;min-height:48px;height:48px;padding:0;font-size:0}
 .explore.slim.pilot .scene-credit{bottom:2px}
 /* An open card of a craft or a wreck takes the lower half: over it only the picture and the height. */
 .explore.slim.crafts:has(.craft-panel:not([hidden])) :is(.dial,.spots,.name,.foot,.galaxy,.tool){display:none}.explore.slim .craft-panel{max-height:46dvh}

@@ -4,10 +4,11 @@
 //   odd: {stars: [...], words} of suns.js: stars unlike the Sun, with their companions inside
 //   deep: [{key, chip, stars, words, cells, more}, ...] of clusters.js and others: things that are neither stars nor planets, each with a chip of its own;
 //     more(text, only) => a promise of worlds that are not in `stars`: what the search finds in a catalogue too long to be read whole, '' and only: its best known
-//   alive: () => a promise of the worlds where life is seen or made up by us, for «Обитаемые». They belong to other tabs and stand on the wheel as they are.
-//     Real exoplanets are never among them: life was not found on any. That filter goes alone. Those whose conditions would let it be are «Возможна жизнь».
+//   alive: () => a promise of worlds of other tabs for «Обитаемые»: the Earth, and those of «Неземная жизнь» that stand on a real planet. With them go the planets of the archive
+//     where life could be and plants stand on a tenth of the land at least (`peopled`, catalog/greenery.csv): on a planet under snow or all sea nobody would see them. Life was found on none, and their line says it is modelled. That filter goes alone. Where microbes
+//     are the most there could be, nothing is drawn: such planets are in «Возможна жизнь» only. Invented planets are in no list here (docs/catalog.md).
 //   const stars=await GenesisStars({sky,anchor,onFrame,atlas,open});   atlas: worlds of the atlas at other stars, they stand first
-//   stars.list                 worlds that pass the filters now;  stars.find(id) one by its address, whatever the filters
+//   stars.list                 worlds that pass the filters now: stars, or the planets themselves where a filter asks for a planet;  stars.find(id) one by its address, whatever the filters
 //   stars.seek(form,changed)   draws the search and the filters, calls changed(list,typing)
 //   stars.view                 the picture of a planet without a ground of its own: the same calls as the other viewers
 //   stars.paper(el,w)          its page for the «Атлас» tab: what is measured and what is not, its family, links
@@ -25,7 +26,7 @@ const [r,seen]=await Promise.all([fetch('catalog/planets.json'+(window.GENESIS_V
 // Six thousand lines are read in turns of a few milliseconds. Nothing of the page is touched until the last of these loops is over.
 let began=performance.now(),part=8,wait;const rest=()=>{const q=performance.now();return q-began<part?null:new Promise(ok=>setTimeout(ok)).then(()=>{began=performance.now();part=Math.min(50,Math.max(8,(began-q)/4));});};      // where the turns of the page are long, a part is larger too
 const doc=await r.json(),C=doc.columns,keys=Object.keys(C),ENUM=['surface','climate','stage','zone'],all=[];
-for(let i=0;i<doc.count;i++){if(wait=rest())await wait;const p={};for(const k of keys)p[k]=C[k][i];p.id=slug(p.name);p.stageNo=Math.max(0,p.stage);p.seen=seen.planets[p.id];const b=seen.suns[p.host];if(b){p.sun2=b;const k=1+b.radiusSun**2*(b.kelvin/5772)**4/(p.lum||p.rstar**2*(p.teff/5772)**4);if(p.flux)p.flux=+(p.flux*k).toPrecision(3);if(p.model)p.model=Math.round(p.model*k**.25);}
+for(let i=0;i<doc.count;i++){if(wait=rest())await wait;const p={};for(const k of keys)p[k]=C[k][i];p.id=slug(p.name);p.stageNo=C.zone[i]||p.stage<2?Math.max(0,p.stage):0;p.seen=seen.planets[p.id];const b=seen.suns[p.host];if(b){p.sun2=b;const k=1+b.radiusSun**2*(b.kelvin/5772)**4/(p.lum||p.rstar**2*(p.teff/5772)**4);if(p.flux)p.flux=+(p.flux*k).toPrecision(3);if(p.model)p.model=Math.round(p.model*k**.25);}
   for(const k of ENUM)p[k]=p[k]<0?null:doc.lists[k][p[k]];all.push(p);}
 const KIND={giant:'Газовый гигант',neptune:'Планета типа Нептуна',mini:'Мини-нептун',ocean:'Планета-океан',rock:'Каменная планета',none:'Размер неизвестен'};
 // The archive writes "bet Pic" and "KOI-351"; people look for "beta Pic" and "Kepler-90".
@@ -43,7 +44,7 @@ const NICK={'55-cnc-e':'Янссен, алмазная планета','toi-1452
   'kepler-51-b':'Одна из самых рыхлых планет: шириной почти с Сатурн, а весит всего как несколько Земель. Её сравнивают с сахарной ватой.',
   'ltt-9779-b':'Планета-зеркало: отражает около трёх четвертей света. Наверное, это облака из каменной и металлической пыли.',
   'trappist-1-b':'Скорее всего, голый камень: телескоп «Джеймс Уэбб» не нашёл здесь плотной атмосферы.','trappist-1-c':'Плотной атмосферы, как на Венере, здесь нет: это проверил телескоп «Джеймс Уэбб».',
-  'trappist-1-d':'Атмосферы, как у Земли, здесь не нашли. Она может быть очень тонкой, скрытой облаками, или её нет совсем.','toi-1452-b':'Измерены размер и масса, а сама вода пока гипотеза. Показан случай, в котором океан остаётся жидким: по расчёту до льда на его дне около 120 км.','55-cnc-e':'На дневной стороне море лавы. Говорят, что планета из алмаза, но это расчёт 2012 года, и новые замеры его не поддержали.'};
+  'trappist-1-d':'Атмосферы, как у Земли, здесь не нашли. Она может быть очень тонкой, скрытой облаками, или её нет совсем.','toi-1452-b':'Измерены размер и масса, а сама вода пока гипотеза. Планета горячее зоны обитаемости, и показан редкий случай, в котором океан остаётся жидким: по расчёту до льда на его дне около 120 км.','55-cnc-e':'На дневной стороне море лавы. Говорят, что планета из алмаза, но это расчёт 2012 года, и новые замеры его не поддержали.'};
 const READ={...Object.fromEntries(Object.entries(seen.planets).map(([k,v])=>[k,v.sources])),'toi-1452-b':[['Cadieux et al. 2022, arXiv','https://arxiv.org/abs/2208.06333'],['Léger et al. 2004','https://arxiv.org/abs/astro-ph/0308324']],'55-cnc-e':[['Yale, 2012','https://news.yale.edu/2012/10/11/nearby-super-earth-likely-diamond-planet'],['Teske et al. 2013','https://arxiv.org/abs/1309.6032'],['Hu et al. 2024','https://arxiv.org/abs/2405.04744']]};
 for(const p of all){
   if(wait=rest())await wait;
@@ -79,6 +80,11 @@ for(const s of dead?dead.stars:[])for(const q of s.neutron.planets||[]){const p=
 const C0=273.15,worlds=[],byId=new Map(),own=new Map();       // own: a planet of the atlas and its line in the archive
 for(const [id,link] of Object.entries(doc.atlas)){const w=atlas.find(w=>link==='atlas/#'+w.id||slug(w.id)===slug(link.replace('/','')));if(w)own.set(id,w);}
 const linesOf=new Map([...own].map(([id,w])=>[w,all.find(p=>p.id===id)]));
+// Why life could be there, for the line under the name: nobody found any, and what is seen is a model.
+// Between the careful edge of the habitable zone and the wide one (Kopparapu et al. 2014) water stays only under a certain air: the line says which one the model has there.
+const edge=p=>p.zone==='optimistic'&&p.flux>.8&&p.pa;
+const why=p=>p.stageNo<2?'':edge(p)?T('Горячий край зоны обитаемости: вода удержится при давлении воздуха ×{n} земного и густых облаках на дневной стороне.',{n:T.num(p.pa/101325,1)})+' '+T(byId.get(p.id).peopled?'Жизнь возможна, но не найдена, это модель.':'Жизнь возможна, но её не нашли.'):T(p.stageNo<3?'По расчёту здесь может быть жидкая вода, поэтому возможны микробы, но их не нашли.':byId.get(p.id).peopled?'По расчёту здесь есть жидкая вода и свет для растений, поэтому жизнь возможна. Её не нашли, показана наша модель.':'По расчёту здесь есть жидкая вода и свет для растений, поэтому жизнь возможна, но её не нашли.');
+function mark(){for(const p of all)if(p.stageNo>1){const w=byId.get(p.id);if(w.cat)w.line=(p.told?T(p.told)+' ':'')+why(p);else w.why=why(p);if(w.peopled)w.sub=T('Жизнь смоделирована');}}
 function words(w){const p=w.cat;w.title=p.name;w.sub=T(KIND[p.type]);w.line=say(p);w.caption=p.type==='none'?T('Вид неизвестен'):T('Вид рассчитан, снимков планеты нет');
   w.notes={heat:p.solid&&p.ground?T('расчёт GENESIS'):p.teq&&!p.est.includes('t')?T('по публикации'):T('оценка'),size:T(how(p,'r')),mass:T(how(p,'m'))};
   w.massText=p.mass&&limit(p,'m')+T('×{x} Земли',{x:two(p.mass)});w.massName=T(p.kind==='msini'?'Масса, не меньше':'Масса');w.found=method(p);}
@@ -87,7 +93,7 @@ for(const p of all){
   if(own.has(p.id)){byId.set(p.id,own.get(p.id));continue;}
   const w={id:p.id,cat:p,set:'far',kind:'planet',parent:null,order:99,gassy:!p.solid,gravity:p.solid&&p.g||undefined,radiusKm:p.radius?p.radius*6371:undefined,meanC:p.t?p.t-C0:undefined,
     minC:p.solid&&p.ground&&p.night?p.night-C0:undefined,maxC:p.solid&&p.ground&&p.warm?p.warm-C0:undefined,au:p.au||undefined,periodDays:p.period||undefined,ecc:p.ecc??undefined,guess:p.ecc==null,locked:!!p.locked,
-    starK:p.teff||5772,starL:p.teff&&p.lum||null,starM:p.mstar||undefined,ly:p.ly||undefined,star:p.ly?[p.ra,p.dec,p.ly]:null,year:p.year};
+    starK:p.teff||5772,starL:p.teff&&p.lum||null,starM:p.mstar||undefined,ly:p.ly||undefined,star:p.ly?[p.ra,p.dec,p.ly]:null,year:p.year,by:doc.lists.facility[p.facility]};
   let small='';Object.defineProperty(w,'thumb',{enumerable:true,get:()=>small||(small=(cloudy(w)||paint(p,176,.92)).toDataURL('image/png'))});
   words(w);worlds.push(w);byId.set(w.id,w);
 }
@@ -168,27 +174,38 @@ const want={q:'',on:new Set()},TYPE={rock:['rock','ocean'],neptune:['mini','nept
 const CHIPS=[['rock','Каменные'],['neptune','Нептуны'],['giant','Газовые гиганты'],['water','Возможна жидкая вода'],['could','Возможна жизнь'],...(alive?[['alive','Обитаемые']]:[]),['near','до {n} св. лет'],...(odd&&odd.stars.length?[['odd','Необычные звёзды']]:[]),...(dead?[['dead','Нейтронные звёзды']]:[]),...deep.map(d=>[d.key,d.chip])],classes=new Set();
 const usual=new Intl.Collator('en',{numeric:true}).compare;
 function fits(p){const kinds=['rock','neptune','giant'].filter(k=>want.on.has(k));
-  return !deep.some(d=>want.on.has(d.key))&&(!want.on.has('odd')||want.on.has('dead'))&&(!want.on.has('dead')||!!(hostOf.get(p)||{}).dead)&&(!want.q||want.q.split(/\s+/).every(q=>p.find.includes(q)))&&(!kinds.length||kinds.some(k=>TYPE[k].includes(p.type)))&&(!want.on.has('water')||p.climate==='temperate')&&(!want.on.has('could')||p.stageNo>1)&&(!want.on.has('near')||p.ly!=null&&p.ly<=NEAR);}
+  return !deep.some(d=>want.on.has(d.key))&&(!want.on.has('odd')||want.on.has('dead'))&&(!want.on.has('dead')||!!(hostOf.get(p)||{}).dead)&&(!want.q||want.q.split(/\s+/).every(q=>p.find.includes(q)))&&(!kinds.length||kinds.some(k=>TYPE[k].includes(p.type)))&&(!want.on.has('water')||p.climate==='temperate'&&p.zone!=='outside')&&(!want.on.has('could')||p.stageNo>1)&&(!want.on.has('near')||p.ly!=null&&p.ly<=NEAR);}
 // A whole word first: "kepler-90" is the star Kepler-90, then Kepler-900 and the rest.
 const whole=p=>{for(let i=p.find.indexOf(want.q);i>=0;i=p.find.indexOf(want.q,i+1))if(!/[\p{L}\d]/u.test(p.find[i-1]||' ')&&!/[\p{L}\d]/u.test(p.find[i+want.q.length]||' '))return 0;return 1;};
 const free=()=>!want.q&&!want.on.size&&!classes.size,mine=w=>{const p=linesOf.get(w);return p?fits(p)||want.q&&!want.on.size&&w.title.toLowerCase().includes(want.q):free()||!want.on.size&&w.title.toLowerCase().includes(want.q);};
-let list=[],living=[];
+// Where life could be, is modelled and can be seen.
+const lightYears=w=>w.ly??linesOf.get(w)?.ly??1e9;
+const GREEN=10,peopled=all.filter(p=>p.stageNo>2&&p.green>=GREEN).map(p=>byId.get(p.id)).filter(w=>w&&(w.atlas||w.flies)).sort((a,b)=>lightYears(a)-lightYears(b));for(const w of peopled)w.peopled=true;mark();
+const lively=w=>w.id==='earth'||(p=>!!p&&p.stageNo>2)(all.find(p=>p.name===w.real)),inhabited=async()=>living=[...new Set([...(await alive()).filter(lively),...peopled])],dream=w=>!w.host&&(w.kids||[]).some(k=>/hypothetical/.test(k.id));
+let list=[],living=[],guest=null;       // guest: a world that stands in the list though the filters leave it out, until they change
 let choose=()=>{const got=worlds.filter(w=>fits(w.cat)),k=new Map(got.map(w=>[w,want.q?whole(w.cat):0]));
   list=[...atlas.filter(mine),...got.sort((a,b)=>k.get(a)-k.get(b)||(a.ly??1e9)-(b.ly??1e9)||usual(a.id,b.id))];return list;};
 // The stars whose planets pass: those with a name asked for first, else the chosen few, then from the nearest on.
 let found=0;
+// A filter that asks for a planet lists the planets themselves, not their stars: beside the one that fits, a star shows neighbours that do not. Those whose life can be seen stand first.
+const ASKS=['rock','neptune','giant','water','could'],direct=()=>nested&&ASKS.some(k=>want.on.has(k));let homes=0;
+function planets(){const got=all.filter(p=>fits(p)&&(!classes.size||classes.has((hostOf.get(p)||{}).badge))),near=new Map(got.map(p=>[byId.get(p.id),p]));found=got.length;homes=new Set(got.map(p=>p.host)).size;
+  return list=[...near.keys()].sort((a,b)=>(want.q?whole(near.get(a))-whole(near.get(b)):0)||!!b.peopled-!!a.peopled||lightYears(a)-lightYears(b)||usual(a.title,b.title));}
 function chosen(){
   const near=(a,b)=>(a.ly??1e9)-(b.ly??1e9)||usual(a.title,b.title),at=w=>{const i=FIRST.indexOf(w.id);return i<0?FIRST.length:i;},rank=new Map();found=0;
-  if(want.on.has('alive'))return list=living.filter(w=>!want.q||w.title.toLowerCase().includes(want.q));
+  if(want.on.has('alive'))return list=living.filter(w=>!want.q||(w.title+' '+(w.cat||linesOf.get(w)||{find:''}).find).toLowerCase().includes(want.q));
+  if(direct())return planets();
   for(const p of all)if(fits(p)){const w=hostOf.get(p);if(classes.size&&!classes.has(w.badge))continue;found++;if(w.inside&&free())continue;const k=want.q?whole(p):0;rank.set(w,Math.min(k,rank.get(w)??9));}
   if(!want.on.size)for(const w of suns)if(!w.deep&&(!classes.size||classes.has(w.badge)))if(!w.host&&!w.sun&&!w.neutron&&(!want.q||(w.title+' '+(w.kids[0]||w).title).toLowerCase().includes(want.q)))rank.set(w,free()?3:1);else if(want.q&&!rank.has(w)&&(w.title+' '+w.kids.map(k=>k.title).join(' ')).toLowerCase().includes(want.q))rank.set(w,0);
   const only=[...want.on].every(k=>k==='dead'||k==='odd');if(only&&(!want.on.size||want.on.has('odd')))for(const w of suns)if(w.sun&&(!classes.size||classes.has(w.badge)||w.kids.some(k=>classes.has(k.badge)))&&(!want.q||w.sun.bodies.map(b=>[b.id,b.id.replace(/-/g,' '),b.name.en,b.name.ru]).concat(w.all.map(k=>k.title)).join(' ').toLowerCase().includes(want.q)))rank.set(w,Math.min(0,rank.get(w)??9));
   if(only&&(!want.on.size||want.on.has('dead')))for(const w of suns)if(w.neutron&&(!classes.size||classes.has(w.badge))&&(!want.q||[w.title,w.id,w.neutron.name.en,w.neutron.name.ru].join(' ').toLowerCase().includes(want.q)))rank.set(w,Math.min(0,rank.get(w)??9));
   for(const w of suns)if(w.deep&&!classes.size&&(!want.on.size||want.on.size===1&&want.on.has(w.deep.key))&&(!want.q||want.q.split(/\s+/).every(q=>w.find.includes(q))))rank.set(w,want.q?0:3);
+  for(const w of rank.keys())if(dream(w))rank.delete(w);
   for(const w of rank.keys())if(w.inside&&rank.has(w.inside))rank.delete(w);
   return list=[...rank.keys()].sort((a,b)=>rank.get(a)-rank.get(b)||(free()?at(a)-at(b):0)||near(a,b));
 }
 if(nested)choose=chosen;
+const pass=choose;choose=()=>{pass();if(guest&&!list.includes(guest))list=[guest,...list];return list;};
 // A catalogue that is asked by name: its answers join the list when they come, if the question is still the same.
 const take=w=>{if(!hosts.has(w.id)){suns.push(w);hosts.set(w.id,w);}return hosts.get(w.id);};
 function dig(typing){for(const d of deep)if(d.more&&!classes.size&&(want.on.size?want.on.size===1&&want.on.has(d.key):want.q.length>2)){const q=want.q;d.more(q,want.on.has(d.key)).then(all=>{const fresh=all.filter(w=>!hosts.has(w.id));fresh.forEach(take);if(fresh.length&&want.q===q&&tell){choose();count();tell(list,typing);}}).catch(e=>console.warn(e));}}
@@ -198,16 +215,22 @@ const press=()=>{for(const b of form.querySelectorAll('[aria-pressed]'))b.setAtt
 function draw(){
   if(!form)return;const at=document.activeElement===form.q;
   if(!form.q){form.innerHTML='<input class="glass" type="search" name="q" autocomplete="off" spellcheck="false" enterkeyhint="search"><div class="chips scrolls"></div><p><output></output><button type="button" data-reset></button></p>';
-    form.addEventListener('submit',e=>{e.preventDefault();clearTimeout(typing);want.q=form.q.value.trim().toLowerCase();choose();count();tell(list,false);dig(false);form.q.blur();});
-    form.q.addEventListener('input',()=>{clearTimeout(typing);typing=setTimeout(()=>{want.q=form.q.value.trim().toLowerCase();choose();count();tell(list,true);dig(true);},160);});
-    form.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('reset' in b.dataset){reset();draw();}else if(b.dataset.k){const k=b.dataset.k;want.on.delete('alive');classes.has(k)?classes.delete(k):classes.add(k);press();choose();count();}else{const k=b.dataset.f,on=!want.on.has(k);if(on&&k==='alive'){want.on.clear();classes.clear();}else if(on)want.on.delete('alive');on?want.on.add(k):want.on.delete(k);press();
-        if(on&&k==='alive'&&!living.length){alive().then(l=>{living=l;if(!want.on.has(k))return;choose();count();tell(list,false);}).catch(e=>console.warn(e));return;}choose();count();}tell(list,false);dig(false);});}
+    form.addEventListener('submit',e=>{e.preventDefault();guest=null;clearTimeout(typing);want.q=form.q.value.trim().toLowerCase();choose();count();tell(list,false);dig(false);form.q.blur();});
+    form.q.addEventListener('input',()=>{clearTimeout(typing);typing=setTimeout(()=>{guest=null;want.q=form.q.value.trim().toLowerCase();choose();count();tell(list,true);dig(true);},160);});
+    form.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;guest=null;if('reset' in b.dataset){reset();draw();}else if(b.dataset.k){const k=b.dataset.k;want.on.delete('alive');classes.has(k)?classes.delete(k):classes.add(k);press();choose();count();}else{const k=b.dataset.f,on=!want.on.has(k);if(on&&k==='alive'){want.on.clear();classes.clear();}else if(on)want.on.delete('alive');on?want.on.add(k):want.on.delete(k);press();
+        if(on&&k==='alive'&&!living.length){inhabited().then(()=>{if(!want.on.has(k))return;choose();count();tell(list,false);}).catch(e=>console.warn(e));return;}choose();count();}tell(list,false);dig(false);});}
   form.q.placeholder=T('Имя планеты, звезды или галактики');form.q.setAttribute('aria-label',form.q.placeholder);if(!at)form.q.value=want.q;
   form.querySelector('.chips').innerHTML=CHIPS.map(([k,t])=>`<button type="button" data-f="${k}" aria-pressed="${want.on.has(k)}">${esc(T(t,{n:NEAR}))}</button>`).join('')+(nested?`<span class="classes" role="group" aria-label="${esc(T('Класс звезды'))}">${GenesisStar.LETTERS.filter(k=>suns.some(w=>w.badge===k)).map(k=>`<button type="button" data-k="${k}" title="${esc(T('Класс звезды'))} ${k}" style="--k:${GenesisStar.tint(k)}" aria-pressed="${classes.has(k)}">${k}</button>`).join('')}</span>`:'');
   form.querySelector('[data-reset]').textContent=T('Сбросить отбор');count();
 }
-function count(){if(!form)return;form.querySelector('output').textContent=list.length?want.on.has('alive')||deep.some(d=>want.on.has(d.key))||want.q&&list.some(w=>w.deep)?T('Найдено: {n}',{n:T.num(list.length)}):nested?T('Звёзд: {s}, планет: {p}',{s:T.num(list.length),p:T.num(found)}):T('Найдено: {n}',{n:T.num(list.length)}):T('Таких планет в каталоге нет. Попробуйте убрать часть условий.');form.querySelector('[data-reset]').hidden=free();}
-function reset(){want.q='';want.on.clear();classes.clear();if(form&&form.q)form.q.value='';choose();}
+function count(){if(!form)return;form.querySelector('output').textContent=list.length?want.on.has('alive')||deep.some(d=>want.on.has(d.key))||want.q&&list.some(w=>w.deep)?T('Найдено: {n}',{n:T.num(list.length)}):nested?T('Звёзд: {s}, планет: {p}',{s:T.num(direct()?homes:list.length),p:T.num(found)}):T('Найдено: {n}',{n:T.num(list.length)}):T('Таких планет в каталоге нет. Попробуйте убрать часть условий.');form.querySelector('[data-reset]').hidden=free();}
+function reset(){guest=null;want.q='';want.on.clear();classes.clear();if(form&&form.q)form.q.value='';choose();if(form&&form.q){press();count();}}
+
+// What is asked for now, as plain data, and the same again after the page was loaded anew.
+const asked=()=>({q:want.q,on:[...want.on],classes:[...classes]});
+async function restore(v){
+  if(!v)return;reset();want.q=String(v.q||'');for(const k of v.on||[])if(CHIPS.some(c=>c[0]===k))want.on.add(k);for(const k of v.classes||[])if(GenesisStar.LETTERS.includes(k))classes.add(k);
+  if(want.on.has('alive')&&!living.length)await inhabited();choose();draw();dig(false);}
 
 // ---- the picture: a ball that turns, comes nearer and goes away -------------------------------------
 const canvas=document.createElement('canvas');canvas.className='far-planet';canvas.hidden=true;sky.append(canvas);
@@ -253,7 +276,7 @@ function rows(p){
   if(p.flux)row('Свет звезды',T('×{x} земного',{x:two(p.flux)}),MOD);
   row('Расстояние от нас',p.ly&&light(p.ly),'измерено');
   row('Звезда',esc([p.host,p.spectrum].filter(Boolean).join(', '))+(p.teff?`<small>${deg(p.teff)}</small>`:''));
-  row('Открыта',p.year+`<small>${esc(method(p))}<br>${esc(doc.lists.facility[p.facility]||'')}</small>`);
+  row('Открыта',p.year+`<small>${esc(method(p))}<br>${esc(doc.lists.facility[p.facility]||'')}${p.paper?'<br>'+esc(T('Статья об открытии: {d}.',{d:GenesisFound.date(T,p.year,p.paper)}).replace(/[.。]$/,'')):''}</small>`);
   return out.join('');
 }
 // Heat along a long orbit: the light falls with the square of the way, and what the air would warm up to with it. Air needs hours to follow, so this is a bound.
@@ -294,5 +317,5 @@ function paper(el,w){
   dress(el);const slot=el.querySelector('.tale');
   if(READ[p.id])fetch(`stories/${T.code}.json${window.GENESIS_V||''}`).then(r=>r.ok?r.json():{}).then(all=>{slot.innerHTML=(all[p.id]||[]).map(([h,...t])=>`<h3>${esc(h)}</h3>${t.map(x=>`<p>${esc(x)}</p>`).join('')}`).join('');}).catch(e=>console.warn(e));
 }
-return {view,paper,reset,get list(){return list;},get lead(){return suns.length?FIRST[0]:null;},has:w=>list.includes(w),find:id=>hosts.get(id)||byId.get(id)||null,take,seek(e,f){form=e;tell=f;draw();},speak(){for(const w of worlds)words(w);for(const w of lunar)GenesisInvented.words(w);for(const w of suns)told(w);if(w)view.caption=w.caption;draw();}};
+return {view,paper,reset,restore,get want(){return asked();},keep(w){guest=w;choose();count();return w;},get list(){return list;},get lead(){return suns.length?FIRST[0]:null;},has:w=>list.includes(w),find:id=>hosts.get(id)||byId.get(id)||null,take,seek(e,f){form=e;tell=f;draw();},speak(){for(const w of worlds)words(w);for(const w of lunar)GenesisInvented.words(w);for(const w of suns)told(w);mark();if(w)view.caption=w.caption;draw();}};
 };

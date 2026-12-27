@@ -44,7 +44,7 @@ const picture=u=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerr
 // A long text says its first thought at once, the rest is folded.
 const fold=t=>{const l=t.replace(/([.!?])\s+|([。！？])(?!$)/g,(m,a,b)=>(a||b)+'\n').split('\n');let n=1;const wide=/[\u3040-\u9fff]/.test(t),least=wide?34:80;while(n<l.length&&l.slice(0,n).join(' ').length<least)n++;const j=x=>x.join(wide?'':' ');
   return l.length-n<1?`<p>${esc(t)}</p>`:`<p>${esc(j(l.slice(0,n)))}</p><details><summary>${esc(T('Подробнее'))}</summary><p>${esc(j(l.slice(n)))}</p></details>`;};
-window.GenesisArticle=function(el,{gauges,worlds,family,visit,dive,view,ring,open,onpick,age}){
+window.GenesisArticle=function(el,{gauges,worlds,family,visit,dive,view,ring,open,onpick,age,found}){
   const box=el.parentNode,home=gauges.parentNode,after=gauges.nextSibling;let now=null,turn=0,life=null,time=null,watch=[],aged=false;
   const make=(cls,tag='nav')=>{const e=document.createElement(tag);e.className=cls;e.hidden=true;el.after(e);return e;},film=make('film glass'),dock=make('dock glass'),pins=make('pins','div');
   const scroller=()=>thin()?document.scrollingElement:el;
@@ -181,7 +181,7 @@ window.GenesisArticle=function(el,{gauges,worlds,family,visit,dive,view,ring,ope
   function clean(){stopGlide();clearTimeout(rest);kept=null;grown.disconnect();for(const f of watch)f();watch=[];if(life)life.close();life=time=null;if(aged){aged=false;if(!window.GenesisEpochs)age()(null);}clearTimeout(aim.wait);cancelAnimationFrame(run);cancelAnimationFrame(pinning);pins.hidden=film.hidden=true;list=[];current=null;posed=undefined;box.classList.remove('dense','aging');if(el.contains(gauges))home.insertBefore(gauges,after);el.textContent='';}
   async function show(w,species,at){          // at: the chapter to open, after a flight from it
     const me=++turn,same=now&&now.id===w.id;now=w;clean();if(!same)scroller().scrollTop=0;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
-    const top=part('opening','',`<h2></h2><p class="lead"></p>`,{film:{img:w.thumb,name:w.title}}),about=w.about||w.line||'';top.querySelector('h2').textContent=w.title;
+    const top=part('opening','',`<h2></h2><p class="lead"></p>`,{film:{img:w.thumb,name:w.title}}),about=[found&&found(w),w.about||w.line].filter(Boolean).join(' ');top.querySelector('h2').textContent=w.title;
     top.querySelector('.lead').outerHTML=fold(about).replace('<p>','<p class="lead">');list=[top];track();root.classList.add('paged');
     const [told,all,craft]=await Promise.all([json(`stories/${T.code}.json`),family(w),S.craft&&(w.solar||w.set==='solar')?json('craft/index.json').then(i=>i&&i[w.id]?json(`craft/${w.id}.json`):null):null]);if(me!==turn)return;
     const text=told&&(told[w.id]||told[w.like])||[],stops=STOPS[w.id]||[],spots=w.swarm?[]:(w.highlights||[]).map((h,i)=>({h,i,pose:h.lat!=null?[h.lat,h.lon,h.distanceKm||w.radiusKm]:h.go&&h.go.lat!=null?[...(h.mark||[h.go.lat,h.go.lon]),Math.max(h.go.distance/1000,w.radiusKm*.2)]:null})).filter(p=>p.h.text);
