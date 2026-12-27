@@ -64,7 +64,7 @@ async function solar(o) {
 // name. A second answer about the same planet stands a thousand astronomical units aside: out of sight, near enough for a short flight.
 // What the first body will ask for is asked for at once, beside the engine and not after it: two or three seconds of a first visit. grab() is fetch() that finds it.
 // The page may have asked before this file came: its answers lie in GENESIS_EARLY by whole address. Safari took a preloaded module a second time.
-const EARLY = window.GENESIS_EARLY || new Map(), whole = url => new URL(url, location.href).href, hurry = url => { url = whole(url); if (!EARLY.has(url)) EARLY.set(url, fetch(url).catch(() => null)); };
+const EARLY = window.GENESIS_EARLY || new Map(), whole = url => new URL(url, document.baseURI).href, hurry = url => { url = whole(url); if (!EARLY.has(url)) EARLY.set(url, fetch(url).catch(() => null)); };
 const grab = async url => { url = whole(url); const p = EARLY.get(url); EARLY.delete(url); const r = p && await p; return r && r.ok ? r : fetch(url); };
 // A site made by examples/site.py (lighten()) also has lighter files for a first visit and says so: the modules in brotli, a quarter less than what the
 // server sends, for browsers that open it themselves (Safari from 18.4, Firefox from 147), and maps of half the size for the first picture.
@@ -630,7 +630,7 @@ async function mount(canvas, o) {
   let unhand = () => {}, unhear = () => {}, dust = 0; const been = []; const pool = [], open = {}, waiting = [], packs = new Map(); let M = null, building = null, turn = 0, stones = null, layers = null, lying = false, mossy = false, hulls = null, grown = null, sunk = null, deepen = null; const came = {};      // came: how much of each wreck is here
   // Neighbours go to one worker: they stand on the same measured heights. Where those come over the net, tiles mostly wait, so more are on their way.
   const net = () => !!o.heights && ['earth', 'moon', 'mars'].some(n => open[names.indexOf(n)] === pool.length);
-  const peaksOf = id => o.heights && (id === 'moon' || id === 'mars') ? new URL((o.peaks || o.solar) + id + '/heights/', location.href).href : null;
+  const peaksOf = id => o.heights && (id === 'moon' || id === 'mars') ? new URL((o.peaks || o.solar) + id + '/heights/', document.baseURI).href : null;
   const hand = (face, level, x, y) => { const least = pool.reduce((a, b) => b.jobs < a.jobs ? b : a), own = pool[(face * 7 + level * 5 + (x >> 2) * 3 + (y >> 2) * 11) % pool.length]; return own.jobs <= least.jobs + 2 ? own : least; };
   let others_ = null, abroad = 0, crowded = 0, misted = 0;      // names of the other galaxies, in the order of galaxies.bin, while the scene holds them
   /// Bytes nobody asks for any more go back at once: left to the browser, those of whole pictures lie there together till it cleans up, and a phone counts them.
@@ -707,7 +707,7 @@ async function mount(canvas, o) {
     let open = !o.relief, begun = null; const begin = () => begun = begun || new Promise(ok => {
       if (!o.relief) return ok(); press = digger(); press.onerror = () => { flatten(); ok(); }; setTimeout(ok, 3000);
       press.onmessage = ({ data: m }) => { if (m.top !== undefined) { top = m.top; if (top < 0) { console.warn('world: ' + m.why); flatten(); } return ok(); } const q = pressing.get(m.relief); pressing.delete(m.relief); if (m.bytes) q[0]([m.bytes, m.by]); else { tired = performance.now() + 20000; q[1](new Error(m.why)); } };
-      press.postMessage({ press: new URL(o.relief, location.href).href, stay: o.lean ? 90 : 300 });
+      press.postMessage({ press: new URL(o.relief, document.baseURI).href, stay: o.lean ? 90 : 300 });
     }), opening = begin();
     opening.then(() => { open = true; });
     const tell = (t, w, id) => { if (!w.dead) w.postMessage(t.got ? { came: id, bytes: t.got[0], by: t.got[1] } : { came: id, why: t.why }); };
@@ -786,7 +786,7 @@ async function mount(canvas, o) {
     return w;
   };
   // The list of towns: no worker opens the Earth without it, and each asked for it only once it had the maps.
-  if (o.start === 'earth' && o.heights) archive.ask({ dead: true }, 0, new URL(o.cities + 'index.bin', location.href).href, 0, null, 0, 45000);
+  if (o.start === 'earth' && o.heights) archive.ask({ dead: true }, 0, new URL(o.cities + 'index.bin', document.baseURI).href, 0, null, 0, 45000);
   let light = 0; archive.opening.then(() => { light = Math.max(archive.top, 0); for (const w of [...pool, ...hired]) w.postMessage({ light }); });
   while (pool.length < few) pool.push(hire());
   // Craft: the cards of examples/craft and the daily feed of the working ones (site/feeds/orbits.yml). Files go into the engine's own store.
@@ -889,7 +889,7 @@ async function mount(canvas, o) {
   const opener = aside(() => written(`(${opens_})((${reads_})(${smaller}));`), 4000);
   /// A picture together with its levels packed for the card, {width, height, data, packed}, for lend(). src: an address or {data, width, height}; keep: the pixels too are wanted.
   /// Where the card knows no packing, the picture is narrower than 1024 or the worker fails, there are only the pixels and the scene does the rest.
-  const presser = aside(() => { const w = written(`(${presses_})((${reads_})(${smaller}), ${cuts_}, ${squares_});`); w.postMessage({ wasm: groundReady, at: new URL(HERE, location.href).href, pair: PAIR, etc: M._world_presses() === 2 ? 1 : 0 }); return w; }, o.lean ? 300 : 4000), press = async m => { await groundCode.catch(() => {}); return presser(m); };
+  const presser = aside(() => { const w = written(`(${presses_})((${reads_})(${smaller}), ${cuts_}, ${squares_});`); w.postMessage({ wasm: groundReady, at: new URL(HERE, document.baseURI).href, pair: PAIR, etc: M._world_presses() === 2 ? 1 : 0 }); return w; }, o.lean ? 300 : 4000), press = async m => { await groundCode.catch(() => {}); return presser(m); };
   const forCard = async (src, most = 1 << 20, keep = true, tall = false) => {
     if (typeof src !== 'string') { if (src.width < 1024 || !M._world_presses()) return src; try { return { ...src, packed: (await press({ data: src.data, width: src.width, height: src.height })).packed }; } catch (e) { return src; } }
     if (!M._world_presses()) return pixels(src, most); const file = await taken(src);
@@ -1002,7 +1002,7 @@ async function mount(canvas, o) {
       // The depths of the wrecks need the engine, the workers open the maps without waiting for it; no tile is asked for before they have both.
       if (id === 'earth') { deepen = body; engine.then(wrecks).then(({ deeps }) => { const m = opens.get(body); if (deeps && m) { m.deeps = deeps; tell({ sink: body, deeps }); } }).finally(() => { deepen = null; }); }
       if (first) coarse = body;
-      tell({ open: body, deeps: null, json: JSON.stringify(first ? { ...b.info, width: b.info.width / 2 } : b.info), ...q, rough: first, tracks: o.tracks[id] ? new URL(o.craft + o.tracks[id], location.href).href : null, lola: peaksOf(id), heights: o.heights && id === 'earth' ? new URL(o.heights, location.href).href : null, cities: new URL(o.cities, location.href).href });
+      tell({ open: body, deeps: null, json: JSON.stringify(first ? { ...b.info, width: b.info.width / 2 } : b.info), ...q, rough: first, tracks: o.tracks[id] ? new URL(o.craft + o.tracks[id], document.baseURI).href : null, lola: peaksOf(id), heights: o.heights && id === 'earth' ? new URL(o.heights, document.baseURI).href : null, cities: new URL(o.cities, document.baseURI).href });
     }
     open[body] = open[body] || 0;
     again(body); visited_(names[body]);
@@ -2363,13 +2363,13 @@ async function mount(canvas, o) {
   const card = () => canvas.getContext('webgl2'), MB = n => Math.round(n / 1e6);
   unhear = lostCard(canvas, {
     stop() { view.lost = 'context'; const g = card(); if (g && g.taken) g.taken(); if (M && M._world_sleep) M._world_sleep(1); },
-    hash: () => location.hash.slice(0, 200), build: () => String(window.GENESIS_V || ''), light: () => SPARE,
+    hash: () => (window.GenesisAddress ? GenesisAddress.here() : location.hash).slice(0, 200), build: () => String(window.GENESIS_V || ''), light: () => SPARE,
     place() { const q = view.state(); return { body: q.body, altitude: Math.round(q.altitude), lat: +q.lat.toFixed(5), lon: +q.lon.toFixed(5), tilt: Math.round(q.tilt), share: +q.share.toFixed(2), tiles: q.tiles, flying: q.flying }; },
     deep: () => view.under ? Math.round(view.under.depthM) : 0, card() { const g = card(); return g && g.diary ? g.diary() : 'none'; }, been: () => been.slice(-8),
     memory() { const m = view.memory(); return { memory: [MB(m.engine), ...m.workers.map(MB)], held: m.held }; },
     grains() { const g = card(); if (!g || !g.grains) return false; localStorage.setItem('genesis:no-grains', String(Date.now())); return true; },
   }, () => {
-    if (o.onLost) return o.onLost(); const next = afterLoss(); if (next.orbit) try { history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/@.*/, '')); } catch (x) { console.warn(x); }
+    if (o.onLost) return o.onLost(); const next = afterLoss(); if (next.orbit) try { const W = window.GenesisAddress; if (W) W.put(W.here().replace(/@.*/, '')); else history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/@.*/, '')); } catch (x) { console.warn(x); }
     if (next.open) setTimeout(() => location.reload(), 300);
   });
   await new Promise((ok, no) => {

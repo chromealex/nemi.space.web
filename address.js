@@ -9,6 +9,7 @@
 //   GenesisAddress.write(id, place)    the text after #
 //   GenesisAddress.same(a, b)          the same place and look; the true light goes on by itself and does not count
 //   GenesisAddress.near(places, world, place)   the known place that is on the screen, '' for none (examples/cards.py)
+//   GenesisAddress.way('#mars@…', root)     the address for the line of the browser and for links, without #;  .here()  what the line names, as '#…';  .put('#…', step)  writes it
 //   await GenesisAddress.stand(scene, place, still)    there at once, without a flight; still() false: the visitor wants something else
 //   await GenesisAddress.dress(scene, place, still)    the time of the year and the age, once the panels of the world stand
 //
@@ -109,5 +110,27 @@ async function dress(scene, p, still = () => true) {
   await stand(scene, p, still);
 }
 
-window.GenesisAddress = { VERSION, read, own, look, write, same, near, stand, round: round_, dress };
+// ---- the line of the browser ----
+// Inside the page a place is named by the text after # (route() of explore.js). In the line of the browser and in links it stands without #, for a
+// messenger never gets that part: p/mars, p/mars?@18.4,77.4,1200, p/titanic?@…, p/mars?atlas/<species>, and p/?<name> for what has no page of its own.
+// Those pages (examples/cards.py) lead back to #…, so a reload and every old link open the same. A local server, that of the application for the Mac too,
+// has no such pages: there # stays.
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/)/, root_ = () => new URL('.', document.baseURI).href;
+let extra = '';      // ?scene=old and its like, asked for by hand: they stay in the line, but no link for others takes them along
+/// The address of what h, '#mars@…', names. root: that of the site a link for others leads to; without it, the line of this page.
+function way(h, root) {
+  if (!root && !location.pathname.startsWith(new URL('p/', root_()).pathname)) extra = location.search.slice(1);
+  const at = root || root_(), more = root ? '' : extra, c = window.SITE && window.SITE.cards; h = h.replace(/^#/, '');
+  const to = (path, q) => { const all = [q && q.replace(/[&#%+\s"<>]/g, encodeURIComponent), more].filter(Boolean).join('&'); return at + path + (all ? '?' + all : ''); };
+  if (!h) return to(''); if (!c || LOCAL.test(at)) return to('') + '#' + h;
+  const atlas = /^atlas\/([^/]+)(\/.+)?$/.exec(h); if (atlas && c.worlds.includes(atlas[1])) return to('p/' + atlas[1], 'atlas' + (atlas[2] || ''));
+  if (c.worlds.includes(h) || c.pages.includes(h)) return to('p/' + h);
+  const { id, place } = read(h), k = place && (near(c.places, id, place) || c.worlds.includes(id) && id);
+  return k ? to('p/' + k, h.slice(id.length)) : to('p/', h);
+}
+/// What the page shows by its address, as '#…'; what put() wrote is kept in the history beside the line.
+const here = () => history.state && history.state.at != null ? history.state.at : location.hash;
+function put(h, step) { history[step ? 'pushState' : 'replaceState']({ at: h }, '', way(h)); }
+
+window.GenesisAddress = { VERSION, way, here, put, read, own, look, write, same, near, stand, round: round_, dress };
 })();

@@ -13,5 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#070b1d">
 <style>body{margin:0;background:#070b1d;color:#f3f6fb;font:18px/1.5 system-ui,sans-serif}a{color:inherit;display:block;padding:24px}</style>
-<script>location.replace('../'+location.search+(location.hash||'#earth@62.105,7.1,9000,68,90~1'))</script>
+<script>(()=>{const q=location.search.slice(1).split('&').filter(Boolean),t=(()=>{try{return decodeURIComponent(q[0]||'').replace(/=$/,'')}catch(e){return ''}})();let h='#earth@62.105,7.1,9000,68,90~1';
+if(/^(@|atlas(\/|$))/.test(t)){q.shift();h=t[0]==='@'?'#earth'+t:/^atlas/.test(t)&&'earth'?'#atlas/earth'+t.slice(5):'#'+t}
+location.replace('../'+(q.length?'?'+q.join('&'):'')+(location.hash||h))})()</script>
 </head><body><a href="../#earth@62.105,7.1,9000,68,90~1">Гейрангер-фьорд</a></body></html>

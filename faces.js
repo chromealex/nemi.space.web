@@ -15,7 +15,7 @@ function works(){
 const beside=jobs=>new Promise((ok,no)=>{
   const url=URL.createObjectURL(new Blob([`${draw};(${works})();`],{type:'text/javascript'})),w=new Worker(url),end=f=>x=>{w.terminate();URL.revokeObjectURL(url);f(x);};
   w.onerror=end(e=>no(new Error('faces: '+(e.message||'no worker'))));w.onmessage=end(e=>ok(e.data));
-  w.postMessage({files:['atlas/star.js','world/gas.js'].map(f=>new URL(f+(window.GENESIS_V||''),location.href).href),jobs:jobs.map(j=>[j,fine(j)])});
+  w.postMessage({files:['atlas/star.js','world/gas.js'].map(f=>new URL(f+(window.GENESIS_V||''),document.baseURI).href),jobs:jobs.map(j=>[j,fine(j)])});
 });
 window.GenesisFaces=async jobs=>{
   let out=jobs.map(()=>null);if(jobs.length&&window.OffscreenCanvas)try{out=await beside(jobs);}catch(e){console.warn(e);}
