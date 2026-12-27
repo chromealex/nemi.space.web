@@ -769,6 +769,7 @@ const openly=w=>{const day=seen_&&(!made(w)||w.invented)?seen_.line(w):'';
   return w.invented||w.moonlet?(day?day+' '+T('Поверхность и жизнь смоделированы.')+' ':(w.made||T(w.kids?'Смоделированная система':w.moonlet?'Смоделированный спутник':'Смоделированный мир'))+'. ')+w.line:[day,w.why||w.line].filter(Boolean).join(' ');};
 const name=w=>{$('#h1').textContent=w.title;$('#stage').textContent=openly(w);hide($('#about'),made(w));};
 function choose(w){
+  clearTimeout(late);      // whatever a filter was about to choose, this choice is newer
   if(standing&&w&&standing.id!==w.id)standing=null;if(!w||now===w)return;if(then&&then[1]!==w.id)back2();if(descent&&!descent.going&&ground(w)!==descent.w){descent=null;homeward();}const was=now&&ground(now);if(forge&&w.set!=='mine')forge.hide();if(w.group)opened.add(w.id);now=w;aboard(w);
   company(w);wheel.show(host.id);box.classList.toggle('bare',w.kind==='belt');
   const r=document.documentElement.style;r.setProperty('--star',`rgb(${starRGB(w.starK).map(c=>Math.round(c*.8+51))})`);
