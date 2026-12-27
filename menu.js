@@ -18,7 +18,7 @@ const SORTS = [
   ['sky', '[data-sky]', 'Космос', '<path d="M12 3c3 2.200 4.500 5.400 4.500 9.500L15 16H9l-1.500-3.500C7.500 8.400 9 5.200 12 3zM7.500 12L5 15.500V19l3.500-2.500M16.500 12l2.500 3.500V19l-3.500-2.500M12 18.500V21"/><circle cx="12" cy="9.500" r="1.500"/>'],
   ['places', '*', 'Места', '<path d="M12 21s6.500-6.300 6.500-11.300a6.500 6.500 0 0 0-13 0C5.500 14.700 12 21 12 21z"/><circle cx="12" cy="9.700" r="2.300"/>']];
 const ROW = ['out', 'own', 'light', 'beasts', 'places', 'sky'].map(s => SORTS.find(q => q[0] === s));      // as they stand in the row
-const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const CROSS = '<path d="M7 7l10 10M17 7L7 17"/>', icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
 const panel = document.createElement('section'); panel.className = 'menu-list glass window'; panel.id = 'menu-list'; panel.hidden = true; panel.innerHTML = '<header><h2></h2><input type="search" autocomplete="off" spellcheck="false" enterkeyhint="go"></header><p class="none" hidden></p>';
 const ways = document.createElement('nav'); ways.className = 'menu-ways'; ways.hidden = true;
@@ -41,11 +41,12 @@ function sort() {
 const pressed = b => b.getAttribute('aria-pressed') === 'true';
 function draw() {
   run = 0; settle(); sort(); const list = []; let html = '';
-  const alone = (b, d = '', s = '') => { html += `<button type="button" class="${s || 'one'}" data-at="${list.push(b) - 1}"${b.hasAttribute('aria-pressed') ? ` aria-pressed="${pressed(b)}"` : ''}${s === 'again' ? ` title="${esc(T('Ещё раз'))}"` : ''}>${d}<span>${esc(b.textContent)}</span></button>`; };
+  const alone = (b, d = '', s = '') => { html += `<button type="button" class="${s || 'one'}${s === 'again' && 'leave' in b.dataset ? ' leave' : ''}" data-at="${list.push(b) - 1}"${b.hasAttribute('aria-pressed') ? ` aria-pressed="${pressed(b)}"` : ''}${s === 'again' ? ` title="${esc('leave' in b.dataset ? T('Вернуться на орбиту') : T('Ещё раз'))}"` : ''}>${d}<span>${esc(b.textContent)}</span>${s === 'again' && 'leave' in b.dataset ? icon(CROSS) : ''}</button>`; };
   for (const [s, , name, d] of ROW) {
     const l = groups.get(s); if (!l) continue; if (!name) { l.forEach(b => alone(b, '', s === 'out' ? 'one out' : '')); continue; } if (l.length === 1) { alone(l[0], icon(d)); continue; }
     html += `<button type="button" class="way" data-way="${s}" aria-controls="menu-list" aria-expanded="${s === shown}">${icon(d)}<span>${esc(T(name))}</span><small>${esc(T.num(l.length))}</small></button>`;
-    const on = s !== 'light' && l.find(pressed); if (on) alone(on, '', 'again');      // whom one has chosen stays in the row: a second press leads on, as it did
+    const on = s !== 'light' && l.find(pressed); if (on) alone(on, '', 'again');      // whom one has chosen stays in the row: a second press leads on, as it did, or out again where its owner says so (data-leave)
+    for (const b of l) if ('beside' in b.dataset) alone(b, '', 'beside');      // the words over the row speak of it
   }
   if (shown && (groups.get(shown) || []).length < 2) close(); ways.items = list;
   if (html !== now) { const f = ways.contains(document.activeElement) && document.activeElement.dataset.way; now = html; ways.innerHTML = html; if (f) { const b = ways.querySelector(`[data-way="${f}"]`); if (b) b.focus({ preventScroll: true }); } } ways.hidden = !html;
@@ -70,7 +71,7 @@ panel.addEventListener('click', e => { if (e.target.closest('div>button')) close
 field.addEventListener('input', seek);
 field.addEventListener('keydown', e => { if (e.key === 'Escape') return; e.stopPropagation(); if (e.key !== 'Enter') return; e.preventDefault(); const b = (groups.get(shown) || []).find(b => !('off' in b.dataset)); if (b && field.value.trim()) b.click(); });
 addEventListener('pointerdown', e => { if (shown && !(e.target.closest && e.target.closest('#menu-list,.menu-ways'))) close(); }, true);
-addEventListener('keydown', e => { if (e.key !== 'Escape' || !shown) return; e.stopPropagation(); const s = shown; close(); const b = ways.querySelector(`[data-way="${s}"]`); if (b) b.focus({ preventScroll: true }); }, true);      // before the scene takes the key for the way to orbit
+addEventListener('keydown', e => { if (e.key !== 'Escape' || !shown) return; e.stopImmediatePropagation(); const s = shown; close(); const b = ways.querySelector(`[data-way="${s}"]`); if (b) b.focus({ preventScroll: true }); }, true);      // before the scene takes the key for the way to orbit
 addEventListener('genesis:leave', close); if (T.onchange) T.onchange(later);
 window.GenesisMenu = { open, close }; later();
 })();

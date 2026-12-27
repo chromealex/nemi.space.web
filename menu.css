@@ -5,7 +5,7 @@
 .spots .menu-ways span{overflow:hidden;text-overflow:ellipsis}.spots .menu-ways small{font-size:13px;font-weight:400;color:#c5cfe4;font-variant-numeric:tabular-nums}
 .spots .menu-ways button:hover{background-color:#4a5677}
 .spots .menu-ways button:is([aria-expanded=true],[aria-pressed=true]):is(button){background:#f3f6fb;color:#0a0f1f}.spots .menu-ways [aria-expanded=true] small{color:#46506a}
-.spots .menu-ways .again{max-width:210px}
+.spots .menu-ways .again{max-width:210px}.spots .menu-ways .leave{max-width:260px}.spots .menu-ways .leave svg{width:17px;height:17px;margin:0 -4px 0 -1px;stroke-width:2}
 @media(max-width:1360px){.spots .menu-ways{gap:6px}.spots .menu-ways button{gap:6px;padding:0 11px;font-size:14px}.spots .menu-ways svg{width:17px;height:17px;margin-left:-1px}}
 /* The list: its buttons are made by others, in one <div>; one sort is shown at a time. */
 .spots>div:not(.clock,.kinds,.film-years){display:none}

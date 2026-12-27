@@ -109,6 +109,8 @@ body:has(.explore.slim:not(.facts)) .build{display:none}
 .explore.slim>.lamp.ready~.skies{margin-left:52px}.explore.slim .skies>button{width:44px;height:44px}.explore.slim .lamp svg{width:26px;height:26px}.explore.slim .skies .row{bottom:52px}
 .explore.slim.pilot.going .spots{display:block!important;left:0;right:0;bottom:calc(var(--low) + var(--stick) + 12px);z-index:7}.explore.slim.pilot.going .spots .kinds>button{min-height:44px;padding:0 16px;font-size:14px}
 .explore.slim.pilot.going :is(.to-spots,.lamp,.spot,.here){visibility:hidden}
+/* Along with a rocket or a station (alien.js): the button that leads out stands in sight, over the sticks, without the lists beside it. */
+.explore.slim.pilot.aloft .spots{display:block!important;left:0;right:0;bottom:calc(var(--low) + var(--stick) + 12px);z-index:7}.explore.slim.aloft .menu-ways .way{display:none}.explore.slim.pilot.aloft .spots p{margin:0 12px 8px}.explore.slim.pilot.aloft :is(.to-spots,.lamp,.spot,.here){visibility:hidden}
 .explore.slim.pilot:has(.craft-panel:not([hidden])) :is(.sticks,.spot,.here,.foot,.lamp,.to-spots,.thermo){display:none!important}
 /* The clocks of a black hole and of Miller: one line, the whole panel by a press. */
 .explore.slim .g-fall .brief{display:flex;align-items:center;gap:6px;width:max-content;max-width:100%;min-height:40px;padding:0 14px 0 10px;border-radius:20px;font-size:14px;background:#161e34c9;box-shadow:var(--rim);white-space:nowrap;pointer-events:auto}.explore.slim .g-fall .brief span{font-weight:500;color:#d2d9e8;margin-left:6px}.explore.slim .g-fall .brief b:last-child{color:#ffc27d}.explore.slim .g-fall .brief[hidden]{display:none}
@@ -121,8 +123,8 @@ body:has(.explore.slim:not(.facts)) .build{display:none}
 .explore.slim.low:not(.pilot) .g-fall:not(.at,[hidden]){left:46%;right:calc(var(--r) + 104px);bottom:calc(var(--panel) + 4px)}
 .explore.slim.low.near .sets{visibility:hidden}
 .explore.slim.low.pilot{--row2:var(--low);--right2:calc(var(--r) + var(--stick) + 86px)}.explore.slim.low.pilot>.lamp.lamp{left:auto;right:var(--right2);bottom:var(--low)}.explore.slim.low.pilot>.lamp.ready~.skies{margin:0 52px 0 0}
-.explore.slim.low.pilot .to-spots{left:calc(var(--l) + 6px);bottom:calc(var(--low) + var(--stick) + 14px)}.explore.slim.low.pilot.going .spots{left:calc(var(--l) + var(--stick) + 10px);right:calc(var(--r) + var(--stick) + 10px);bottom:calc(var(--low) + 4px)}
-.explore.slim.low.pilot.going :is(.foot){visibility:hidden}.explore.slim.low.pilot .g-fall.at:not([hidden]){top:calc(var(--row) + 48px)}
+.explore.slim.low.pilot .to-spots{left:calc(var(--l) + 6px);bottom:calc(var(--low) + var(--stick) + 14px)}.explore.slim.low.pilot:is(.going,.aloft) .spots{left:calc(var(--l) + var(--stick) + 10px);right:calc(var(--r) + var(--stick) + 10px);bottom:calc(var(--low) + 4px)}
+.explore.slim.low.pilot:is(.going,.aloft) :is(.foot){visibility:hidden}.explore.slim.low.pilot .g-fall.at:not([hidden]){top:calc(var(--row) + 48px)}
 .explore.slim.low .craft-panel{--glass-r:22px;left:auto;right:var(--r);top:calc(6px + var(--t));bottom:calc(6px + var(--b));width:min(48vw,380px);max-height:none}
 .explore.slim.low.crafts:has(.craft-panel:not([hidden])) .lift{right:calc(var(--r) + min(48vw,380px) + 10px)}.explore.slim.low.crafts:has(.craft-panel:not([hidden])) :is(.tabs,.sound,.langs){visibility:hidden}
 .explore.slim.low.crafts:has(.craft-panel:not([hidden]))>:is(.daytime,.where){left:var(--l);right:auto;transform:none}.explore.slim.low.crafts:has(.craft-panel:not([hidden]))>.where{top:calc(var(--row) + 94px)}.explore.slim.low.crafts:has(.craft-panel:not([hidden]))>.detail{display:none}.explore.slim.low.crafts:has(.craft-panel:not([hidden])) .epochs{left:var(--l)!important}
