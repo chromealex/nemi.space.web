@@ -37,7 +37,7 @@ onmessage = async e => {
       if (!await work(n => g._sowing_step(n), 20)) return postMessage({ job: m.job, stopped: true }); return postMessage({ job: m.job, heap: g.HEAPU8.length, lines: g.UTF8ToString(g._sowing_lines()) });
     }
     if (m.trades) {
-      const p = text(m.numbers), who = text(m.who); let may; try { may = g._later_open(p, who, 0); } finally { g._free(p); g._free(who); } if (may && !await work(() => g._later_trade(), 1)) return postMessage({ job: m.job, stopped: true });
+      const p = text(m.numbers), who = text(m.who); let may; try { may = g._later_open(p, who, 0, 0); } finally { g._free(p); g._free(who); } if (may && !await work(() => g._later_trade(), 1)) return postMessage({ job: m.job, stopped: true });
       const n = may ? g._later_trades() : 0, at = n && g._later_lit(); return postMessage({ job: m.job, heap: g.HEAPU8.length, trades: g.HEAPU8.slice(at, at + n) });
     }
     if (m.later) {      // years of a people up to its engines, or one of the buildings of an age (LaterYard.cpp)

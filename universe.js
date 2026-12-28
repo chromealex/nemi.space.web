@@ -471,9 +471,11 @@ async function near() {
 }
 const lacks = (v, id) => (v.rest[id] || []).some(q => v.must[id].includes(q));
 const now_ = () => performance.now(), there = () => { const q = view.state(); return q.share >= .97 && !view.building; };
-/// What is left of a way down is told to the scene beforehand, so it gets the ground of it ready behind the picture that is seen. at(t): the spot of a second of it, long: how long it is; it is said again every ten seconds.
+/// What is left of a way down is told to the scene beforehand, so it gets the ground of it ready behind the picture that is seen. at(t): the spot of a second of it, long: how long it is; it is said again every four seconds, for
+/// what the film is past needs nothing any more. While the film stands the picture that stands has the whole line.
 let told_ = -1e9; function ahead(id, at, t, long) {
-  if (!view.route || !playing || t < -28 || t > long || now_() - told_ < 1e4) return; told_ = now_(); const way = []; for (let q = Math.max(t, 0); q < long; q += 1.5) way.push(at(q)); view.route(id, way);
+  if (!view.route) return; if (!playing) { if (told_ > 0) view.route(id, []); told_ = -1e9; return; }
+  if (t < -28 || t > long || now_() - told_ < 4000) return; told_ = now_(); const way = []; for (let q = Math.max(t, 0); q < long; q += 1.5) way.push(at(q)); view.route(id, way);
 }
 function neighbours() {
   const id = Object.keys(NEAR).find(k => s < C.TODAY[k][0] + C.TODAY[k][1]); if (!id) { part(); return false; } if (visit && (visit.kind !== 'near' || visit.made && !visit.made.includes(id))) part(); if (!visit && !calm && settled()) begin(near); const v = visit, [at, long] = C.TODAY[id], t = s - at, w = $('.mist'); if (w.style.opacity !== '0') w.style.opacity = '0';

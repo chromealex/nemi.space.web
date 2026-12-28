@@ -78,6 +78,7 @@ function reasons(k) {
   if (k.known) return [one('Что нашли', k.known, 'found'), ...k.guess ? [one('Чего не знаем', k.guess, 'guess')] : []].map(q => ({ ...q, text: q.text.replace(/^./, c => c.toUpperCase()).replace(/([^.!?。])$/, '$1' + (/[\u3040-\u30ff\u4e00-\u9fff]$/.test(q.text) ? '。' : '.')) }));
   if (REAL[k.file.split('.')[0]] && k.latin) return REAL[k.file.split('.')[0]].map(([a, b]) => one(a, b, 'known'));
   if (own) return [one('Главное', own, 'made'), ...k.body ? rules(k).slice(0, 4) : []];
+  if (k.wears) { const [hide, leather] = k.wears.map(n => n && T(n)); return [...k.line ? [one('Главное', k.line, 'model')] : [], { topic: T('Одежда'), from: 'model', text: hide ? T('Сшита из шкуры здешнего зверя: {a}.', { a: hide }) + (leather && leather !== hide ? ' ' + T('На ремни, сумку и обувь пошёл другой зверь: {b}.', { b: leather }) : '') : leather ? T('Одежды не носит. На шее зубы здешнего зверя: {b}.', { b: leather }) : T('Одежды не носит: своей кожи ему хватает.') }]; }      // of a people put together from parts (examples/world/PeopleWear.h)
   if (k.mind) return [...k.line ? [one('Главное', k.line, 'model')] : [], ...k.mind.map(thought)];      // of a people: what the model says of every part of its body (src/Upright.h, src/Minds.h)
   if (k.film) return [...k.line ? [one('Главное', k.line, 'film')] : [], one('Откуда он', 'Вид придуман для фильма. Тело, кожу и походку сделали мы.', 'film')];
   if (k.body) {

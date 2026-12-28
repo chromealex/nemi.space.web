@@ -89,6 +89,7 @@ body:has(.explore.slim:not(.facts)) .build{display:none}
 .explore.slim.low.pilot .thermo{right:calc(var(--r) + 150px);top:calc(var(--row) + 2px)}
 .explore.slim.low.pilot>.here{display:block;right:calc(var(--r) + var(--stick) + 22px);bottom:var(--low);width:56px}.explore.slim.low.pilot>.here[hidden]{display:none}
 .explore.slim.low.pilot>.spot{left:calc(var(--l) + var(--stick) + 22px);bottom:var(--low);max-width:calc(50% - var(--l) - var(--stick) - 54px)}.explore.slim.low.pilot .foot{bottom:var(--low)}
+@media not (pointer:coarse){.explore.slim.low.pilot .foot .guess{margin-bottom:62px}}      /* over the button of the keys, which a finger does not have */
 
 .explore.slim.pilot :is(.dive-panel,.sea-panel){left:var(--l);top:calc(var(--row) + 102px)}.explore.slim .dive-panel b{font-size:19px}.explore.slim .dive-read .p{font-size:15px}
 .explore.slim.pilot>.helm{left:0;right:0;transform:none;justify-content:center;bottom:calc(var(--low) + var(--stick) + 66px)}.explore.slim .helm .go{min-height:38px;font-size:13px}

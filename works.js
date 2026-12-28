@@ -153,8 +153,8 @@ function tell(w, y) {
   const it = plans.get(w.id), s = it && it.plan && (!it.plan.states || it.plan.states.length) && it.plan.at(y); if (!s) return; const p = Math.max(s.pressurePa, 1), rest = Math.max(0, 1 - (s.co2 + s.o2) / p);
   send('genesis:world', { then: true, was: null, meanC: Math.round(s.surfaceC), minC: null, maxC: null, pressurePa: s.pressurePa, gases: [['N₂', rest], ['O₂', s.o2 / p], ['CO₂', s.co2 / p]].filter(g => g[1] > 1e-3) });
 }
-/// Their city round the planet (world/CityShell.h), of today too: from orbit it is lights at night long before it covers the land.
-let lit = null; const lights = () => { const v = scene(), w = window.GenesisEpochs && GenesisEpochs.world, n = w && w.nation; if (!v || !v.shell) return; if (n && n.shell) { v.shell(w.id, n.shell, year); lit = w.id; } else if (lit) { v.shell(null); lit = null; } };
+/// Their towns from high up (world/TownLights.h) and later their city round the planet (world/CityShell.h), of today too.
+let lit = null; const lights = () => { const v = scene(), w = window.GenesisEpochs && GenesisEpochs.world, n = w && w.nation; if (!v || !v.shell) return; if (n && (n.shell || n.places)) { v.shell(w.id, n, year); lit = w.id; } else if (lit) { v.shell(null); lit = null; } };
 addEventListener('genesis:year', e => { year = e.detail.year; lights(); show(); }); addEventListener('genesis:nation', lights);
 
 // ---- words ----

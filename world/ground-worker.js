@@ -35,8 +35,8 @@ async function png(b) {
 }
 /// A tile of the archive, or `size` bytes of another file from `from` on (null: all of it), comes through the page, once for all workers (world.js, archive).
 const asked = new Map(); let ask = 0;
-const archive = (name, stop, turn, from, size, wait) => new Promise((f, g) => {
-  if (stop.signal.aborted) return g(OFF); const id = ++ask; asked.set(id, m => { asked.delete(id); if (m.why) g(new Error(m.why)); else f([new Uint8Array(m.bytes), m.by]); }); postMessage({ fetch: id, name, turn, from, size, wait }); stop.id = id;
+const archive = (name, stop, turn, from, size, wait, rank) => new Promise((f, g) => {
+  if (stop.signal.aborted) return g(OFF); const id = ++ask; asked.set(id, m => { asked.delete(id); if (m.why) g(new Error(m.why)); else f([new Uint8Array(m.bytes), m.by]); }); postMessage({ fetch: id, name, turn, from, size, wait, rank }); stop.id = id;
   stop.signal.addEventListener('abort', () => { if (asked.delete(id)) { postMessage({ unfetch: id }); g(OFF); } });
 });
 /// A piece of a file; from a server that knows no ranges the whole of it, once.
@@ -71,18 +71,20 @@ const unpack = () => {
     } catch (e) { postMessage({ relief: q.id, why: String(e && e.message || e) }); }
   })();
 };
-/// Whose downloads go first: the ground in the picture, then what stands on it, then what is only being got ready.
+/// Whose work and whose downloads go first.
 const plain = m => m.grow === 'cities' && m.face === 5 && m.level === 2;      // the houses without streets: thirty milliseconds, and the town stands
-const turnOf = m => plain(m) ? 0 : m.grow ? 1 : m.rank >= 1000 ? 2 : 0;
+const turnOf = m => plain(m) || m.rank < 100 ? 0 : m.rank < 200 ? 1 : m.rank < 1000 ? 2 : 3;      // by World::ask() and grow(): the ground too coarse to look at, the rest of it and what is large, small things, the way ahead
+/// A download goes as early as the first of those who wait for it, and later again when that one is no longer looked at.
+const weigh = all => { let turn = 9, rank = 1e9; for (const m of all) { turn = Math.min(turn, turnOf(m)); rank = Math.min(rank, m.rank); } if (!all.size || (turn === all.turn && rank === all.rank)) return; all.turn = turn; all.rank = rank; if (all.stop.id) postMessage({ hurry: all.stop.id, turn, rank }); };
 function bring(body, name, task) {
-  const key = body + ' ' + name; let t = loading.get(key); const all = users.get(key); if (t && !(all && all.stop.signal.aborted)) { if (all) { all.add(task); const turn = turnOf(task); if (turn < all.turn) { all.turn = turn; if (all.stop.id) postMessage({ hurry: all.stop.id, turn }); } } return t; }
-  const own = new Set([task]), stop = own.stop = new AbortController(); own.turn = turnOf(task);
+  const key = body + ' ' + name; let t = loading.get(key); const all = users.get(key); if (t && !(all && all.stop.signal.aborted)) { if (all) { all.add(task); weigh(all); } return t; }
+  const own = new Set([task]), stop = own.stop = new AbortController(); own.turn = turnOf(task); own.rank = task.rank;
   t = (async () => {
     if (name.startsWith('built/')) {      // where towns stand the ground is level (Cities.h)
       const n = name.slice(6), [j, i] = n.split('-').map(Number), b = squares.has(n) ? await single('world/' + name + '.png', 1440, 1440, own.turn) : new Uint8Array(0); held([b], p => ground._world_built(bodies[body], j, i, p, b.length)); return;
     }
     if (name.startsWith('lola/')) { const [, id, from, size] = name.split('/').map(Number), url = measured[body] + (name.split('/')[4] || 'heights.bin'), whole = e => { if (!/: 200$/.test(e && e.message)) throw e; return part(url, from, size); };      // a server that knows no ranges
-      const raw = await inflate(/^https:/.test(url) ? await archive(url, stop, own.turn, from, size, 45000).then(r => r[0], whole) : await part(url, from, size)); held([raw], p => ground._world_moon_piece(bodies[body], id, p, raw.length)); return; }
+      const raw = await inflate(/^https:/.test(url) ? await archive(url, stop, own.turn, from, size, 45000, own.rank).then(r => r[0], whole) : await part(url, from, size)); held([raw], p => ground._world_moon_piece(bodies[body], id, p, raw.length)); return; }
     if (name.startsWith('plot/')) {      // a piece of land as a satellite sees it (planet/Scars.h)
       const id = name.slice(5); let a = null, got; try { got = await load('plots/' + id + '.webp'); } catch (x) { if (!/: 4\d\d$/.test(x.message)) throw x; }      // a slow net is asked again, a missing file is not
       try { if (got) a = await pixels(new Blob([got[0]], { type: 'image/webp' })); } catch (x) { console.warn('plot ' + id + ': ' + x.message); }
@@ -95,7 +97,7 @@ function bring(body, name, task) {
       const [, x, y] = name.split('/').map(Number), b = await mapTile('transportation', 14, x, y, false, own.turn); held([b], p => ground._world_road(bodies[body], x, y, p, b.length)); return;
     }
     if (name.startsWith('ice/')) { const raw = await inflate((await load(measured[body] + name + '.bin'))[0]); held([name.slice(4), raw], (n, p) => ground._world_ice(bodies[body], n, p, raw.length)); return; }
-    const got = await archive(name + '.png', stop, own.turn), raw = got[0].length === 196608 ? got[0] : await png(got[0]), [, z, x, y] = name.split('/').map(Number); held([raw, got[1]], (p, n) => ground._world_terrain(bodies[body], z, x, y, p, raw.length, n));
+    const got = await archive(name + '.png', stop, own.turn, undefined, undefined, undefined, own.rank), raw = got[0].length === 196608 ? got[0] : await png(got[0]), [, z, x, y] = name.split('/').map(Number); held([raw, got[1]], (p, n) => ground._world_terrain(bodies[body], z, x, y, p, raw.length, n));
   })().finally(() => { if (loading.get(key) === t) { loading.delete(key); users.delete(key); } });
   loading.set(key, t); users.set(key, own); return t;
 }
@@ -283,13 +285,13 @@ function next() {
 }
 function drop(key) {
   const i = line.findIndex(m => m.key === key); if (i >= 0) { line.splice(i, 1); postMessage({ dropped: key }); return; }
-  for (const m of doing) if (m.key === key) { m.off = true; for (const all of users.values()) if (all.delete(m) && !all.size) all.stop.abort(); }
+  for (const m of doing) if (m.key === key) { m.off = true; for (const all of users.values()) if (all.delete(m)) { if (all.size) weigh(all); else all.stop.abort(); } }
 }
 onmessage = async e => {
   if ('wasm' in e.data) return boot(e.data.wasm);
   if (e.data.came) { const f = asked.get(e.data.came); if (f) f(e.data); return; }
   if (e.data.spare) { if (spare.length < 4) spare.push(e.data.spare); return; }
-  if (e.data.drop) return drop(e.data.drop); if (e.data.keep) { for (const m of line) if (m.key === e.data.keep) m.rank = e.data.rank; return; }
+  if (e.data.drop) return drop(e.data.drop); if (e.data.keep) { for (const list of [line, doing]) for (const m of list) if (m.key === e.data.keep) m.rank = e.data.rank; for (const all of users.values()) weigh(all); return; }
   const m = e.data;
   // The files of a body are taken apart by the browser alone: that goes on while ground.wasm is still on its way.
   if (m.pack !== undefined) {
@@ -314,14 +316,19 @@ onmessage = async e => {
   if (m.ask) { let ready = !!(await slot(m.ask)).old; if (!ready) try { const [b] = await load(m.kept), text = new TextEncoder().encode(JSON.stringify(m.stock)); ready = !held([text, b], (p, q) => g._world_descended_fits(p, text.length, q, b.length)); } catch (x) { ready = true; } postMessage({ job: m.job, ready }); return; }
   if (m.ahead) { const own = await slot(m.ahead); let ready = !!own.old; if (own.shelf && !ready) { await past(m.past); while (!held([own.text], p => g._world_descended_ahead(p, own.text.length, 2000))) await breathe(); ready = await shelve(own); } postMessage({ job: m.job, ready }); return; }
   // Animals that grew (Descended.h): who came of the choosing is brought first, one planet after another.
-  if ((m.breed || m.waters || {}).grown) await (lives.turn = lives.turn.then(() => chosen(m.breed || m.waters, m.kept, m.past)).catch(x => console.warn('lives: ' + x)));
+  if ((m.breed || m.waters || m.within || {}).grown) await (lives.turn = lives.turn.then(() => chosen(m.breed || m.waters || m.within, m.kept, m.past)).catch(x => console.warn('lives: ' + x)));
   // Animals by the numbers of a planet (Made.h): the list of kinds, or one of them whole.
   if (m.breed) {
     const text = new TextEncoder().encode(JSON.stringify(m.breed)); if (m.kind === undefined) { postMessage({ job: m.job, text: held([text, m.id], (p, id) => g.UTF8ToString(g._world_kinds(p, text.length, id))) }); return; }
+    if (m.inside) {      // what is under its skin (PeopleInside.h)
+      const o = held([text], p => g._world_inside(p, text.length, m.kind, m.inside)); if (!o) { postMessage({ job: m.job, why: 'not of parts' }); return; }
+      const [told, corners, faces] = [0, 1, 2].map(k => { const at = g._world_inside_part(o, k); return g.HEAPU8.slice(at, at + g._world_inside_size(o, k)); }); g._world_inside_drop(o); postMessage({ job: m.job, told: JSON.parse(new TextDecoder().decode(told)), corners, faces }, [corners.buffer, faces.buffer]); return;
+    }
     const o = held([text], p => g._world_creature(p, text.length, m.kind, m.size)); if (!o) { postMessage({ job: m.job, why: 'no such animal' }); return; }
     const [glb, ...pictures] = [0, 1, 2, 3].map(k => { const at = g._world_creature_part(o, k); return g.HEAPU8.slice(at, at + g._world_creature_size(o, k)); }); g._world_creature_drop(o); postMessage({ job: m.job, glb, pictures, size: m.size }, [glb, ...pictures].map(a => a.buffer)); return;
   }
   // Whose eyes there are to look through (GazeOf.h): JSON as text, empty where nobody knows.
+  if (m.within) { const n = new TextEncoder().encode(JSON.stringify(m.within)); postMessage({ job: m.job, text: held([n], p => g.UTF8ToString(g._world_within(p, n.length, m.kind, m.sea ? 1 : 0))) }); return; }
   if (m.gaze !== undefined) { const n = new TextEncoder().encode(m.gaze ? JSON.stringify(m.gaze) : ''); postMessage({ job: m.job, text: held([n, m.file || ''], (p, f) => g.UTF8ToString(g._world_gaze(p, n.length, m.kind, f))) }); return; }
   // The history of the people of a planet (NationLand.h) by its numbers, a text of JSON. In a worker of its own, which may be stopped at any moment.
   if (m.nation) { const n = new TextEncoder().encode(m.nation); postMessage({ told: held([n], p => g.UTF8ToString(g._world_nation(p, n.length, m.moons || 0))) }); return; }
@@ -384,6 +391,7 @@ onmessage = async e => {
   if (m.marsh !== undefined) { let place = ''; try { if (bodies[m.marsh] !== undefined) place = g.UTF8ToString(g._world_marsh(bodies[m.marsh], m.lat, m.lon)); } catch (x) { console.warn('marsh: ' + x.message); } postMessage({ marsh: m.marsh, place }); return; }
   if (m.told !== undefined) { let place = ''; try { if (bodies[m.told] !== undefined) place = g.UTF8ToString(g._world_place(bodies[m.told], m.lat, m.lon, m.step)); } catch (x) { console.warn('place: ' + x.message); } postMessage({ told: m.told, place }); return; }
   if (m.vistas !== undefined) { let list = []; try { if (bodies[m.vistas] !== undefined) list = JSON.parse(g.UTF8ToString(g._world_vistas(bodies[m.vistas], m.count))); } catch (x) { console.warn('vistas: ' + x.message); } postMessage({ vistas: m.vistas, list }); return; }
+  if (m.liveliest !== undefined) { let place = null; try { if (bodies[m.liveliest] !== undefined) place = JSON.parse(g.UTF8ToString(g._world_liveliest(bodies[m.liveliest], m.locked ? 1 : 0))); } catch (x) { console.warn('liveliest: ' + x.message); } postMessage({ liveliest: m.liveliest, place: place && place.kind ? place : null }); return; }
   const dig = (body, works) => held([works], p => g._world_dig(bodies[body], p, works.length));
   if (m.dig !== undefined) { dug[m.dig] = m.works; if (bodies[m.dig] !== undefined) dig(m.dig, m.works); return; }
   // A settlement of its people (TownshipOf.h): seconds the first time, for the whole of their history is told first.
@@ -395,9 +403,21 @@ onmessage = async e => {
     let land = null; try { if (bodies[m.village] !== undefined) { const text = new TextEncoder().encode(m.numbers), n = held([text], p => g._world_village(bodies[m.village], p, text.length, m.moons, m.index, m.year)); if (n) land = g.HEAPU8.slice(g._world_village_bytes(), g._world_village_bytes() + n); } } catch (x) { console.warn('village: ' + x.message); }
     postMessage({ village: m.village, land }); return;
   }
+  if (m.skytown !== undefined) {      // of a giant: no ground is asked for
+    let bytes = null; try { const text = new TextEncoder().encode(m.numbers), n = held([text], p => g._world_skytown(p, text.length, m.moons, m.index, m.year)); if (n) bytes = g.HEAPU8.slice(g._world_township_bytes(), g._world_township_bytes() + n); } catch (x) { console.warn('skytown: ' + x.message); }
+    postMessage({ skytown: m.skytown, bytes }, bytes ? [bytes.buffer] : []); return;
+  }
   if (m.township !== undefined) {
-    let bytes = null, works = null, seeds = []; try { if (bodies[m.township] !== undefined) { const text = new TextEncoder().encode(m.numbers), found = m.found || new Uint8Array(0), n = held([text, found], (p, q) => g._world_township(bodies[m.township], p, text.length, m.moons, m.index, m.year, m.way ?? -1, q, found.length, m.lean ? 1 : 0)); if (n) bytes = g.HEAPU8.slice(g._world_township_bytes(), g._world_township_bytes() + n), works = g.HEAPU8.slice(g._world_township_works_bytes(), g._world_township_works_bytes() + g._world_township_works()), seeds = Array.from({ length: g._world_seeds() }, (_, i) => g.HEAPU8.slice(g._world_seed(i), g._world_seed(i) + g._world_seed_size(i))); g._world_seeds_clear(); } } catch (x) { console.warn('township: ' + x.message); }
-    postMessage({ township: m.township, bytes, works, seeds, rules: g.UTF8ToString(g._world_form_rules()), heap: g.HEAPU8.length }, bytes ? [bytes.buffer, ...seeds.map(s => s.buffer)] : []); return;
+    let bytes = null, works = null, seeds = [], since = m.year, till = m.year; try { if (bodies[m.township] !== undefined) { const text = new TextEncoder().encode(m.numbers), found = m.found || new Uint8Array(0), n = held([text, found], (p, q) => (g._world_adrift(m.adrift ? 1 : 0), g._world_township(bodies[m.township], p, text.length, m.moons, m.index, m.year, m.way ?? -1, q, found.length, m.lean ? 1 : 0, m.wide || 0, m.quick ? 1 : 0))); since = g._world_township_since(); till = g._world_township_till(); if (n) bytes = g.HEAPU8.slice(g._world_township_bytes(), g._world_township_bytes() + n), works = g.HEAPU8.slice(g._world_township_works_bytes(), g._world_township_works_bytes() + g._world_township_works()), seeds = Array.from({ length: g._world_seeds() }, (_, i) => g.HEAPU8.slice(g._world_seed(i), g._world_seed(i) + g._world_seed_size(i))); g._world_seeds_clear(); } } catch (x) { console.warn('township: ' + x.message); }
+    postMessage({ township: m.township, since, till, bytes, works, seeds, rules: g.UTF8ToString(g._world_form_rules()), heap: g.HEAPU8.length }, bytes ? [bytes.buffer, ...seeds.map(s => s.buffer)] : []); return;
+  }
+  if (m.near !== undefined) {      // which settlement lies next to a place
+    let at = null; try { if (bodies[m.near] !== undefined) { const text = new TextEncoder().encode(m.numbers), index = held([text], p => g._world_near(bodies[m.near], p, text.length, m.moons, m.year, m.lat, m.lon)); if (index < -1) at = { index, off: g._world_near_off() }; } } catch (x) { console.warn('near: ' + x.message); }
+    postMessage({ near: m.near, at }); return;
+  }
+  if (m.toils !== undefined) {      // the machines of the town made last, one at a time
+    let bytes = null, all = 1; try { all = g._world_toils(); const n = all ? g._world_toils_size() : 0; if (n) bytes = g.HEAPU8.slice(g._world_toils_bytes(), g._world_toils_bytes() + n); } catch (x) { console.warn('toils: ' + x.message); }
+    postMessage({ toils: 1, all, bytes }, bytes ? [bytes.buffer] : []); return;
   }
   if (m.ware !== undefined) {      // one of what rolls and flies in the town made last, with all its small parts
     let bytes = null, many = 0; try { many = g._world_wares(); const n = m.ware < many ? g._world_ware(m.ware) : 0; if (n) bytes = g.HEAPU8.slice(g._world_ware_bytes(), g._world_ware_bytes() + n); } catch (x) { console.warn('ware: ' + x.message); }

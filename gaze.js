@@ -12,7 +12,7 @@ const view = () => { const s = window.GENESIS_EXPLORE && window.GENESIS_EXPLORE.
 const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.9"/></svg>';
 const el = document.createElement('div'); el.className = 'gaze'; el.hidden = true; el.innerHTML = `<button type="button" class="glass" aria-pressed="false">${EYE}</button><section class="glass" role="status" hidden><b></b><p></p><small></small></section>`; box.append(el);
 const [button, card] = el.children, OURS = 1.45e-4;      // OURS: half a pair of lines a good human eye still parts, radians
-let beast = null, told = null, worn = false, turn = 0, landed = null;      // told: what view.gaze() said of the one whose eyes these would be
+let beast = null, told = null, worn = false, turn = 0, landed = null;      // told: what view.eyesOf() said of the one whose eyes these would be
 
 /// What there is to say: how many colours, of which waves, how sharp, by night, and how much of it is known.
 function words(g) {
@@ -34,8 +34,8 @@ function show() {
 function off() { if (!worn) return; worn = false; const v = view(); if (v && v.eyes) v.eyes(null); }
 /// Asks anew whose eyes there are: whoever is followed, else the people of this world. Those who look elsewhere get their own eyes back.
 async function ask() {
-  const me = ++turn, v = view(), w = here(); off(); told = null; show(); if (!v || !v.gaze || !w || !landed) return; let got = null;
-  try { if (beast) got = await v.gaze({ file: beast.file }); else if (w.nation && window.GenesisWorks) { const numbers = window.GenesisWorks.numbers(w); got = numbers && await v.gaze({ numbers }); } } catch (e) { console.warn('gaze: ' + e.message); }
+  const me = ++turn, v = view(), w = here(); off(); told = null; show(); if (!v || !v.eyesOf || !w || !landed) return; let got = null;
+  try { if (beast) got = await v.eyesOf({ file: beast.file }); else if (w.nation && window.GenesisWorks) { const numbers = window.GenesisWorks.numbers(w); got = numbers && await v.eyesOf({ numbers }); } } catch (e) { console.warn('gaze: ' + e.message); }
   if (me === turn) { told = got; show(); }
 }
 function press() { if (!told) return; if (worn) off(); else { const v = view(); worn = !!v && !!v.eyes && v.eyes(told.view); } show(); }

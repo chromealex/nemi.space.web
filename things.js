@@ -104,8 +104,9 @@ function served(t) {
   return why;
 }
 const town = t => has(t.people) ? T(t.people > 3000 ? 'город, жителей: {n}' : 'поселение, жителей: {n}', { n: whole(t.people) }) : '';
+const FLESH = ['живая древесина', 'грибница', 'известь, как у кораллов', 'морские водоросли'], GROWN = ['Сросшиеся дома', 'Дома здесь выращены и срослись в одно тело. По общим жилам к ним идёт еда, а жители ходят из дома в дом, не выходя наружу.'];
 function building(t) {
-  const why = [], piece = PIECE[t.form], b = piece && !(t.form === 'heart' && t.what) ? piece : BUILT[t.what] || BUILT[ROLE[t.form] || t.form] || (/^(city|whole|hive)/.test(t.form) ? ['Часть города', 'Город один на всю сушу: он вырос из всех прежних.'] : ['Постройка', '']), age = t.year - t.built, inside = t.what && (!piece || t.form === 'heart');
+  const why = [], piece = PIECE[t.form], b = has(t.flesh) ? GROWN : piece && !(t.form === 'heart' && t.what) ? piece : BUILT[t.what] || BUILT[ROLE[t.form] || t.form] || (/^(city|whole|hive)/.test(t.form) ? ['Часть города', 'Город один на всю сушу: он вырос из всех прежних.'] : ['Постройка', '']), age = t.year - t.built, inside = t.what && (!piece || t.form === 'heart');
   if (b[1]) why.push(line('Зачем', b[1]));
   if (inside && has(t.least)) why.push(line('Почему здесь', 'Такую постройку ставят, когда в поселении не меньше {a} жителей. Одна служит примерно {b} жителям.', 'model', { a: whole(t.least), b: whole(t.each) }));
   if (inside && t.what !== 'home') why.push(...served(t));
@@ -113,7 +114,8 @@ function building(t) {
   if (inside && t.jobs) why.push(line('Работа', 'Мест для работы {a}, работают здесь {b}.', 'model', { a: whole(t.jobs), b: whole(t.workers || 0) }));
   if (has(t.hangs)) why.push(line('Висит', 'Пол поднят на {x} над землёй: дом держится на стволе.', 'model', { x: metres(t.hangs) }));
   if (t.below) why.push(line('Под землёй', 'Этажей под землёй: {n}.', 'model', { n: whole(t.below) }));
-  const read = t.built_ && window.GenesisBuilt && window.GenesisBuilt.read(t.built_); if (read && t.form !== 'light') why.push({ topic: T('Из чего'), text: read.lines.filter(q => !/^\s*$/.test(q)).slice(0, 4).join('. ') + (/^(ja|zh)/.test(T.code) ? '。' : '.'), from: 'model' });
+  if (FLESH[t.flesh]) why.push(line('Из чего', 'Стены живые: {x}.', 'model', { x: T(FLESH[t.flesh]) }), line('Почему так', 'Модель сравнила часы труда: растить дома вместе здесь дешевле, чем строить их по отдельности.'));
+  const read = !has(t.flesh) && t.built_ && window.GenesisBuilt && window.GenesisBuilt.read(t.built_); if (read && t.form !== 'light') why.push({ topic: T('Из чего'), text: read.lines.filter(q => !/^\s*$/.test(q)).slice(0, 4).join('. ') + (/^(ja|zh)/.test(T.code) ? '。' : '.'), from: 'model' });
   if (t.left || t.gone) why.push(line('Сейчас', 'Здесь больше никто не живёт, постройка разрушается.'));
   else if (has(t.done) && t.done < .98) why.push(line('Сейчас', 'Ещё строится, готово {x}.', 'model', { x: share(t.done) }));
   if (has(t.era) && ERA[t.era]) why.push(line('Время', 'У этого народа сейчас: {x}. История посчитана моделью от первых стоянок.', 'model', { x: T(ERA[t.era]) }));
@@ -196,6 +198,8 @@ function ground(t, w) {
   if (!(t.town && t.town !== 'field')) for (const [topic, list] of [['Из чего', mix(false)], ['Что растёт', mix(true)]]) if (list && !((mats || t.town) && topic === 'Что растёт')) why.push(line(topic, '{list}.', 'model', { list }));
   if (!(t.town && t.town !== 'field')) {
     const year = has(p.year) ? p.year : NaN, rain = n && n.rainMm;
+    if (!t.town && t.air && top === 'snow' && (t.white > .5 || p.snow > .5) && t.slope >= 30 && t.slope <= 60)
+      why.push(line('Лавина', 'Когда слой снега теряет опору, он скользит вниз и увлекает за собой другой снег. Модель показывает уклон и снег, но не рассчитывает момент схода.'));
     if (t.white > .5 && !(p.snow > .5)) why.push(line('Почему', 'Сейчас холодное время года, и здесь лежит снег. К теплу он растает.'));
     else if (top === 'snow' || top === 'ice') why.push(line('Почему', has(p.warmth) && p.warmth < 3 ? 'Здесь {t} в тёплое время года, поэтому снег и лёд не успевают растаять.' : 'Снега выпадает больше, чем успевает растаять.', 'model', { t: degrees(p.warmth || 0) }));
     else if (top === 'sand' && has(rain) && rain < 500) why.push(line('Почему', 'Осадков на планете всего {r} мм в год: растениям не хватает воды, и ветер гонит песок.', 'model', { r: whole(rain) }));
@@ -225,7 +229,7 @@ function sky(t, w) {
   if (q && q.mmH > .05) why.push(line('Осадки', 'Сейчас выпадает {x} мм в час.', 'model', { x: num(q.mmH) }));
   if (!(n && !(n.pressurePa > 100)) && w.air !== false) why.push(night ? line('Цвет', 'Звезда зашла, и воздух почти ничего не рассеивает: небо тёмное.') : line('Цвет', n && n.star && n.star.temperatureK < 4000 ? 'Воздух рассеивает синий свет сильнее красного. Звезда красная, {t} К, синего в её свете мало, и небо не такое синее, как наше.' : 'Воздух рассеивает синий свет сильнее красного, поэтому ясное небо днём синее, а у горизонта светлее.', n ? 'model' : 'known', { t: whole(n && n.star ? n.star.temperatureK : 0) }));
   else why.push(line('Цвет', 'Воздуха почти нет, рассеивать свет нечему, поэтому небо чёрное и днём.', n ? 'model' : 'known'));
-  return { name: T(cloudy ? 'Облака' : 'Небо'), sub: '', facts: [['Закрыто облаками', q && has(q.cover) ? share(Math.min(1, q.cover)) : ''], ['Ветер', q && has(q.speed) ? T('{x} м/с', { x: num(q.speed) }) : ''], ['Давление у земли', n && n.pressurePa > 100 ? T('{x} земного', { x: num(n.pressurePa / 101325, 2) }) : ''], ['Плотность воздуха', dense > .001 ? T('{x} кг/м³', { x: num(dense, 2) }) : '']], why };
+  return { name: T('Небо'), sub: '', facts: [['Закрыто облаками', q && has(q.cover) ? share(Math.min(1, q.cover)) : ''], ['Ветер', q && has(q.speed) ? T('{x} м/с', { x: num(q.speed) }) : ''], ['Давление у земли', n && n.pressurePa > 100 ? T('{x} земного', { x: num(n.pressurePa / 101325, 2) }) : ''], ['Плотность воздуха', dense > .001 ? T('{x} кг/м³', { x: num(dense, 2) }) : '']], why };
 }
 function disc(t) {
   const o = t.other || {}, why = [], wide = o.radiusKm && o.km ? 2 * Math.asin(Math.min(1, o.radiusKm / o.km)) * 180 / Math.PI : NaN;
@@ -235,13 +239,87 @@ function disc(t) {
 
 // Places that are drawn by hand of a scene and not grown by a model say so.
 const MADE = { camp: ['База поселенцев', 'Временная база: укрытия, склад, вышка и приборы.'], refuge: ['Убежище', 'Здесь пережидают рассвет, который сжигает всё снаружи. Ворота закрываются за десять минут до него.'], skytown: ['Город в облаках', 'Он держится на лёгком газе в толще воздуха: внизу слишком горячо и тесно от давления.'], isles: ['Парящая скала', 'Такие скалы придуманы для фильма: в природе камень не парит.'], stoneworks: ['Каменная кладка', 'Блоки стоят на своём весе. Размеры взяты с настоящей постройки.'], station: ['Боевая станция', 'Сделана по фильму «Звёздные войны».'], destroyer: ['Звёздный крейсер', 'Сделан по фильму «Звёздные войны».'], settlement: ['Здание базы', 'Часть базы поселенцев.'] };
-const made = t => { const m = MADE[t.layer]; return m ? { name: T(m[0]), sub: '', facts: [], why: [line('Что это', m[1], /^(isles|station|destroyer)$/.test(t.layer) ? 'film' : 'made')] } : null; };
+// The parts of what is built by hand: the camp and the base tell which of their things it is.
+const PART = {
+  camp: ['Жилой модуль', 'Склад', 'Теплица', 'Солнечные панели', 'Мачта связи', 'Метеостанция', 'Бак', 'Бур', 'Ящики', 'Ящики', 'Ящики', 'Вездеход', 'Посадочный модуль', 'Фонарь', 'Жилой модуль', 'Лаборатория', 'Шлюз', 'Круглый модуль', 'Дорожка', 'Сани', 'Флаг', 'Плавильная печь', 'Труба печи', 'Литейная', 'Кран', 'Каменные блоки', 'Рабочий стол', 'Баки', 'Маяк'],
+  settlement: { farm: ['Ферма', 'Дом и постройки фермы, которая собирает воду из воздуха.'], crawler: ['Ползущая крепость', 'Гусеничная машина, в которой живут и возят лом.'], shell: ['Дом из раковины', 'Жилище в большой раковине.'], house: ['Дом посёлка', 'Толстые стены держат прохладу днём и тепло ночью.'] },
+  stoneworks: { pyramid: ['Пирамида', 'Гробница фараона в Гизе. Ей около четырёх с половиной тысяч лет.'], sphinx: ['Большой сфинкс', 'Вырублен из цельной скалы рядом с пирамидами.'], wall: ['Великая Китайская стена', 'Кирпичная стена с зубцами и башнями, построена при династии Мин.'] },
+};
+const made = t => {
+  const m = MADE[t.layer] || ['Сооружение', 'Оно построено, а не выросло само. Подробнее модель о нём не говорит.'], film = /^(isles|station|destroyer)$/.test(t.layer) || t.layer === 'settlement' && t.part !== 'house', known = t.layer === 'stoneworks', p = PART[t.layer] && PART[t.layer][t.layer === 'camp' ? t.which : t.part];
+  const own = Array.isArray(p) ? p : p ? [p, ''] : m, why = [line('Что это', own[1] || m[1], film ? 'film' : known ? 'known' : 'made')];
+  return { name: T(own[0]), sub: own !== m && !known ? T(m[0]) : '', facts: [['Высота', has(t.high) ? metres(t.high) : ''], ['Ширина', has(t.wide) ? metres(t.wide) : '']], why };
+};
+
+// ---- a house, a bridge of the map of the Earth
+const USES = { unknown: 'Дом', flats: 'Многоквартирный дом', house: 'Жилой дом', office: 'Офисное здание', shop: 'Магазин', works: 'Промышленное здание', temple: 'Храм', hall: 'Общественное здание', shed: 'Небольшая постройка', canopy: 'Навес', left: 'Брошенный дом', bridge: 'Мост' };
+const STUFF = { plaster: 'штукатурка', brick: 'кирпич', concrete: 'бетон', glass: 'стекло', metal: 'металл', stone: 'камень', wood: 'дерево' };
+function house(t) {
+  const bridge = t.use === 'bridge', why = [line('Откуда', bridge ? 'Линия моста взята с карты OpenStreetMap. Опоры и пролёты достроила программа.' : 'Контур дома взят с карты OpenStreetMap. Её составляют люди по снимкам и обходам.', 'known')];
+  if (!bridge) {
+    if (STUFF[t.stuff]) why.push(line('Из чего', 'Стены в модели: {x}. Если на карте материал не указан, его выбирает программа по месту и размеру дома.', 'made', { x: T(STUFF[t.stuff]) }));
+    why.push(line('Высота', 'Высота или число этажей берутся с карты. Где их нет, программа ставит обычную высоту для таких домов в этой стране.', 'made'), line('Жители', 'Кто хозяин и сколько человек здесь живёт, карта не сообщает.', 'known'));
+  }
+  return { name: T(USES[t.use] || 'Дом'), sub: '', facts: [['Высота', metres(t.high)], ['Этажи', /^(flats|house|office)$/.test(t.use) && t.high > 2 ? '≈ ' + whole(Math.max(1, Math.round(t.high / 3.1))) : ''], ['Площадь под домом', !bridge && t.area ? T('{x} м²', { x: few(t.area) }) : '']], why };
+}
+
+// ---- models of real places (examples/planet/Landmarks.h). at: the place of the atlas that tells of it (places/earth.json); its card opens instead
+const LANDMARKS = {
+  basil: ['Собор Василия Блаженного', 'Построен при Иване Грозном в честь взятия Казани, освящён в 1561 году.'], notredame: ['Собор Парижской Богоматери', 'Его начали строить в 1163 году. После пожара 2019 года собор восстановили и открыли в декабре 2024 года.'], kremlin: ['Московский Кремль', 'Кирпичные стены и башни построены в конце XV века.'], eiffel: ['Эйфелева башня', 'Построена к Всемирной выставке 1889 года. Высота с антеннами 330 метров.'],
+  tokyotower: ['Токийская башня', 'Телебашня 1958 года высотой 333 метра.'], zojohall: ['Храм Дзодзёдзи', 'Буддийский храм в Токио, где похоронены шесть сёгунов Токугава.'], esb: ['Эмпайр-стейт-билдинг', 'Небоскрёб 1931 года. Почти сорок лет был самым высоким зданием в мире.'], chrysler: ['Крайслер-билдинг', 'Небоскрёб 1930 года со стальным шпилем.'], onewtc: ['Всемирный торговый центр 1', 'Самое высокое здание Нью-Йорка, открыто в 2014 году.'],
+  wtcmuseum: ['Мемориал 11 сентября', 'Два бассейна лежат на месте разрушенных башен-близнецов.'], oculus: ['Окулус', 'Вокзал и торговый центр Сантьяго Калатравы, открыт в 2016 году.'], lagos: ['Национальный театр в Лагосе', 'Построен к фестивалю африканского искусства 1977 года.'], westerkerk: ['Вестеркерк', 'Протестантская церковь XVII века в Амстердаме. В ней похоронен Рембрандт.'],
+  tverpalace: ['Путевой дворец в Твери', 'Построен в XVIII веке для остановок царской семьи по дороге из Петербурга в Москву.'], tvercathedral: ['Спасо-Преображенский собор в Твери', 'Собор взорвали в 1935 году и построили заново в XXI веке.'], tverchapel: ['Часовня в Твери', 'Модель сделана отдельно от карты.'], tverprince: ['Памятник Михаилу Тверскому', 'Конный памятник тверскому князю.'],
+  gum: ['ГУМ', 'Торговые ряды 1893 года со стеклянной крышей.'], museum: ['Исторический музей', 'Здание из красного кирпича, открыто для посетителей в 1883 году.'], kazan: ['Казанский собор на Красной площади', 'Собор снесли в 1936 году и восстановили в 1993 году.'], senate: ['Сенатский дворец', 'Построен в XVIII веке. Сейчас это резиденция президента России.'], necropolis: ['Некрополь у Кремлёвской стены', 'Мавзолей Ленина и могилы у стены.'], lobnoye: ['Лобное место', 'Каменное возвышение, с которого объявляли царские указы.'], minin: ['Памятник Минину и Пожарскому', 'Открыт в 1818 году на народные деньги.'], redsquare: ['Красная площадь', 'Главная площадь Москвы.'],
+  chaillot: ['Дворец Шайо', 'Построен к Всемирной выставке 1937 года.'], iena: ['Йенский мост', 'Мост через Сену к Эйфелевой башне, построен при Наполеоне.'], seine: ['Набережная Сены', 'Набережные Сены в Париже внесены в список Всемирного наследия.'], invalides: ['Дом инвалидов', 'Построен при Людовике XIV для старых солдат. Здесь гробница Наполеона.'], charlemagne: ['Памятник Карлу Великому', 'Конный памятник перед собором Парижской Богоматери.'], virgin: ['Статуя Девы Марии', 'Стоит у собора Парижской Богоматери.'],
+  gate: ['Мост «Золотые Ворота»', 'Подвесной мост 1937 года. Главный пролёт 1280 метров.'],
+};
+Object.assign(LANDMARKS, { zojogate: LANDMARKS.zojohall, wtcpool: LANDMARKS.wtcmuseum, varsovie: LANDMARKS.chaillot });
+const ATLAS = { nsc: 'chernobyl', chnpp: 'chernobyl', pripyatpark: 'chernobyl', energetik: 'chernobyl', moynaq: 'aral', moynaqsouth: 'aral', banqiao: 'banqiao', halifaxbell: 'halifax', vajont: 'vajont', bhopal: 'bhopal', beirutsilos: 'beirut', fukushima: 'fukushima', fukutanks: 'fukushima', fukutanksouth: 'fukushima', carmo: 'lisbon', portauprince: 'haiti', catalani: 'messina', apung: 'sumatra', rikuzentakata: 'tohoku', olema: 'sanfrancisco', yaodong: 'shaanxi', lakehurst: 'hindenburg', hindenburg: 'hindenburg', hindenburgsite: 'hindenburg', mesamota: 'tenerife', osutaka: 'jal123', saintpierre: 'pelee', armero: 'armero', armerowalls: 'armero', nyos: 'nyos', chebarkul: 'chelyabinsk', vredefort: 'vredefort' };
+const landmark = t => { const m = LANDMARKS[/^gate/.test(t.name) ? 'gate' : t.name] || ['Памятное место', 'Модель сделана отдельно от карты.']; return { name: T(m[0]), sub: '', facts: [['Высота', t.high > .5 ? metres(t.high) : '']], why: [line('Что это', m[1], /отдельно от карты/.test(m[1]) ? 'made' : 'known'), line('Модель', 'Эта модель сделана отдельно, по снимкам и чертежам. Соседние дома построены по карте.', 'made')] }; };
+
+// ---- all the rest there is to see: name, what it is, whose word that is
+const SEEN = {
+  grass: ['Трава', 'Из одного основания растут сразу несколько стеблей. На ветру они гнутся, а под ногами приминаются.'],
+  cloud: ['Облака', 'Мелкие капли или кристаллы рассеивают свет. Чем плотнее облако, тем хуже видно то, что за ним.'],
+  rain: ['Дождь', 'Капли падают, а ветер сносит их в сторону. Поэтому в полёте они оставляют косые следы.'],
+  tornado: ['Смерч', 'Вращающийся столб воздуха тянется от облака к поверхности. Внизу он поднимает пыль или брызги.'],
+  seaIce: ['Морской лёд', 'Море замерзает с поверхности. Ветер и течение раздвигают льдины, и между ними открывается вода.'],
+  berg: ['Айсберг', 'Обломок ледника, который дошёл до моря. Под водой почти девять десятых льда.', 'known'], drifter: ['Плавучий гигант', 'Огромное животное, которое держится у поверхности и не спешит.'], spire: ['Известковая башня', 'Горячая вода выносит известь, и та оседает вокруг струи. Так за долгое время вырастает башня.'], pillar: ['Башня до облаков', 'Её построили жители. Она выше любого дома и видна издалека.', 'made'],
+  steam: ['Столб пара', 'Горячая вода выходит из-под земли и на холоде превращается в пар.'], smoke: ['Столб дыма', 'Дым поднимается, пока он теплее воздуха вокруг, а потом стелется.'], machine: ['Рабочая машина', 'Она работает там, где модель нашла для неё дело: копает, возит или строит.', 'made'], ridger: ['Гребнеспин', 'Огромный зверь, который ходит под поверхностью и поднимается наверх спиной.', 'made'], sandworm: ['Песчаный червь', 'Огромный червь, который движется в песке. Он сделан по книгам и фильмам о Дюне.', 'film'],
+  chimney: ['Чёрный курильщик', 'Из дна бьёт горячая вода с растворёнными металлами. На холоде они оседают и строят трубу.', 'known'], seep: ['Выход тёплой воды', 'Тёплая вода сочится со дна, и у неё живут бактерии.', 'known'], pillow: ['Подушечная лава', 'Лава, вытекшая под водой, быстро застывает снаружи и ложится округлыми подушками.', 'known'], lava: ['Лавовое озеро', 'Расплавленная порода стоит в жерле. Тёмная корка на ней всё время лопается.', 'known'], lavajet: ['Фонтан лавы', 'Газ выходит из расплава и выбрасывает его вверх, как пену из бутылки.', 'known'], ash: ['Столб пепла', 'Горячий газ с пеплом легче воздуха вокруг и поднимается, пока не остынет.', 'known'],
+  porch: ['Вход в пещеру', 'За этим входом начинается пещера, в неё можно войти.', 'made'], flyer: ['Летающая машина', 'Жители летают на таких по городу.'], ring: ['Кольца', 'Это не сплошной диск, а множество отдельных глыб и крупинок. Каждая летит вокруг планеты сама.', 'known'], wreck: ['Затонувший корабль', 'Модель стоит на настоящем месте крушения.', 'made'], passer: ['Прохожий', 'Людей на улицы ставит программа. Это никто из настоящих жителей.', 'made'], street: ['Уличный предмет', 'Такие вещи есть на улицах города. Место для этой выбрала программа по ширине улицы.', 'made'],
+  trunk: ['Поваленный ствол', 'Дерево свалил взрыв. Стволы лежат вершинами в ту сторону, куда шла ударная волна.', 'known'], sitter: ['Обитатель дна', 'Живёт на дне и почти не сходит с места.'],
+};
+// Things of a street, in the order of town::Thing (examples/planet/Street.h).
+const STREET = ['Легковая машина', 'Легковая машина', 'Легковая машина', 'Старая машина', 'Внедорожник', 'Фургон', 'Грузовик', 'Автобус', 'Фонарь', 'Фонарь', 'Светофор', 'Скамейка', 'Урна', 'Скамейка', 'Урна', 'Мусорный бак', 'Мусорный бак', 'Столбик', 'Столбик', 'Велосипед', 'Стойка для велосипедов', 'Остановка', 'Остановка', 'Дорожный знак', 'Шкаф с проводами', 'Люк', 'Решётка стока', 'Афишная тумба', 'Киоск', 'Почтовый ящик', 'Пожарный гидрант', 'Торговый автомат', 'Столб', 'Провода', 'Столик кафе', 'Стул кафе', 'Зонт кафе', 'Кадка с растением', 'Дорожный конус', 'Мешки с мусором', 'Вывеска', 'Вывеска', 'Светофор', 'Мотороллер', 'Решётка у дерева', 'Перила', 'Перила', 'Ограждение', 'Живая изгородь', 'Клумба'];
+const CRAFT = { stage: ['Ступень ракеты', 'Разгоняет корабль и возвращается, чтобы лететь снова.'], carrier: ['Транспортная платформа', 'Возит ступени от завода к старту.'], nose: ['Носовой обтекатель', 'Закрывает груз от встречного воздуха.'], load: ['Груз ракеты', 'Его выводят на орбиту.'], ferry: ['Челнок', 'Возит людей и грузы между поверхностью и станцией.'], satellite: ['Спутник связи', 'Передаёт вести через полпланеты.'], building: ['Корабль на стапеле', 'Его собирают на орбите: с поверхности такой не поднять целиком.'], dock: ['Стапель', 'Здесь на орбите собирают большие корабли.'], starship: ['Большой корабль', 'Он не садится на планету и живёт в космосе.'], pad: ['Космодром', 'Отсюда поднимаются ракеты жителей.'] };
+function seen(t) {
+  const m = t.what === 'craft' ? CRAFT[t.part] || CRAFT.pad : SEEN[t.what]; if (!m) return null; const own = t.name && t.what === 'sitter', why = [], facts = [['Длина', has(t.long) ? metres(t.long) : ''], ['Высота', has(t.high) && t.high > .01 ? metres(t.high) : ''], ['Ширина', has(t.wide) ? metres(t.wide) : ''], ['Размер', has(t.size) ? metres(t.size) : '']];
+  why.push(own && t.line ? line('Кто это', t.line) : line('Что это', m[1], m[2] || 'model'));
+  let name = m[0];
+  if (t.what === 'grass' && t.mown) name = 'Газон';
+  if (t.what === 'cloud') facts.push(['Нижняя граница облаков', has(t.base) && t.base >= 0 ? metres(t.base) : ''], ['Закрывают свет', has(t.dense) ? share(t.dense) : '']);
+  if (t.what === 'rain') {
+    name = ({ methane: 'Метановый дождь', acid: 'Кислотный дождь', ammonia: 'Аммиачный дождь' })[t.weather && t.weather.kind] || name;
+    facts.push(['Осадки', has(t.mmh) ? T('{x} мм/ч', { x: few(t.mmh) }) : ''], ['Скорость падения', has(t.speed) ? T('{x} м/с', { x: few(t.speed) }) : '']);
+  }
+  if (t.what === 'tornado' && t.sea) name = 'Водяной смерч';
+  if (t.what === 'seaIce') facts.push(['Над водой', has(t.over) ? metres(t.over) : ''], ['Глубина', has(t.depth) ? metres(t.depth) : ''], ['Доля льда', has(t.cover) ? share(t.cover) : '']);
+  if (t.what === 'berg') { facts.push(['Над водой', metres(t.over)]); if (t.shelf) why.push(line('Форма', 'Вершина плоская: он откололся от шельфового ледника.', 'known')); }
+  if (t.what === 'ring') { facts.length = 0; facts.push(['Внутренний край', T('{x} км', { x: whole(t.inner / 1000) })], ['Внешний край', T('{x} км', { x: whole(t.outer / 1000) })], ['Закрывают свет', share(t.dense)]); }
+  if (t.what === 'craft') why.push(line('Почему есть', 'История этого народа в модели дошла до полётов в космос.'));
+  if (t.what === 'flyer') { facts.push(['Мест', has(t.seats) ? whole(t.seats) : ''], ['Скорость сейчас', t.pace ? T('{x} км/ч', { x: whole(t.pace * 3.6) }) : T('стоит')]); why.push(line('Почему такая', 'Модель подобрала размер, винты и крылья по тяжести, плотности воздуха и весу жителей.')); }
+  if (t.what === 'street' && t.goes) facts.push(['Сейчас', T('едет')]);
+  if (t.what === 'machine') facts.push(['Работников', t.hands ? whole(t.hands) : '']);
+  if (t.what === 'wreck') facts.push(['Глубина', has(t.depth) ? metres(Math.abs(t.depth)) : '']);
+  return { name: T(own ? t.name : t.what === 'street' && STREET[t.thing] || name), sub: own ? t.latin || '' : '', facts, why };
+}
 
 window.GenesisThings = {
   of(t, world) {
-    if (!t) return null; const w = world || {}, q = { ...t, built_: t.fabric }, r = { plant, stone, building, carrier, ground, water, sky, disc, made, mast: t => small('Мачта с нитью', 'Она держит нить, по которой ходят грузы. Дороги по земле не нужны.', t, [['Высота', metres(t.high)]]), mouth: t => small('Вход в подземную дорогу', 'Отсюда грузы уходят под землю и выходят в другом месте поселения.', t), held, person, tame, clinker: () => ({ name: T('Сборщик лома'), sub: '', facts: [], why: [line('Кто это', 'Маленький народ в плащах с капюшоном. Они собирают лом и чинят его.', 'made')] }) }[t.kind];
+    if (!t) return null; const w = world || {}, q = { ...t, built_: t.fabric }, r = { plant, stone, building, carrier, ground, water, sky, disc, made, house, landmark, seen, mast: t => small('Мачта с нитью', 'Она держит нить, по которой ходят грузы. Дороги по земле не нужны.', t, [['Высота', metres(t.high)]]), mouth: t => small('Вход в подземную дорогу', 'Отсюда грузы уходят под землю и выходят в другом месте поселения.', t), held, person, tame, clinker: () => ({ name: T('Сборщик лома'), sub: '', facts: [], why: [line('Кто это', 'Маленький народ в плащах с капюшоном. Они собирают лом и чинят его.', 'made')] }) }[t.kind];
     const c = r && r(q, w); if (!c) return null; return { ...c, side: t.outline ? { outline: t.outline, along: t.along, up: t.up, wide: !/^(carrier|person|tame)$/.test(t.kind) } : null, facts: c.facts.filter(f => f[1]).map(([a, b]) => [T(a), b]), why: c.why.filter(q => q.text) };
-  }, TREES, FORMS, BUILT, CARRY, MADE, TRADES, CASTES, ROOM, VESSEL, LOAD,
+  }, TREES, FORMS, BUILT, CARRY, MADE, PART, USES, STUFF, LANDMARKS, ATLAS, SEEN, STREET, CRAFT, TRADES, CASTES, ROOM, VESSEL, LOAD,
 };
 
 // The card. The camera stays where it is; the place of the press is marked by the words alone.
@@ -249,6 +327,15 @@ const need = (name, src) => window[name] ? Promise.resolve() : window.GENESIS_LO
 const dress = () => { if (!document.querySelector('link[href*="craft/craft.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'craft/craft.css' + (window.GENESIS_V || ''); document.head.append(l); } return need('GenesisSheet', 'craft/sheet.js'); };
 window.GenesisCards = (canvas, { view, world }) => {
   const box = canvas.closest('.explore') || canvas.parentElement, panel = document.createElement('aside'); panel.className = 'craft-panel beast-panel thing-panel'; panel.hidden = true; panel.setAttribute('aria-live', 'polite'); box.append(panel);
+  const frame = document.createElement('div'); frame.className = 'thing-frame'; frame.hidden = true; canvas.after(frame);
+  // Four corners round the whole of the thing, as long as its card is open. What goes about without a number is marked where it was pressed, for a moment.
+  let held_ = null; const GOES = /^(carrier|held)$/, MOVES = /^(flyer|passer|machine|drifter|ridger|sandworm|craft|tornado)$/;
+  const mark = t => { const own = t && (t.kind === 'person' || t.kind === 'tame') && t.id; held_ = t && view.frameOf && (own || t.mark) ? { id: own || 0, at: t.mark, until: own || !(GOES.test(t.kind) || t.goes || MOVES.test(t.what)) ? Infinity : performance.now() + 1600 } : null; if (!held_) frame.hidden = true; };
+  const ring = () => {
+    const b = held_ && performance.now() < held_.until && view.frameOf(held_.id, held_.at); if (!b || b[2] < 0 || b[3] < 0 || b[0] > 1 || b[1] > 1) { frame.hidden = true; return; }
+    const W = canvas.clientWidth, H = canvas.clientHeight, pad = 6, least = 26; let [l, t, r, d] = [b[0] * W - pad, b[1] * H - pad, b[2] * W + pad, b[3] * H + pad]; const x = Math.max(least - r + l, 0) / 2, y = Math.max(least - d + t, 0) / 2; l = Math.max(l - x, 4); r = Math.min(r + x, W - 4); t = Math.max(t - y, 4); d = Math.min(d + y, H - 4);
+    if (r - l < 8 || d - t < 8) { frame.hidden = true; return; } frame.hidden = false; frame.style.cssText = `width:${(r - l).toFixed(1)}px;height:${(d - t).toFixed(1)}px;transform:translate(${l.toFixed(1)}px,${t.toFixed(1)}px)`;
+  };
   let shown = null, asked = 0; const others = () => [window.GenesisCraft && window.GenesisCraft.fleet, window.GenesisPlaces && window.GenesisPlaces.atlas].filter(f => f && f.panel && !f.panel.hidden);
   function card(keep) {
     const S = window.GenesisSheet, c = shown && S && window.GenesisThings.of(shown.thing, shown.world); if (!c) { close(); return; }
@@ -258,6 +345,7 @@ window.GenesisCards = (canvas, { view, world }) => {
   /// A thing of view.thingAt(); its words come in a moment, and what the workers know of the place a little later.
   async function open(t) {
     const me = ++asked, id = t.body || view.state().body; for (const o of others()) o.close(); for (const p of document.querySelectorAll('.plane-panel:not([hidden]) [data-do=close], .beast-panel:not(.thing-panel):not([hidden]) [data-do=close]')) p.click();
+    mark(t); const place = t.kind === 'landmark' && ATLAS[t.name]; if (place && window.GenesisPlaces && window.GenesisPlaces.open(place, false)) { close(); mark(t); if (held_) held_.until = performance.now() + 6000; return; }
     const more = Promise.resolve(view.thingOf ? view.thingOf(t) : t).catch(e => { console.warn('things.js: ' + e.message); return t; }), about = Promise.resolve(world(id)).catch(() => ({ id }));
     await Promise.all([dress(), need('GenesisWhy', 'why.js'), t.outline ? need('GenesisBeside', 'beside.js') : null, t.kind === 'building' ? need('GenesisBuilt', 'atlas/built.js').catch(() => {}) : null]); const w = await about; if (me !== asked) return;
     const soon = new Promise(ok => setTimeout(ok, 350, null)), first = await Promise.race([more, soon]); if (me !== asked) return; shown = { thing: first || t, world: w, body: id }; card(); if (!shown) return; box.classList.add('crafts'); if ((window.GENESIS_TALL||(window.GENESIS_TALL=matchMedia('(max-width:820px),(max-width:1100px) and (orientation:portrait)'))).matches) scrollTo(0, 0);
@@ -266,10 +354,10 @@ window.GenesisCards = (canvas, { view, world }) => {
   /// Who lives there goes on with their day: the card says what they do now, until they are out of sight.
   function follow_() { const t = shown.thing; if (t.kind !== 'person' || t.gone_ || !view.personOf) return; const now = view.personOf(t.id); if (!now) { t.gone_ = true; return; } const news = ['act', 'aim', 'talks', 'meets', 'load', 'full'].some(k => now[k] !== t[k]); if (!news) return; for (const k of ['act', 'aim', 'talks', 'meets', 'load', 'full']) t[k] = now[k]; card(true); }
   let last = 0;
-  function close() { asked++; if (!shown) return; shown = null; panel.hidden = true; if (!others().length) box.classList.remove('crafts'); }
+  function close() { asked++; mark(null); if (!shown) return; shown = null; panel.hidden = true; if (!others().length) box.classList.remove('crafts'); }
   panel.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.do === 'close') close(); };
   const esc = e => { if (e.key !== 'Escape' || !shown || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return; e.preventDefault(); e.stopImmediatePropagation(); close(); }; addEventListener('keydown', esc, true);
   T.onchange(() => setTimeout(() => { if (shown && !panel.hidden) card(true); }, 0));
-  return { open, close, get shown() { return shown; }, tick() { if (shown) { const s = view.state(); if (s.flying || s.body !== shown.body) close(); else if (performance.now() - last > 700) { last = performance.now(); follow_(); } } }, dispose() { close(); removeEventListener('keydown', esc, true); panel.remove(); } };
+  return { open, close, get shown() { return shown; }, tick() { if (held_) ring(); if (shown) { const s = view.state(); if (s.flying || s.body !== shown.body) close(); else if (performance.now() - last > 700) { last = performance.now(); follow_(); } } }, dispose() { close(); removeEventListener('keydown', esc, true); panel.remove(); frame.remove(); } };
 };
 })();
