@@ -1,2 +1,2 @@
-3389b6cdf8e9cb0b1cd9f1c93578b2eb8d659e9e
+09b4c278 (site files of the scene from claude/project-thread-encaop, main edda8d326)
 engine fc8e3ad4c703b5b8d9988164e8600ad077d00c61

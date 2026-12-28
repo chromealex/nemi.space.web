@@ -230,20 +230,26 @@ async function landmark(body, kind, detail, i, y, task) {
 // 4096 x 2048, and a browser clears them away when it likes. They go to the others as blobs: one copy that lies with the browser.
 async function strips(blob, most, tones) {
   const im = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), k = Math.min(1, most / im.width), w = Math.floor(im.width * k), h = Math.floor(im.height * k), H = Math.min(h, 256), c = new OffscreenCanvas(w, H), g = c.getContext('2d', { willReadFrequently: true }), out = [], hues = [], apart = tones && !(w & 1) && !(h & 1);
-  for (let y = 0; y < h; y += H) {
-    const n = Math.min(H, h - y); g.clearRect(0, 0, w, H); g.drawImage(im, 0, -y, w, h); const p = g.getImageData(0, 0, w, n).data;
-    if (apart) {      // planet::Tones: the tone of every pixel, the hue of every two by two
-      const o = new Uint8Array(w * n), c = new Uint8Array(w * n / 2);
-      for (let i = 0, j = 0; j < o.length; i += 4, j++) o[j] = .299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2] + .5;
-      for (let v = 0, k = 0; v < n; v += 2) for (let u = 0; u < w; u += 2, k += 2) {
-        const a = 4 * (v * w + u), b = a + 4 * w, R = p[a] + p[a + 4] + p[b] + p[b + 4], G = p[a + 1] + p[a + 5] + p[b + 1] + p[b + 5], B = p[a + 2] + p[a + 6] + p[b + 2] + p[b + 6];
-        c[k] = Math.min(255, (-.168736 * R - .331264 * G + .5 * B) / 4 + 128.5); c[k + 1] = Math.min(255, (.5 * R - .418688 * G - .081312 * B) / 4 + 128.5);
+  try {
+    for (let y = 0; y < h; y += H) {
+      const n = Math.min(H, h - y); g.clearRect(0, 0, w, H); g.drawImage(im, 0, -y, w, h); const p = g.getImageData(0, 0, w, n).data;
+      // The packed bytes fit in the front of the same strip. Use Uint8Array: tones truncate after rounding with +.5.
+      const o = new Uint8Array(p.buffer, p.byteOffset, w * n * (apart ? 1 : 3));
+      if (apart) {      // Read every two by two before the tone overwrites any of their colours.
+        const hue = new Uint8Array(w * n / 2);
+        for (let v = 0, k = 0; v < n; v += 2) for (let u = 0; u < w; u += 2, k += 2) {
+          const a = 4 * (v * w + u), b = a + 4 * w, R = p[a] + p[a + 4] + p[b] + p[b + 4], G = p[a + 1] + p[a + 5] + p[b + 1] + p[b + 5], B = p[a + 2] + p[a + 6] + p[b + 2] + p[b + 6];
+          hue[k] = Math.min(255, (-.168736 * R - .331264 * G + .5 * B) / 4 + 128.5); hue[k + 1] = Math.min(255, (.5 * R - .418688 * G - .081312 * B) / 4 + 128.5);
+        }
+        hues.push(new Blob([hue])); hue.buffer.transfer?.(0);
+        for (let i = 0, j = 0; j < o.length; i += 4, j++) o[j] = .299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2] + .5;
+      } else {
+        for (let i = 0, j = 0; j < o.length; i += 4, j += 3) { o[j] = p[i]; o[j + 1] = p[i + 1]; o[j + 2] = p[i + 2]; }
       }
-      out.push(new Blob([o])); hues.push(new Blob([c])); continue;
+      out.push(new Blob([o])); p.buffer.transfer?.(0);      // Blob has copied it, as in squares_ of world.js.
     }
-    const o = new Uint8Array(w * n * 3); for (let i = 0, j = 0; j < o.length; i += 4, j += 3) { o[j] = p[i]; o[j + 1] = p[i + 1]; o[j + 2] = p[i + 2]; } out.push(new Blob([o]));
-  }
-  im.close(); c.width = c.height = 1; return { width: w, height: h, blob: new Blob(out), hue: apart ? new Blob(hues) : null };
+    return { width: w, height: h, blob: new Blob(out), hue: apart ? new Blob(hues) : null };
+  } finally { im.close(); c.width = c.height = 1; }
 }
 /// A blob straight into the heap at `to`, piece by piece.
 async function pour(blob, to) { const r = blob.stream().getReader(); for (;;) { const { done, value } = await r.read(); if (done) return; ground.HEAPU8.set(value, to); to += value.length; } }
