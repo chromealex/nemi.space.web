@@ -188,8 +188,40 @@ function tame(t) {
 }
 
 // ---- ground and water
+const snowChanged = t => t.kind === 'ground' && has(t.snowDelta) && t.snowDelta !== 0 && has(t.snowDepth) && t.snowDepth >= 0;
+const meltwater = t => t.kind === 'ground' && has(t.meltDepth) && t.meltDepth > 0;
+const frozenMelt = t => t.kind === 'ground' && has(t.meltIce) && t.meltIce > 0;
+const snowSite = t => snowChanged(t) || meltwater(t) || frozenMelt(t);
+const lossRate = x => has(x) && x >= .001 ? T('{x} мм/ч', { x: num(x, x < .01 ? 3 : 2) }) : '';
+const snowProcess = t => !has(t.snowRate) ? '' :
+  t.snowDelta < 0 && t.snowRate > 0 ? 'Свежий снег постепенно заполняет след лавины.' :
+  t.snowDelta > 0 && t.snowRate < 0 ? 'Снег в отвале постепенно тает.' : '';
 function ground(t, w) {
-  const p = t.place || {}, n = w.numbers, earth = w.id === 'earth', why = [], parts = Object.keys(LAND).filter(k => has(p[k]) && p[k] > .06).sort((a, b) => p[b] - p[a]).slice(0, 4), top = t.white > .5 ? 'snow' : parts[0], mats = n && n.plants && n.plants.ground && n.plants.ground.habit === 'mat';
+  const p = t.place || {}, facts = [['Высота над морем', has(t.height) ? (t.height < 0 ? '\u2212' : '') + metres(Math.abs(t.height)) : ''], ['Уклон', has(t.slope) ? whole(t.slope) + '°' : ''], ['В тёплое время', has(p.warmth) ? degrees(p.warmth) : ''], ['Ширина', t.town === 'road' && t.broad ? metres(t.broad) : '']].filter(([k]) => k !== 'Высота над морем' || w.sea !== false);
+  // The terrain worker still describes the original cover. Only the local snow model knows what remains here.
+  if (snowSite(t)) {
+    const thin = t.snowDelta < 0, process = snowProcess(t), why = [];
+    const liquid = meltwater(t), ice = frozenMelt(t);
+    const water = liquid ? T(t.stream ? 'Ручей талой воды' : 'Талая вода') : ice ? T('Замёрзшая талая вода') : '';
+    if (water) {
+      const layers = [];
+      if (liquid) layers.push(['Слой талой воды', metres(t.meltDepth)]);
+      if (ice) layers.push(['Запас воды во льду', metres(t.meltIce)]);
+      if (liquid && lossRate(t.evapMmh)) layers.push(['Испарение', lossRate(t.evapMmh)]);
+      if (liquid && lossRate(t.soakMmh)) layers.push(['Впитывание в грунт', lossRate(t.soakMmh)]);
+      facts.unshift(...layers);
+      if (liquid && t.freezing) why.push(line('Сейчас', 'Вода замерзает.'));
+      if (ice && t.thawing) why.push(line('Сейчас', 'Лёд тает.'));
+      why.push(line('Что это', 'Вода из тающего снежного отвала стекает по склону и собирается в низинах.'));
+      if (!snowChanged(t)) return { name: water, sub: '', facts, why };
+    }
+    facts.unshift([thin ? 'Тоньше, чем вокруг' : 'Толще, чем вокруг', metres(Math.abs(t.snowDelta))],
+      ['Толщина снега сейчас', t.snowDepth === 0 ? T('{x} см', { x: whole(0) }) : metres(t.snowDepth)]);
+    if (process) why.push(line('Сейчас', process));
+    if (!water) why.push(line('Что это', 'Модель показывает, как изменилась толщина снега в этом месте. Она не предсказывает сход лавин.'));
+    return { name: T(thin ? 'След лавины' : 'Снежный отвал'), sub: water, facts, why };
+  }
+  const n = w.numbers, earth = w.id === 'earth', why = [], parts = Object.keys(LAND).filter(k => has(p[k]) && p[k] > .06).sort((a, b) => p[b] - p[a]).slice(0, 4), top = t.white > .5 ? 'snow' : parts[0], mats = n && n.plants && n.plants.ground && n.plants.ground.habit === 'mat';
   const TOWN = { road: 'Дорога', yard: 'Двор', field: 'Поле', pit: 'Карьер', hard: 'Мостовая или площадка', lawn: 'Газон', park: 'Участок в городе' }, NAME = { sand: 'Песок', soil: 'Почва', rock: 'Голая порода', snow: 'Снег', grass: mats ? 'Живой ковёр' : 'Трава', trees: 'Лесная земля', ice: 'Лёд', lava: 'Лава' };
   const name = T(TOWN[t.town] || (t.mire > .5 ? 'Болото' : NAME[top] || 'Грунт')); if (!t.town && !t.place && !(t.mire > .5)) why.push(line('Что это', 'Поверхность планеты в этом месте.'));
   if (t.town === 'road') why.push(line('Дорога', ['Тропа: её протоптали жители.', 'Грунтовая дорога.', 'Мощёная дорога.', 'Большая дорога для машин.'][t.grade] || 'Дорога между домами.')); if (t.town === 'yard') why.push(line('Двор', 'Земля у домов: её вытоптали или расчистили, поэтому здесь ничего не растёт.'));
@@ -209,7 +241,7 @@ function ground(t, w) {
     if (t.mire > .5) why.push(line('Болото', p.warmMire > .5 ? 'Место низкое и тёплое, вода не уходит.' : 'Место низкое и прохладное: вода не уходит, а растения гниют медленно и копятся торфом.'));
     if (has(year)) why.push(line('Тепло', 'Средняя температура года здесь {a}, в самый холодный месяц {b}.', earth ? 'known' : 'model', { a: degrees(year), b: degrees(has(p.cold) ? p.cold : year) }));
   }
-  return { name, sub: '', facts: [['Высота над морем', has(t.height) ? (t.height < 0 ? '\u2212' : '') + metres(Math.abs(t.height)) : ''], ['Уклон', has(t.slope) ? whole(t.slope) + '°' : ''], ['В тёплое время', has(p.warmth) ? degrees(p.warmth) : ''], ['Ширина', t.town === 'road' && t.broad ? metres(t.broad) : '']].filter(([k]) => k !== 'Высота над морем' || w.sea !== false), why };
+  return { name, sub: '', facts, why };
 }
 function water(t, w) {
   const p = t.place || {}, n = w.numbers, earth = w.id === 'earth', why = [], name = T(t.mire > .5 ? 'Болотная вода' : t.fresh ? 'Пресная вода' : 'Море'), other = w.id === 'titan';
@@ -288,6 +320,7 @@ const SEEN = {
   steam: ['Столб пара', 'Горячая вода выходит из-под земли и на холоде превращается в пар.'], smoke: ['Столб дыма', 'Дым поднимается, пока он теплее воздуха вокруг, а потом стелется.'], machine: ['Рабочая машина', 'Она работает там, где модель нашла для неё дело: копает, возит или строит.', 'made'], ridger: ['Гребнеспин', 'Огромный зверь, который ходит под поверхностью и поднимается наверх спиной.', 'made'], sandworm: ['Песчаный червь', 'Огромный червь, который движется в песке. Он сделан по книгам и фильмам о Дюне.', 'film'],
   chimney: ['Чёрный курильщик', 'Из дна бьёт горячая вода с растворёнными металлами. На холоде они оседают и строят трубу.', 'known'], seep: ['Выход тёплой воды', 'Тёплая вода сочится со дна, и у неё живут бактерии.', 'known'], pillow: ['Подушечная лава', 'Лава, вытекшая под водой, быстро застывает снаружи и ложится округлыми подушками.', 'known'], lava: ['Лавовое озеро', 'Расплавленная порода стоит в жерле. Тёмная корка на ней всё время лопается.', 'known'], lavajet: ['Фонтан лавы', 'Газ выходит из расплава и выбрасывает его вверх, как пену из бутылки.', 'known'], ash: ['Столб пепла', 'Горячий газ с пеплом легче воздуха вокруг и поднимается, пока не остынет.', 'known'],
   porch: ['Вход в пещеру', 'За этим входом начинается пещера, в неё можно войти.', 'made'], flyer: ['Летающая машина', 'Жители летают на таких по городу.'], ring: ['Кольца', 'Это не сплошной диск, а множество отдельных глыб и крупинок. Каждая летит вокруг планеты сама.', 'known'], wreck: ['Затонувший корабль', 'Модель стоит на настоящем месте крушения.', 'made'], passer: ['Прохожий', 'Людей на улицы ставит программа. Это никто из настоящих жителей.', 'made'], street: ['Уличный предмет', 'Такие вещи есть на улицах города. Место для этой выбрала программа по ширине улицы.', 'made'],
+  avalanche: ['Снежная лавина', 'В модели сила тяжести тянет снег вниз по склону, а трение замедляет движение. Скорость указана для той части лавины, которой вы коснулись.'],
   trunk: ['Поваленный ствол', 'Дерево свалил взрыв. Стволы лежат вершинами в ту сторону, куда шла ударная волна.', 'known'], sitter: ['Обитатель дна', 'Живёт на дне и почти не сходит с места.'],
 };
 // Things of a street, in the order of town::Thing (examples/planet/Street.h).
@@ -307,6 +340,9 @@ function seen(t) {
   if (t.what === 'seaIce') facts.push(['Над водой', has(t.over) ? metres(t.over) : ''], ['Глубина', has(t.depth) ? metres(t.depth) : ''], ['Доля льда', has(t.cover) ? share(t.cover) : '']);
   if (t.what === 'berg') { facts.push(['Над водой', metres(t.over)]); if (t.shelf) why.push(line('Форма', 'Вершина плоская: он откололся от шельфового ледника.', 'known')); }
   if (t.what === 'ring') { facts.length = 0; facts.push(['Внутренний край', T('{x} км', { x: whole(t.inner / 1000) })], ['Внешний край', T('{x} км', { x: whole(t.outer / 1000) })], ['Закрывают свет', share(t.dense)]); }
+  if (t.what === 'avalanche') facts.push(
+    ['Скорость в момент касания', has(t.speed) && t.speed >= 0 ? T('{x} м/с', { x: num(t.speed) }) : ''],
+    ['Уклон в месте отрыва', has(t.slope) && t.slope >= 0 && t.slope <= 90 ? whole(t.slope) + '°' : '']);
   if (t.what === 'craft') why.push(line('Почему есть', 'История этого народа в модели дошла до полётов в космос.'));
   if (t.what === 'flyer') { facts.push(['Мест', has(t.seats) ? whole(t.seats) : ''], ['Скорость сейчас', t.pace ? T('{x} км/ч', { x: whole(t.pace * 3.6) }) : T('стоит')]); why.push(line('Почему такая', 'Модель подобрала размер, винты и крылья по тяжести, плотности воздуха и весу жителей.')); }
   if (t.what === 'street' && t.goes) facts.push(['Сейчас', T('едет')]);
@@ -337,25 +373,61 @@ window.GenesisCards = (canvas, { view, world }) => {
     if (r - l < 8 || d - t < 8) { frame.hidden = true; return; } frame.hidden = false; frame.style.cssText = `width:${(r - l).toFixed(1)}px;height:${(d - t).toFixed(1)}px;transform:translate(${l.toFixed(1)}px,${t.toFixed(1)}px)`;
   };
   let shown = null, asked = 0; const others = () => [window.GenesisCraft && window.GenesisCraft.fleet, window.GenesisPlaces && window.GenesisPlaces.atlas].filter(f => f && f.panel && !f.panel.hidden);
+  const canSlide = t => t.kind === 'ground' && t.slide === true && typeof view.avalanche === 'function';
   function card(keep) {
     const S = window.GenesisSheet, c = shown && S && window.GenesisThings.of(shown.thing, shown.world); if (!c) { close(); return; }
     const why = c.why.map(w => `<li><h3>${S.esc(w.topic)}</h3><p>${S.esc(w.text)}</p><small data-from="${w.from}">${S.esc(window.GenesisWhy.label(w.from))}</small></li>`).join('');
-    S.put(panel, S.head({ title: c.name, sub: c.sub }) + (window.GenesisBeside ? window.GenesisBeside.draw(c.side, c.name) : '') + S.tiles(c.facts.map(([name, value]) => ({ name, value }))) + `<h3 class="why-head">${S.esc(T('Что известно'))}</h3><ul class="why">${why}</ul>`, keep);
+    const action = canSlide(shown.thing) ? S.acts([{ do: 'avalanche', icon: 'eye', main: true, name: T('Показать сход снега') }]) : '';
+    const error = shown.slideFailed ? `<p class="sheet-aside">${S.esc(T('Здесь сейчас нельзя показать сход снега.'))}</p>` : '';
+    S.put(panel, S.head({ title: c.name, sub: c.sub }) + action + error + (window.GenesisBeside ? window.GenesisBeside.draw(c.side, c.name) : '') + S.tiles(c.facts.map(([name, value]) => ({ name, value }))) + `<h3 class="why-head">${S.esc(T('Что известно'))}</h3><ul class="why">${why}</ul>`, keep);
   }
   /// A thing of view.thingAt(); its words come in a moment, and what the workers know of the place a little later.
   async function open(t) {
     const me = ++asked, id = t.body || view.state().body; for (const o of others()) o.close(); for (const p of document.querySelectorAll('.plane-panel:not([hidden]) [data-do=close], .beast-panel:not(.thing-panel):not([hidden]) [data-do=close]')) p.click();
-    mark(t); const place = t.kind === 'landmark' && ATLAS[t.name]; if (place && window.GenesisPlaces && window.GenesisPlaces.open(place, false)) { close(); mark(t); if (held_) held_.until = performance.now() + 6000; return; }
+    // The snow keeps moving after the press. Its speed is a snapshot, with no fixed frame on the ground.
+    mark(t.what === 'avalanche' ? null : t); const place = t.kind === 'landmark' && ATLAS[t.name]; if (place && window.GenesisPlaces && window.GenesisPlaces.open(place, false)) { close(); mark(t); if (held_) held_.until = performance.now() + 6000; return; }
     const more = Promise.resolve(view.thingOf ? view.thingOf(t) : t).catch(e => { console.warn('things.js: ' + e.message); return t; }), about = Promise.resolve(world(id)).catch(() => ({ id }));
     await Promise.all([dress(), need('GenesisWhy', 'why.js'), t.outline ? need('GenesisBeside', 'beside.js') : null, t.kind === 'building' ? need('GenesisBuilt', 'atlas/built.js').catch(() => {}) : null]); const w = await about; if (me !== asked) return;
-    const soon = new Promise(ok => setTimeout(ok, 350, null)), first = await Promise.race([more, soon]); if (me !== asked) return; shown = { thing: first || t, world: w, body: id }; card(); if (!shown) return; box.classList.add('crafts'); if ((window.GENESIS_TALL||(window.GENESIS_TALL=matchMedia('(max-width:820px),(max-width:1100px) and (orientation:portrait)'))).matches) scrollTo(0, 0);
-    if (!first) { const all = await more; if (me === asked && shown) { shown.thing = all; card(true); } }
+    const soon = new Promise(ok => setTimeout(ok, 350, null)), first = await Promise.race([more, soon]); if (me !== asked) return; shown = { thing: first || t, world: w, body: id, followSnow: snowSite(t) }; card(); if (!shown) return; box.classList.add('crafts'); if ((window.GENESIS_TALL||(window.GENESIS_TALL=matchMedia('(max-width:820px),(max-width:1100px) and (orientation:portrait)'))).matches) scrollTo(0, 0);
+    if (!first) {
+      const all = await more; if (me !== asked || !shown) return;
+      // The place can arrive after several snow updates. Keep the latest snow at the selected coordinates.
+      shown.thing = snowSite(t) ? { ...all, ...shown.thing } : all; card(true);
+    }
+  }
+  function followSnow_(t) {
+    const now = view.snowOf(t); if (!now) return;
+    const next = shown.thing = { ...t, white: now.white, slide: now.slide, snowDelta: now.snowDelta, snowDepth: now.snowDepth, snowRate: now.snowRate,
+      meltDepth: now.meltDepth, stream: now.stream, meltIce: now.meltIce, freezing: now.freezing, thawing: now.thawing,
+      evapMmh: now.evapMmh, soakMmh: now.soakMmh };
+    if (!next.slide) shown.slideFailed = false;
+    // Leave the buttons and the live region alone until something visible changes.
+    if (t.slide !== next.slide || (!snowSite(next) && (t.white > .5) !== (next.white > .5)) ||
+        snowChanged(t) !== snowChanged(next) || meltwater(t) !== meltwater(next) || frozenMelt(t) !== frozenMelt(next) ||
+        (frozenMelt(next) && (t.thawing !== next.thawing || metres(t.meltIce) !== metres(next.meltIce))) ||
+        (meltwater(next) && (t.freezing !== next.freezing || lossRate(t.evapMmh) !== lossRate(next.evapMmh) ||
+          lossRate(t.soakMmh) !== lossRate(next.soakMmh))) ||
+        (meltwater(next) && (t.stream !== next.stream || metres(t.meltDepth) !== metres(next.meltDepth))) ||
+        (snowChanged(next) && (snowProcess(t) !== snowProcess(next) || Math.sign(t.snowDelta) !== Math.sign(next.snowDelta) ||
+          metres(Math.abs(t.snowDelta)) !== metres(Math.abs(next.snowDelta)) || metres(t.snowDepth) !== metres(next.snowDepth)))) card(true);
   }
   /// Who lives there goes on with their day: the card says what they do now, until they are out of sight.
-  function follow_() { const t = shown.thing; if (t.kind !== 'person' || t.gone_ || !view.personOf) return; const now = view.personOf(t.id); if (!now) { t.gone_ = true; return; } const news = ['act', 'aim', 'talks', 'meets', 'load', 'full'].some(k => now[k] !== t[k]); if (!news) return; for (const k of ['act', 'aim', 'talks', 'meets', 'load', 'full']) t[k] = now[k]; card(true); }
+  function follow_() {
+    const t = shown.thing;
+    // A channel can run dry between pulses. Keep watching until the card closes.
+    if (shown.followSnow && view.snowOf) return followSnow_(t);
+    if (t.kind !== 'person' || t.gone_ || !view.personOf) return; const now = view.personOf(t.id); if (!now) { t.gone_ = true; return; } const news = ['act', 'aim', 'talks', 'meets', 'load', 'full'].some(k => now[k] !== t[k]); if (!news) return; for (const k of ['act', 'aim', 'talks', 'meets', 'load', 'full']) t[k] = now[k]; card(true);
+  }
   let last = 0;
   function close() { asked++; mark(null); if (!shown) return; shown = null; panel.hidden = true; if (!others().length) box.classList.remove('crafts'); }
-  panel.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.do === 'close') close(); };
+  panel.onclick = e => {
+    const b = e.target.closest('button'); if (!b || !shown) return;
+    if (b.dataset.do === 'close') close();
+    else if (b.dataset.do === 'avalanche' && canSlide(shown.thing)) {
+      if (view.avalanche(shown.thing)) close();
+      else { shown.slideFailed = true; card(true); }
+    }
+  };
   const esc = e => { if (e.key !== 'Escape' || !shown || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return; e.preventDefault(); e.stopImmediatePropagation(); close(); }; addEventListener('keydown', esc, true);
   T.onchange(() => setTimeout(() => { if (shown && !panel.hidden) card(true); }, 0));
   return { open, close, get shown() { return shown; }, tick() { if (held_) ring(); if (shown) { const s = view.state(); if (s.flying || s.body !== shown.body) close(); else if (performance.now() - last > 700) { last = performance.now(); follow_(); } } }, dispose() { close(); removeEventListener('keydown', esc, true); panel.remove(); frame.remove(); } };

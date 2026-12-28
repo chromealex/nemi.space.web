@@ -5,6 +5,7 @@
 //   const f=GenesisFound({T});  f.learn(json)     solar/found.json
 //   A world that stands on a real planet is named there by its own id, with the planet's name last: "life-…":[2015,8,"Kepler","Kepler-452 b"].
 //   f.real(w)                   the planet a world of «Неземная жизнь» stands on, by its name in the archive
+//   f.taken(name)               true for such a planet, and for a star that has one
 //   f.line(w)                   the words in the language of now, '' where there is nothing to tell
 //   GenesisFound.date(T,1781,3,13)   a date as people write it; months go on over the end of a year: (2015,13) is January 2016
 ((root)=>{
@@ -29,7 +30,7 @@ const make=({T})=>{
     if(w.kind==='craft'||w.kind==='belt'||w.group)return '';
     if(w.cat)return far(w.cat.year,w.cat.paper,w.by,w.cat.doubt);if(w.rogue)return far(w.rogue.year);
     const q=book.far[w.like||w.id];return q?far(q[0],q[1],q[2],0,q[3]):w.set==='solar'?near(w.id):'';}
-  return {line,real:w=>(book.far[w.id]||[])[3]||'',learn(b){if(b)book={who:b.who||{},bodies:b.bodies||{},far:b.far||{}};}};
+  return {line,real:w=>(book.far[w.id]||[])[3]||'',taken:name=>Object.values(book.far).some(q=>q[3]&&(q[3]===name||q[3].replace(/ [a-z]$/,'')===name)),learn(b){if(b)book={who:b.who||{},bodies:b.bodies||{},far:b.far||{}};}};
 };
 root.GenesisFound=Object.assign(make,{date,short});
 })(typeof window==='undefined'?globalThis:window);

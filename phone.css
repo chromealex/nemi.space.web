@@ -119,6 +119,11 @@ body:has(.explore.slim:not(.facts)) .build{display:none}
 .explore.slim .g-fall:not(.open) .run{display:none!important}.explore.slim .g-fall:not([hidden]){padding:0;background:none;box-shadow:none;border-radius:0;overflow:visible;max-width:360px;transform:none}
 .explore.slim .g-fall.open .run{margin-top:8px;padding:12px;border-radius:22px;background:var(--window);box-shadow:var(--rim);max-height:50dvh;overflow:hidden auto}.explore.slim .g-fall .do{margin-top:8px}.explore.slim .g-fall .do button:not(.fall){background:#2a334d}
 .explore.slim .g-fall.at:not([hidden]){z-index:7;left:var(--l);right:auto;bottom:auto;top:calc(var(--row) + 50px)}.explore.slim .g-fall.at.open{width:min(300px,calc(100vw - var(--l) - var(--r) - 52px))}
+/* Keep the button in place and unfold below both depth readings, above the controls. */
+.explore.slim.pilot:not(.low):has(>.dive-panel.sea.on)>.g-fall.at.open .run{
+  position:absolute;top:calc(var(--rod) + 82px);width:100%;margin:0;
+  max-height:clamp(110px,100dvh - var(--row) - var(--rod) - var(--low) - var(--stick) - 248px,50dvh)
+}
 .explore.slim:has(.epochs:not([hidden])) .g-fall.at:not([hidden]){top:calc(var(--row) + 96px)}.explore.slim:has(.g-fall.at:not([hidden])) .galaxy{top:calc(var(--row) + 146px)}
 .explore.slim:has(.g-fall.open) .thermo,.explore.slim:is(.hours,.ages) .g-fall.at{visibility:hidden}
 /* On its side everything beside the wheel keeps to the right half, and an open card stands at the right edge, not over the whole foot. */

@@ -97,7 +97,10 @@ function read(v,w,moon){
   const dec=year?Math.asin(Math.sin((year.tilt||0)*RAD)*Math.sin(year.ls*RAD))/RAD:sun?latOf(sun):0;
   let hour=12;if(sun){const back=window.GenesisDaytime&&id?window.GenesisDaytime.sense(w.id?w:{id}):1;hour=((12+back*(((lon-lonOf(sun)+540)%360+360)%360-180)/15)%24+24)%24;}
   const ground=isFinite(s.ground)?s.ground:0,up=ground+Math.max(0,isFinite(s.altitude)?s.altitude:0),high=up/1000,shift=w.shift||0,grown=c=>k===1?c+shift:warmer(c);
-  const say=(near,c,top,basis,range)=>{const on=up-Math.max(ground,0)<100,out=high>top;return {c:grown(out||on?near:c),kind:out?'below':on?'near':'air',basis:shift?'model':basis,range};};
+  // The glacier can lie below the reference sphere. Its air column for
+  // temperature starts at the ice, even where an ocean would start at zero.
+  const ice=ground<0&&id==='film-mann'&&(v.view||v).descent,above=ice&&ice.metres!=null?Math.max(0,ice.metres):up-Math.max(ground,0);
+  const say=(near,c,top,basis,range)=>{const on=above<100,out=high>top;return {c:grown(out||on?near:c),kind:out?'below':on?'near':'air',basis:shift?'model':basis,range};};
   // The ground of another age has a climate of its own: today's measured one belongs to other lands under other parallels.
   const old=v.climate;if(old&&old.warm&&!moon){
     if(!maps.has(old))maps.set(old,field(old.warm.t,old.warm.w,old.warm.h,old.g.surfaceC));const e=computed(old.g,maps.get(old),lat,lon,dec,hour,ground,up),out=high>roof(old.g);
@@ -113,7 +116,7 @@ function read(v,w,moon){
   // A world the model has worked out: the scene knows how warm this place is in these weeks and at this hour, by the same numbers that lay its snow and
   // choose its plants (planet/Bands.h). From far away the scene has no weather, and the means are left.
   const here=v.weather;
-  if(here&&isFinite(here.temperatureC)&&!w.then&&!shift&&(here.local||w.meanC!=null&&w.minC==null&&year)){const near=here.temperatureC;return say(near,near-clamp(6.5*(w.gravity||g&&g.gravityG||1),0,10)*Math.max(0,up-Math.max(ground,0))/1000,60,'model',[-100,60]);}
+  if(here&&isFinite(here.temperatureC)&&!w.then&&!shift&&(here.local||w.meanC!=null&&w.minC==null&&year)){const near=here.temperatureC;return say(near,near-clamp(6.5*(w.gravity||g&&g.gravityG||1),0,10)*Math.max(0,above)/1000,60,'model',[-100,60]);}
   if(g&&g.warmC&&(!w.id||w.atlas)){
     if(g.pressurePa<100||g.climate==='airless'&&!g.air)return {c:g.surfaceC+shift,kind:'ground',basis:'model',range:around(g.surfaceC-60,g.surfaceC+60)};
     const m=warmth(v.stage&&v.stage.g?v.stage:v.g?v:w,g);if(!m)return null;const e=computed(g,m,lat,lon,dec,hour,ground,up),skin=278.5*Math.pow(g.star.fluxEarth*.7,.25)*.841-273.15;
