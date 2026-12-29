@@ -308,5 +308,5 @@
 "borisov":["2019-08","borisov"],
 "atlas-3i":["2025-07-01","atlas"]
 },
-"far":{"kepler-452b":[2015,8,"Kepler"],"toi-700d":[2020,9,"Transiting Exoplanet Survey Satellite (TESS)"],"proxima-b":[2016,8,"European Southern Observatory"],"life-verna":[2022,14,"Multiple Observatories","GJ 1002 b"],"trappist-1e":[2017,2,"Multiple Observatories"]}
+"far":{"kepler-452b":[2015,8,"Kepler"],"toi-700d":[2020,9,"Transiting Exoplanet Survey Satellite (TESS)"],"proxima-b":[2016,8,"European Southern Observatory"],"life-verna":[2022,14,"Multiple Observatories","GJ 1002 b"],"life-moros":[2013,8,"La Silla Observatory","GJ 667 C c"],"life-krona":[2017,12,"Kepler","Kepler-1652 b"],"life-tish":[2026,7,"Mauna Kea Observatory","GJ 3378 b"],"trappist-1e":[2017,2,"Multiple Observatories"]}
 }

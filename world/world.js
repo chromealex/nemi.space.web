@@ -28,6 +28,8 @@ const UNIT = { sun: 695700, earth: 6378.137, mars: 3396.19, jupiter: 71492, satu
 const TINT = { mercury: [.14, .13, .12], venus: [.72, .66, .52], earth: [.16, .22, .32], moon: [.12, .115, .105], mars: [.28, .15, .08], jupiter: [.50, .44, .36], saturn: [.52, .46, .33], uranus: [.33, .54, .59], neptune: [.24, .47, .59], titan: [.24, .16, .06], io: [.5, .46, .25], europa: [.55, .52, .46], enceladus: [.8, .8, .8] };
 const json = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); };
 
+// Polar lights whose place is measured (planet/Aurora.h, docs/aurora.md).
+const LIGHTS = ['earth', 'jupiter', 'saturn'];
 // One body of bodies.json or moons.json as the module reads it; at: the numbers of the bodies by their names.
 function solid(b, orbits, at, host_) {      // host_: the entry of the host, whose radius is the unit of an orbit where UNIT has none
   const host = b.kind === 'star' ? null : b.parent || 'sun', row = host && (orbits.hosts[host] || []).find(r => r[0] === b.id), v = b.view || {}, R = (v.type === 'giant' && v.radiusKm || b.facts.radiusKm) * 1000;      // giants are flat: the mean radius is not their equator's
@@ -38,6 +40,7 @@ function solid(b, orbits, at, host_) {      // host_: the entry of the host, who
   const q = { id: b.id, parent: host ? at[host] : -1, radius: R, look: v.type === 'star' ? 'star' : v.type === 'giant' ? 'giant' : v.type === 'globe' ? 'globe' : v.type === 'rock' ? 'rock' : 'point',
     flat: v.flattening || 0, gain: 1, pole, faces: b.kind === 'moon' && !POLES[b.id] && !v.pole && !spins, ...(v.type === 'rock' && b.facts.gravityMs2 ? { gravity: b.facts.gravityMs2 } : {}), color: TINT[b.id] || v.color || [.2, .19, .18] };
   if (v.coma) q.coma = v.coma;      // Glow.h: it wakes near the Sun
+  if (LIGHTS.includes(b.id)) q.aurora = b.id;
   if (row) Object.assign(q, { a: row[2] * (UNIT[host] || host_.facts.radiusKm) * 1000, e: row[3], m: row[4] * RAD, n: row[5] * RAD, p: row.slice(6, 9), q: row.slice(9, 12) });
   if (v.type === 'giant' && v.detail) Object.assign(q, { detail: v.detail, haze: v.haze || [.7, .7, .7], rim: v.air, mapGain: v.gain, ringGain: v.faintRings ? 0 : v.ringGain || 1 }, v.storm && { storm: v.storm }, v.tones && { tones: v.tones }, v.hexagon && { hexagon: v.hexagon }, v.hurricanes && { hurricanes: v.hurricanes }, v.ice && { ice: v.ice });
   if (v.faintRings) q.fit = 1;      // the overview is that of the planet alone
@@ -130,7 +133,7 @@ function other(q, infos, epoch = 0) {
     const g = infos[p.id], a = drawn(p.id + ' apsis') * 2 * Math.PI, days = 360 / p.days, b = { id: p.id, parent: 0, radius: g ? g.radiusKm * 1000 : p.radiusEarth * 6371e3, look: g ? 'globe' : 'point', flat: 0, gain: 1, color: g ? [1, .95, .9].map(c => c * (p.bright || .2)) : p.radiusEarth > 1.64 ? [.34, .36, .38] : [.2, .16, .13],
       ...bodyOf(p.au * AU, p.e, p.phase != null ? since(p.phase, p.days) : drawn(p.id + ' phase') * 2 * Math.PI, 2 * Math.PI / p.days, p.apsis ?? a), info: g, assumed: ['phase', 'tiltDeg', 'dayHours', 'radiusEarth'].filter(k => p[k] == null || (p.estimated || []).includes(k)) };       // in the plane of the star's equator
     if (round) b.round = true; if (q.cinema) b.cinema = true; if (aslant) { b.p = aslant(b.p); b.q = aslant(b.q); } if (p.lean) { b.p = steep(b.p, p.lean, p.node || 0); b.q = steep(b.q, p.lean, p.node || 0); } if (p.surge) b.surge = p.surge; if (p.vortex) b.vortex = p.vortex; if (p.clock && pit) b.clock = { orbit: p.clock, spin: pit.spin }; if (p.tides) b.tides = true; if (p.camp) b.camp = p.camp; if (p.station) b.station = p.station; if (p.halls) b.halls = p.halls; if (p.cistern) b.cistern = p.cistern; if (p.sandworm) b.sandworm = p.sandworm; if (p.ridger) b.ridger = p.ridger; if (p.skytown) b.skytown = p.skytown; if (p.pillar) b.pillar = p.pillar; if (p.spires) b.spires = p.spires; if (p.sites) b.sites = p.sites; if (p.dawn) b.dawn = p.dawn; if (p.refuge) b.refuge = p.refuge; if (p.spaceport) b.spaceport = p.spaceport;
-    if (g && g.basin) b.basin = g.basin;
+    if (g && g.basin) b.basin = g.basin; if (g) windy(b, g, p, q);
     if (Array.isArray(p.color)) b.color = p.color; else if (p.color && !p.bright) b.color = linear(p.color); if (p.rings) { b.rings = [p.rings.inner * b.radius, p.rings.outer * b.radius]; b.ringPicture = p.rings.picture || rubble(p.rings.seed || 1, p.rings.depth || 2, p.rings.bright, p.rings.tint); }
     if (p.dayHours === 0 || p.dayHours == null && (g ? g.locked : !p.gas || p.gas.locked)) Object.assign(b, { pole: [...poleOf(n), 0, 0], faces: true });
     else b.pole = [...poleOf(lean(n, lean(to, aside, (p.season ?? drawn(p.id + ' season')) * 2 * Math.PI), (p.tiltDeg ?? (g && g.tiltDeg || 0)) * RAD)), 0, 360 / ((p.dayHours || (g ? g.dayHours || 24 : p.gas && p.gas.hours || 10)) / 24) + days];
@@ -149,7 +152,7 @@ function other(q, infos, epoch = 0) {
       if (m.ship) Object.assign(c, { look: 'ship', fit: 1.15 });      // round: goes round another moon, its bow to it
       if (m.lean) { c.p = steep(c.p, m.lean, m.node || 0); c.q = steep(c.q, m.lean, m.node || 0); }
       if (m.vortex) c.vortex = m.vortex;
-      if (m.camp) c.camp = m.camp;
+      if (m.camp) c.camp = m.camp; if (i) windy(c, i, p, q);
       if (i && p.gas) c.shone = true;      // the giant's light at night (World.cpp nightLight)
       c.sign = [c.look, i && (m.key || i.seed), i && m.radiusKm].join(); out.push(c);
     }
@@ -171,6 +174,9 @@ const flowering = (p, n) => !n || !n.make || !n.plants || !n.plants.canopy || n.
 // What bears the cold and the bare stone beyond the plants, lichens and films of microbes (planet/Hardy.h): of the same real planets, where the model has more than nothing.
 const enduring = (p, n) => !n || !p.guessed || n.hardy !== undefined || n.sea !== 'water' || !/^(microbial|plants|animals)$/.test(n.stage) ? n : { ...n, hardy: n.stage === 'microbial' ? 1 : 2 };
 const herbal = (b, g) => { const p = g.plants; if (!p || !(p.generated || p.undergrowth) || !p.canopy || p.canopy.agoMa || !g.make || b.id === 'earth') return; const own = JSON.stringify(g), name = b.id + '~' + hash_(own); herbals.set(name, own); b.canopy = { ...p.canopy, own, name }; };
+// What the polar lights of a planet nobody has measured follow from: its air, day and age, and the wind of its star (planet/Aurora.h). None where the numbers of the planet were not made by the model, or where no star is left.
+const windy = (b, g, p, q) => { const e = g.make && g.make.env, s = q.star; if (!e || s.hole || s.dead || p.free || !(s.massSun > 0) || !(p.au > 0)) return;
+  b.aurora = { scaleM: g.air && g.air.rayleighHeightM || 8000, dayHours: b.faces ? 24 * 360 / Math.max(b.n / RAD, 1e-6) : g.dayHours || 24, ageGyr: g.make.ageGyr || 4.6, oxygen: e[2] / 1000, carbon: e[8] / 1e6, au: p.au, starRadius: s.radiusSun || 1, starMass: s.massSun }; };
 const known = (b, g) => { b.photo = !!g.photo; b.mapped = g.color === 'measured'; b.sea = g.sea === 'water'; if (g.shallowM) b.shallow = g.shallowM; if (g.make && g.make.deepKm) b.deep = g.make.deepKm; if (g.stormVeil) b.veil = g.stormVeil; b.gravity = (g.gravityG || 1) * 9.80665; b.pressure = g.pressurePa; if (g.star && g.star.fluxEarth) b.flux = g.star.fluxEarth; b.day = g.dayHours; b.locked = !!g.locked; b.middleC = g.surfaceC; if (g.warmC) { b.coldC = g.warmC[0]; b.hotC = g.warmC[1]; } if (g.make && g.make.env) b.bands = g.make.env; b.rain = g.rainMm; if (g.precipitation !== undefined) b.precipitation = g.precipitation; b.canopy = g.plants && g.plants.canopy || undefined; if (b.canopy && g.vale) b.canopy = { ...b.canopy, vale: g.vale }; herbal(b, g); b.mat = !!(g.plants && g.plants.ground && g.plants.ground.habit === 'mat'); if (g.air) b.air = { ...g.air, ozone: g.stage === 'animals', hotC: g.surfaceC }; if (g.clouds) b.clouds = g.clouds; else if (g.pressurePa > 100 && g.shares && g.shares.cloud > .02) { const k = (g.air && g.air.rayleighHeightM || 8000) / 8000; b.clouds = { baseM: 1000 * k, topM: 12000 * k, windMS: 10, cells: g.locked ? 0 : 3, ...(b.id === 'venus' ? { windMS: -100, cells: 0 } : {}) }; }      // maps made before the clouds had a thickness; the sky of Venus goes west as a whole, measured by its probes
   if (/\bmelt\b/.test(g.vistas || '')) b.melt = true, b.meltSea = g.meltSea ?? 2;      // rivers and seas of molten rock (Melts.h)
   if (g.glow) b.glow = g.glow;      // what lives there gives light at night (docs/film-planets.md)
@@ -2035,6 +2041,9 @@ async function mount(canvas, o) {
     /// Where a wave as high as a mountain comes next to a planet that has them (Surge.h): the place so many metres before it, in so many seconds, for go(). Null: none here.
     /// The giant wave nearest to the camera: {metres: to the crest that comes, below zero it has passed, times: how much faster than in truth the waves go in this picture, spin: of the hole by which the clocks of the planet go, or null, under: metres of its water over the eye, 0: out of it}. null: no such waves here.
     get wave() { const p = M._world_wave() >> 3, i = names.indexOf(this.state().body), b = p && M.HEAPF64[p + 2] === i && scene.bodies[i]; return b ? { metres: M.HEAPF64[p], times: M.HEAPF64[p + 1], under: M.HEAPF64[p + 3], up: M.HEAPF64[p + 4], spin: b.clock ? b.clock.spin.a : null } : null; },
+    /// The polar lights of a body as they are now (planet/Aurora.h): the place under them at the middle of the night, `heading` to the pole of the field, `colat` degrees from that pole to the oval,
+    /// `high` metres to the lower edge, `unrest` 0..1, `sun` the sine of the star's height there; `made`: worked out from the numbers of the planet, nobody has seen them. south: true, false or as the dark is. Null: none here.
+    aurora(id, south) { const i = names.indexOf(id), p = i < 0 || !M._world_aurora ? 0 : M._world_aurora(i, south === undefined ? -1 : +south) >> 3, v = k => M.HEAPF64[p + k]; return p ? { body: id, lat: v(0), lon: v(1), heading: v(2), colat: v(3), high: v(4), unrest: v(5), sun: v(6), strength: v(7), made: !LIGHTS.includes(id) } : null; },
     surge(id, metres = 5000, seconds = 0) { const p = M._world_surge(names.indexOf(id), metres, seconds) >> 3; return p ? { body: id, lat: M.HEAPF64[p], lon: M.HEAPF64[p + 1], heading: M.HEAPF64[p + 2], speed: M.HEAPF64[p + 3] } : null; },
     /// Where the giant that swims in the sand is seen from (RidgerLayer.h): the middle of its ring and the heading for go(); it comes out in so many seconds. Null: none here.
     ridger(id, seconds = 12) { const p = M._world_ridger(names.indexOf(id), seconds) >> 3; return p ? { body: id, lat: M.HEAPF64[p], lon: M.HEAPF64[p + 1], heading: M.HEAPF64[p + 2] } : null; },

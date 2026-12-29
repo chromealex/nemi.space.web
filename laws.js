@@ -11,7 +11,7 @@
 const T = window.T, box = document.querySelector('#top'), bar = document.querySelector('.explore#top nav.bar'), spots = document.querySelector('#spots'); if (!T || !box || !bar || !spots || window.GENESIS_SCENE !== 'new') return;
 const V = window.GENESIS_V || '', calm = matchMedia('(prefers-reduced-motion:reduce)'), X = () => window.GENESIS_EXPLORE, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), SUN = 695700;
 const once = {}, script = u => once[u] = once[u] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = u + V; s.onload = ok; s.onerror = () => { delete once[u]; s.remove(); no(new Error(u)); }; document.head.append(s); });
-const load = () => script('multiverse-model.js').then(() => script('laws-model.js'));
+const load = () => script('multiverse-model.js').then(() => script('laws-model.js')).then(() => script('flat.js'));
 const icon = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.800"/><circle cx="10" cy="17" r="2.800"/></svg>';
 
 const knob = document.createElement('button'); knob.type = 'button'; knob.className = 'laws-knob'; knob.innerHTML = icon; knob.setAttribute('aria-controls', 'laws');
@@ -46,22 +46,65 @@ const wild = () => laws.d === 1 || laws.d > 3;
 /// Seconds of the screen for a year of the body; those far out go slower, though not by as much as they would.
 const pace = w => 7 * clamp(Math.pow((w && w.au || 1) / moving.au, .6), .3, 5);
 const wayOf = (id, w) => { if (!wild() || !moving || flying) return 1; const f = GenesisLaws.fate(laws.d, id); return f.at((moving.now - moving.from) / 1000 / (w && w.orbitKm ? 2.5 : pace(w))); };
-function begin() { if (!wild() || !world) { moving = null; return; } const now = performance.now(), near = world.kind === 'star' ? (world.kids || []).map(k => k.au).filter(Boolean).sort((p, q) => p - q) : []; moving = { from: now, now, au: world.au || near[near.length >> 1] || 1, drawn: 0 }; if (calm.matches) moving.now = now + 3e4; else if (!raf) raf = requestAnimationFrame(tick); }
+function begin() { born = performance.now(); if (laws.d === 3 || !world) { moving = null; return; } const now = performance.now(), near = world.kind === 'star' ? (world.kids || []).map(k => k.au).filter(Boolean).sort((p, q) => p - q) : []; moving = { from: now, now, au: world.au || near[near.length >> 1] || 1, drawn: 0 }; if (calm.matches) moving.now = now + 3e4; else if (wild() && !raf) raf = requestAnimationFrame(tick); }
 function tick(now) {
   raf = 0; if (!moving || flying || !strange()) return; raf = requestAnimationFrame(tick); if (now - moving.drawn < 32) return; moving.drawn = now; moving.now = now;
-  draw(true); if (now - moving.from > 45000) { cancelAnimationFrame(raf); raf = 0; tell(); }
+  const on = now - moving.from < 45000; if (on || laws.d > 3 && !world.sun) draw(true, !on); if (!on && (laws.d < 4 || world.sun || view && view.state().altitude < .2 * view.state().radius)) { cancelAnimationFrame(raf); raf = 0; if (laws.d > 3 && !world.sun) setTimeout(() => { if (moving && !raf) raf = requestAnimationFrame(tick); }, 700); tell(); }
 }
 
+// ---- the worlds themselves ------------------------------------------------------------------------------------------------------
+// On a line and on a plane they are drawn anew (flat.js) over the scene. From four dimensions on the world at hand drifts along the axes we do not see: the piece
+// of it that lies in our space grows and melts away, and the camera keeps its distance.
+let flat = null, born = 0, size = 1, tints = {}, list = null; const TAU = 2 * Math.PI, hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); return (h >>> 0) / 4294967296; };
+const inks = v => { const m = Math.max(...v); return '#' + v.map(x => { x = clamp(x / m, 0, 1); return Math.round(255 * (x < .0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - .055)).toString(16).padStart(2, '0'); }).join(''); };
+/// The mean colour of a world, from its picture on the wheel.
+function tint(w) { if (w.id in tints || !w.thumb) return tints[w.id] || '#c9c2b8'; tints[w.id] = ''; const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 16, 16); const p = g.getImageData(4, 4, 8, 8).data, v = [0, 0, 0]; let n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200) { n++; for (let k = 0; k < 3; k++) v[k] += p[i + k]; } if (n) { const m = Math.max(...v) / n, k = clamp(170 / m, 1, 2.2); tints[w.id] = '#' + v.map(x => Math.round(Math.min(255, x / n * k)).toString(16).padStart(2, '0')).join(''); } } catch (e) { console.warn(e); } }; im.src = w.thumb; return '#c9c2b8'; }
+const AU = 149597870.7, moonOf = w => w.orbitKm && one(w.parent) && one(w.parent).kind !== 'star';
+/// What is drawn: the star, its planets, and the moons of the planet at hand. Sizes of these laws, true distances.
+function gather() {
+  const w = world, key = [w.id, laws.g, laws.a, laws.d, T.lang].join(); if (list && list.key === key) return list; const up = moonOf(w) ? one(w.parent) : w, out = []; out.key = key;
+  const skin = b => { const v = ballOf(b); return { id: b.id, name: b.title, km: (b.radiusKm || 1000) * v.size, layers: b.layers && b.layers.length ? b.layers.map(l => ({ name: l.name, to: l.toKm / b.radiusKm })) : null, get tint() { return tint(b); }, sea: b.meanC > -20 && b.meanC < 100 && b.atlas && b.atlas.facts && b.atlas.facts.ocean || 0, gassy: b.gassy || b.radiusKm > 20000, g: b.gravity, air: b.pressurePa > 600 || b.gassy || b.radiusKm > 20000 ? (b.gases || []).some(q => /CO/.test(q[0]) && q[1] > .5) ? '#e6c79c' : '#7db4ff' : null, ring: b.id === 'saturn' ? [1.24, 2.27] : null, w: b }; };
+  if (w.sun) for (const [i, b] of w.sun.bodies.entries()) { if (!b.massSun || !b.radiusSun || !b.kelvin) continue; const v = GenesisLaws.star({ M: b.massSun, R: b.radiusSun, K: b.kelvin }, laws); out.push({ id: b.id, name: (one(b.id) || {}).title || b.name && (b.name[T.lang] || b.name.en) || '', km: b.radiusSun * v.size * SUN, kelvin: v.kelvin, tint: inks(lightOf(v.kelvin)), au: b.parent >= 0 ? b.au || 1 : 0, up: b.parent >= 0 ? w.sun.bodies[b.parent].id : null, i }); }
+  else {
+    const s = w.kind === 'star' ? w : one(up.parent) || (w.set === 'solar' ? one('sun') : null), is = star.is, sid = s ? s.id : 'star:' + w.id; out.push({ id: sid, name: s ? s.title : '', km: star.R * is.size * SUN, kelvin: is.kelvin, tint: inks(lightOf(is.kelvin)), layers: s && s.layers && s.layers.length && is.kind === 'main' ? s.layers.map(l => ({ name: l.name, to: l.toKm / s.radiusKm })) : null, au: 0, up: null });
+    const near = X().worlds.filter(b => b.kind !== 'star' && b.kind !== 'belt' && b.kind !== 'craft' && b.au && b.radiusKm && (w.set === 'solar' ? b.set === 'solar' && !b.orbitKm && (b.kind === 'planet' || b.id === up.id) : s && b.parent === s.id)); if (up !== s && !near.includes(up)) near.push(up);
+    for (const b of near) out.push({ ...skin(b), tint: null, w: b, au: b.au || .1, up: sid }); for (const b of X().worlds) if (moonOf(b) && b.parent === up.id && b.radiusKm && (b.radiusKm > 150 || b.id === w.id)) out.push({ ...skin(b), tint: null, w: b, au: b.orbitKm / AU, up: up.id, moon: true });
+  }
+  return list = out;
+}
+/// Where they are now, in km, and the way they came by.
+function bodies() {
+  const all = gather().filter(b => !(laws.d === 1 && moving && b.up && b.id !== world.id && (calm.matches ? moving.now : performance.now()) - moving.from > 1000 * (GenesisLaws.fate(1, b.id).lasts + .04) * (b.moon ? 5 : pace({ au: b.au })))), now = moving ? calm.matches ? moving.now : performance.now() : 0, at = {}, d = laws.d; for (const b of all) {
+    if (b.w) b.tint = tint(b.w); if (!b.up) { b.at = at[b.id] = [0, 0]; continue; } const f = GenesisLaws.fate(d, b.id), y = moving ? (now - moving.from) / 1000 / (b.moon ? 5 : pace({ au: b.au })) : 0, A = b.au * AU, o = at[b.up] || [0, 0], from = d === 1 ? hash(b.id) > .5 || b.id === world.id ? 0 : Math.PI : hash(b.id) * TAU;
+    const n = f.path.length - 1, spot = x => { const q = x / f.step % (2 * n), i = Math.min(n, q > n ? 2 * n - q : q), j = Math.min(n - 1, Math.floor(i)), k = i - j, turn = q > n ? 2 * f.turn[n] - (f.turn[j] + (f.turn[j + 1] - f.turn[j]) * k) : f.turn[j] + (f.turn[j + 1] - f.turn[j]) * k; return [(f.path[j] + (f.path[j + 1] - f.path[j]) * k) * A, from + turn]; };
+    let p; if (d === 1) { const host = all.find(h => h.id === b.up), rest = (host ? host.km : 0) + b.km; p = [Math.max(rest, y < f.lasts ? f.at(y) * A : .02 * A * (1 - (y - f.lasts) * 25)), from]; } else p = spot(y);
+    b.at = at[b.id] = [o[0] + p[0] * Math.cos(p[1]), o[1] + p[0] * Math.sin(p[1])]; if (d === 2) b.trail = Array.from({ length: 181 }, (_, i) => { const [r, t] = spot(Math.max(0, y - 2.5 * (1 - i / 180))); return [o[0] + r * Math.cos(t), o[1] + r * Math.sin(t)]; });
+  }
+  return all;
+}
+function paint() {      // brings the drawing, or takes it away
+  const live = view && world && star && (!flying || laws.d < 3) && laws.d !== 3 && window.GenesisFlat, on = !!live && laws.d < 3 && !(world.kind === 'belt'); box.classList.toggle('laws-flat', on); const c = document.querySelector('#sky canvas'); if (!live || !c) { if (flat) { flat.gone(); flat = null; } return; }
+  if (flat && (flat.d < 3) !== (laws.d < 3)) { flat.gone(); flat = null; } if (flat) flat.show({ d: laws.d, focus: world.id, size }); else flat = window.GenesisFlat(c, view, { d: laws.d, focus: world.id, bodies, size });
+}
+function cutOf() {      // the share of the world at hand that lies in our space now
+  let k = 1; if (laws.d > 3 && !flying && !calm.matches && view && world && !world.sun) { const s = view.state(), near = s.body === world.id ? clamp((s.altitude / s.radius - .3) / .6, 0, 1) : 0; k = 1 - (1 - GenesisLaws.slice(laws.d, (performance.now() - born) / 1000)) * near; } return k;
+}
+// Seen whole, a world holds its share of the picture whatever its size: a touch of the zoom lets go of that, and the camera keeps its height instead.
+let stood = 0; function keep(k) { const s = view.state(); if (s.body === world.id && !s.flying && (k !== size || k < 1)) { if (size === 1 && k < 1 || stood && Math.abs(k / size - 1) > 1e-3 && Math.abs(s.distance / stood / (k / size) - 1) < 4e-4) view.zoom(.9998); stood = view.state().distance; } else stood = 0; size = k; }
+
 // ---- the scene and the numbers ----------------------------------------------------------------------------------------------
-function draw(quick) {
+function draw(quick, still) {
+  try { scene_(quick, still); } finally { paint(); }
+}
+function scene_(quick, still) {
   if (!view || !world) return; const w = world, s = star = strange() && window.GenesisLaws ? hostOf(w) : null;
   if (!s) { calmDown(); if (!quick) tell(); return; }
   const is = star.is = GenesisLaws.star(s, laws); if (w.sun) many(w); else {
-    const bodies = {}; for (const [id, up] of kin(w)) { if (!up) continue; const b = one(id); if (b && b.kind === 'star') continue; const size = b ? ballOf(b).size : 1, r = wayOf(id, b), end = wild() && moving && !flying ? GenesisLaws.fate(laws.d, id) : null; bodies[id] = [end && end.end === 'fell' && r <= .0201 && id !== w.id ? 0 : size, r]; }
+    const cut = cutOf(), bodies = {}; for (const [id, up] of kin(w)) { if (!up) continue; const b = one(id); if (b && b.kind === 'star') continue; const size = b ? ballOf(b).size : 1, r = wayOf(id, b), end = wild() && moving && !flying ? GenesisLaws.fate(laws.d, id) : null; bodies[id] = [end && end.end === 'fell' && r <= .0201 && id !== w.id ? 0 : size * (id === w.id ? cut : 1), r]; }
     // A star that only glows leaves its planets in the dark; the eye gets used to most of it.
-    const dim = clamp(is.lum / (s.L || s.R * s.R * (s.K / 5772) ** 4), 0, 1) ** .12; view.era({ size: is.size, kelvin: is.kelvin, light: lightOf(is.kelvin).map(v => v * dim), dust: 0, hole: .05, today: false, rings: true, mass: laws.g, ago: 0, bodies }, w.id); shown = 'era';
+    const dim = clamp(is.lum / (s.L || s.R * s.R * (s.K / 5772) ** 4), 0, 1) ** .12; view.era({ size: is.size * (w.kind === 'star' ? cut : 1), kelvin: is.kelvin, light: lightOf(is.kelvin).map(v => v * dim), dust: 0, hole: .05, today: false, rings: true, mass: laws.g, ago: 0, bodies }, w.id); shown = 'era'; keep(cut);
   }
-  drawn = w; if (!quick || !(draw.last > performance.now() - 250)) { draw.last = performance.now(); numbers(w, s, is); } if (!quick) tell();
+  drawn = w; if (still) return; if (!quick || !(draw.last > performance.now() - 250)) { draw.last = performance.now(); numbers(w, s, is); } if (!quick) tell();
 }
 let drawn = null; const kins = {}, kin = w => { const k = w.set === 'solar' ? 'solar' : w.id; return kins[k] && kins[k].length ? kins[k] : kins[k] = view.kin(w.id); };
 /// Two stars and more: each has laws of its own mass to follow.
@@ -70,10 +113,10 @@ function many(w) {
     if (!b.massSun || !b.radiusSun || !b.kelvin) continue; const v = GenesisLaws.star({ M: b.massSun, R: b.radiusSun, K: b.kelvin }, laws); if (v.kind === 'late' || b.odd) continue;
     stars[b.id] = { R: b.radiusSun * v.size, K: v.kelvin, M: b.massSun * laws.g, kind: 'main' }; const up = b.parent >= 0 && q.bodies[b.parent]; if (up && b.au) orbits[b.id] = { au: b.au * wayOf(b.id, null), e: b.e || 0, m: (b.massSun + (up.massSun || 0)) * laws.g };
   }
-  view.lives({ stars, orbits }); shown = 'lives';
+  view.lives({ stars, orbits }); shown = 'lives'; size = 1;
 }
 function calmDown() {
-  if (view) look(''); if (!shown || !view) return; if (shown === 'lives') view.lives(null); else view.era(null, (drawn || world).id); shown = null; dispatchEvent(new CustomEvent('genesis:world', {}));
+  if (view) look(''); if (!shown || !view) { size = 1; return; }  if (shown === 'lives') view.lives(null); else view.era(null, (drawn || world).id); shown = null; size = 1; dispatchEvent(new CustomEvent('genesis:world', {}));
 }
 function numbers(w, s, is) {
   const was = s.L || s.R * s.R * (s.K / 5772) ** 4, year = laws.g ** -.5, d = { starK: is.kelvin, starL: is.lum, was: null, then: 'laws', awayKm: null };
@@ -109,18 +152,19 @@ const bright = x => '×' + (x >= 100 || x >= 10 ? num(round(x), 0) : x >= .01 ? 
 /// What becomes of the star, of the world at hand, and of the orbits: a line for each.
 function lines() {
   if (!strange()) return [T('Измените законы и летите к любой звезде или планете: они станут такими, какими были бы в той вселенной.')]; if (!world) return [];
-  if (!star || !star.is) return [T('Для этого места другие законы не посчитаны.')]; const w = world, is = star.is, was = star.L || star.R ** 2 * (star.K / 5772) ** 4, out = [];
+  if (!window.GenesisLaws) return []; if (!star || !star.is) return [T('Для этого места другие законы не посчитаны.')]; const w = world, is = star.is, was = star.L || star.R ** 2 * (star.K / 5772) ** 4, out = [];
   if (is.kind === 'late') out.push(T('Эта звезда уже доживает свой век, её свет для других законов не посчитан.')); else if (is.kind === 'torn') out.push(T('Такую звезду разорвал бы её собственный свет.'));
   else if (is.kind === 'ember') out.push(is.was ? T('Эта звезда и у нас только тлеет.') : T('Звезда не зажглась бы: ей не хватает тяжести. Она только тлеет.'));
   else if (laws.g !== 1 || laws.a !== 1) out.push(T('Звезда светит {x} и прогорела бы за {span}.', { x: bright(is.lum / was), span: span(is.life) }));
-  if (wild()) out.push(laws.d === 1 ? T('Обойти звезду негде: планеты падают прямо на неё.') : T('Орбиты не держатся: планеты падают на звезду или улетают прочь.')); else if (laws.d === 2) out.push(T('Улететь от звезды нельзя, но и круг орбиты не замыкается.'));
-  if (w.kind !== 'star' && w.kind !== 'belt' && w.meanC != null && !(w.gassy || w.radiusKm > 20000) && is.flux != null && !wild()) { const wet = GenesisLaws.water(GenesisLaws.heat(w.meanC, is.flux), laws);
+  if (laws.d !== 3 && w.kind !== 'belt') out.push(laws.d === 1 ? T('Весь мир здесь лишь прямая, а планета её отрезок. Обойти звезду негде: планеты падают прямо на неё.') : laws.d === 2 ? T('Мир здесь плоский: планета стала диском, и нам снаружи видны её недра. Улететь от звезды нельзя, но и круг орбиты не замыкается.')
+    : (w.sun || calm.matches ? '' : T('Мы видим только срез шара. Он проплывает сквозь наше пространство, поэтому растёт и тает, а пунктир показывает весь шар.') + ' ') + T('Орбиты не держатся: планеты падают на звезду или улетают прочь.'));
+  if (w.kind !== 'star' && w.kind !== 'belt' && w.meanC != null && !(w.gassy || w.radiusKm > 20000) && is.flux != null && laws.d === 3) { const wet = GenesisLaws.water(GenesisLaws.heat(w.meanC, is.flux), laws);
     out.push([is.air === 'lost' ? T('Воздух улетел бы в космос.') : is.air === 'frozen' ? T('Замёрз бы даже воздух.') : !(w.pressurePa > 600) ? '' : wet === 'steam' ? T('Вода здесь выкипела бы.') : wet === 'ice' ? T('Вода здесь замёрзла бы.') : T('Вода здесь могла бы течь.'), seen ? T('Такой облик у планеты бывал или будет и у нас.') : T('Поверхность показана сегодняшняя.')].filter(Boolean).join(' ')); }
   return out;
 }
 let said = ''; function tell() {
   const html = lines().map(s => `<p>${s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</p>`).join(''); if (html !== said) $('.told').innerHTML = said = html;
-  $('.again').hidden = !wild() || !star || calm.matches;
+  $('.again').hidden = laws.d === 3 || !star || calm.matches;
 }
 function words() {
   const names = [T('Гравитация'), T('Электромагнетизм'), T('Измерения')], on = strange(); $('h2').textContent = T('Законы природы'); $$('.row>span').forEach((s, i) => s.textContent = names[i]);
@@ -159,5 +203,5 @@ addEventListener('genesis:land', e => {
   if (aged && aged !== w.id) { scene.view.age(null, null, '', aged); aged = null; } wanted = ''; seen = false; view = scene.view; world = w; if (!strange()) { tell(); return; } begin(); words(); load().then(() => { if (world === w && !flying) draw(); }).catch(q => console.warn(q));
 });
 T.onchange(() => { words(); if (strange()) draw(); }, 2); words();
-window.GenesisRules = { set, open: () => unfold(true), close: () => unfold(false), get laws() { return { ...laws }; }, get on() { return strange(); }, get star() { return star && star.is; } };
+window.GenesisRules = { set, open: () => unfold(true), close: () => unfold(false), get laws() { return { ...laws }; }, get on() { return strange(); }, at: (x, y) => flat && laws.d < 3 ? flat.at(x, y) : undefined, get star() { return star && star.is; } };
 })();

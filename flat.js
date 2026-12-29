@@ -1,0 +1,80 @@
+// Worlds of one and of two dimensions, drawn over the main screen (docs/laws.md): on a line a planet is a piece of it, on a plane it is a disc with its insides
+// open to us, and all there is lies in that line or plane. From four dimensions on the scene itself is seen, and over it a ring as wide as the whole ball.
+//
+//   const flat = GenesisFlat(canvas, view, {d, focus, bodies(), size})      // draws while it is there; flat.show({...}) changes some of it, flat.gone() ends it
+//   body: {id, name, km, kelvin?, at: [x, y] km from the star, trail?: [[x, y]...], layers: [{name, to}], tint, sea, gassy, air, ring, g}
+//
+// Sizes, distances and the insides are true ones; the relief is made, and the thickness of the line is only for the eye. The camera is the scene's.
+(() => {
+'use strict';
+const LENS = Math.tan(.31), TAU = 2 * Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), soft = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const HEARTS = [[/лёд|лед/, '#cfe6f5', '#8fb6d0'], [/океан/, '#3f8fd0', '#1f5a98'], [/водород|гелий/, '#e9c79a', '#a9794f'], [/синтез/, '#fffbe8', '#ffd98a'], [/лучистого/, '#ffc766', '#f08a34'], [/конвекции/, '#f08a34', '#c9471c'], [/внутреннее ядро/, '#fff2cf', '#ffcf7a'], [/ядро/, '#ffc46a', '#e07a2c'], [/мантия/, '#c2603a', '#7d3521'], [/камень/, '#a8937d', '#6d5c4d'], [/кора/, '#8b8175', '#5d564f']];
+const hash = (i, k) => { let h = Math.imul(i, 374761393) + Math.imul(k, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }, word = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 7) | 0;
+/// Heights along the rim, -1..1, finer the closer one looks: `least` is the smallest wave in turns that a pixel shows.
+function height(turn, key, least) { let v = 0, a = .5; for (let n = 5, o = 0; 1 / n > least && o < 22; n *= 2, o++, a *= .56) { const x = ((turn % 1) + 1) % 1 * n, i = Math.floor(x), f = x - i, t = f * f * (3 - 2 * f); v += a * (2 * (hash(i, key + o) * (1 - t) + hash((i + 1) % n, key + o) * t) - 1); } return v; }
+const heart = (l, i) => { const c = HEARTS.find(c => c[0].test(l.name || '')); return c ? [c[1], c[2]] : [['#ffd9a0', '#c8743a'], ['#c2603a', '#7d3521'], ['#8b8175', '#5d564f']][Math.min(i, 2)]; };
+const insides = b => b.layers && b.layers.length ? b.layers.map((l, i) => ({ to: l.to, ink: heart(l, i) })).sort((p, q) => q.to - p.to) : b.gassy ? [{ to: 1, ink: [b.tint, '#7a5a40'] }, { to: .8, ink: ['#c89a70', '#8a5c3c'] }, { to: .2, ink: ['#ffd9a0', '#c8743a'] }] : [{ to: 1, ink: ['#8b8175', '#5d564f'] }, { to: .985, ink: ['#c2603a', '#7d3521'] }, { to: .5, ink: ['#ffd9a0', '#c8743a'] }];
+
+window.GenesisFlat = (scene, view, given) => {
+  const el = document.createElement('canvas'), g = el.getContext('2d'), o = { ...given }; el.className = 'flat'; el.setAttribute('aria-hidden', 'true'); scene.after(el);
+  let W = 1, H = 1, k = 1, raf = 0, last = 0, ended = false, spots = [], lit = 1; const fit = () => { W = scene.clientWidth || 1; H = scene.clientHeight || 1; k = Math.min(devicePixelRatio || 1, W < 700 ? 2 : 1.5); el.width = Math.round(W * k); el.height = Math.round(H * k); }, sized = new ResizeObserver(fit); sized.observe(scene); fit();
+  const sky = Array.from({ length: 420 }, (_, i) => [hash(i, 1) * 2 - 1, hash(i, 2) * 2 - 1, .3 + hash(i, 3) ** 3 * 1.3, hash(i, 4)]);
+  function camera(R) { const s = view.state(), a = view.anchor || { x: .5, y: .5 }, up = Math.max(s.altitude, 1), D = Math.max(s.distance, up), wide = s.radius || R * 1e3, low = 1 - soft(.25, 1.6, up / wide), reach = up + (1 - low) * wide;
+    return { x: a.x * W, y: a.y * H, s: H / 2 / LENS / reach * 1e3, low, turn: -(s.lon || 0) * Math.PI / 180, lean: Math.sin((36 + (90 - 36) * Math.max(low, Math.abs(s.lat || 0) / 90)) * Math.PI / 180), D }; }      // s: pixels for a kilometre
+
+  // ---- a plane --------------------------------------------------------------------------------------------------------------
+  function plane(c) {
+    const all = o.bodies(), f = all.find(b => b.id === o.focus) || all[0], sun = all.find(b => b.kelvin), cs = Math.cos(c.turn), sn = Math.sin(c.turn); c = camera(f.km); const down = c.low * f.km * c.s;
+    const at = ([x, y]) => { x -= f.at[0]; y -= f.at[1]; return [c.x + (x * cs - y * sn) * c.s, c.y + down + (x * sn + y * cs) * c.s * c.lean]; };
+    // The stars of this world lie in its plane too.
+    const drift = Math.log(c.D) * .11 % 1, span = Math.hypot(W, H) * .75; for (const [x, y, r, q] of sky) { const z = Math.exp(((q + drift) % 1 - .5) * 1.6), X = c.x + (x * cs - y * sn) * span * z, Y = c.y + (x * sn + y * cs) * span * z * c.lean; g.globalAlpha = (.25 + .6 * q) * Math.min(1, 6 * ((q + drift) % 1), 6 * (1 - (q + drift) % 1)) * (1 - .8 * c.low); g.fillStyle = q > .8 ? '#ffe2b8' : '#dfe8ff'; g.beginPath(); g.ellipse(X, Y, r, r * c.lean, 0, 0, TAU); g.fill(); } g.globalAlpha = 1;
+    for (const b of all) if (b.trail && b.trail.length > 1) { const n = b.trail.length, cut = 10; g.lineWidth = 1.4; g.lineCap = 'round'; g.strokeStyle = b.tint || '#cfe0ff'; for (let q = 0; q < cut; q++) { const i0 = Math.floor((n - 1) * q / cut), i1 = Math.floor((n - 1) * (q + 1) / cut); g.globalAlpha = .06 + .6 * ((q + 1) / cut) ** 1.6; g.beginPath(); for (let i = i0; i <= i1; i++) { const [x, y] = at(b.trail[i]); if (i === i0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); } } g.globalAlpha = 1;
+    for (const b of all.filter(b => b !== f).concat(f)) { const [x, y] = at(b.at), r = b.km * c.s; if (x + r * 3 < -200 || x - r * 3 > W + 200 || y - r * 3 > H + 200 || y + r * 3 < -200) continue; if (b.kelvin) disc(b, x, y, r, c.lean); else if (r < 2.2) { g.fillStyle = b.tint || '#dfe7fa'; g.beginPath(); g.ellipse(x, y, 3, 3 * Math.max(.6, c.lean), 0, 0, TAU); g.fill(); } else world(b, x, y, r, c, sun && at(sun.at)); tell(b, x, y, r, r * c.lean); }
+  }
+  function disc(b, x, y, r, lean) { const ink = b.tint, R = Math.max(r, 3.5); g.save(); g.translate(x, y); g.scale(1, lean); let q = g.createRadialGradient(0, 0, R * .9, 0, 0, R * 2.6 + 12); q.addColorStop(0, ink); q.addColorStop(.25, ink + '55'); q.addColorStop(1, ink + '00'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, R * 2.6 + 12, 0, TAU); g.fill();
+    q = g.createRadialGradient(0, 0, 0, 0, 0, R); if (b.layers && R > 20) { const L = insides(b); L.forEach((l, i) => { const from = L[i + 1] ? L[i + 1].to : 0; q.addColorStop(clamp(from + .004, 0, 1), l.ink[0]); q.addColorStop(clamp(l.to, 0, 1), l.ink[1]); }); } else { q.addColorStop(0, '#fff'); q.addColorStop(.3, '#fff'); q.addColorStop(.72, ink); q.addColorStop(1, ink); } g.fillStyle = q; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.restore(); }
+  function world(b, x, y, r, c, sun) {
+    const half = Math.min(Math.PI, 1.5 * Math.hypot(W, H) / r), whole = half >= Math.PI, n = whole ? clamp(Math.round(r * 1.6), 40, 300) : 300, lean = c.lean, key = word(b.id), least = 1.5 / (r * TAU), tall = b.gassy ? 0 : Math.min(9 / clamp(b.g || 1, .3, 5), b.km * .02) / b.km, floor = H * 3;
+    const point = (t, rho) => [x + Math.sin(t) * r * rho, whole ? y - Math.cos(t) * r * rho * lean : y - r * lean + (r * (1 - rho) + 2 * r * rho * Math.sin(t / 2) ** 2) * lean], rho = Array.from({ length: n + 1 }, (_, i) => 1 + (tall ? tall * height((-half + 2 * half * i / n - c.turn) / TAU, key, least) : 0));
+    const shape = f => { g.beginPath(); for (let i = 0; i <= n; i++) { const [X, Y] = point(-half + 2 * half * i / n, f(i)); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); } if (!whole) { g.lineTo(x + 2 * W, floor); g.lineTo(x - 2 * W, floor); } g.closePath(); };
+    const [sx, sy] = sun || [x - 1, y], far = Math.hypot(sx - x, sy - y) || 1, ux = (sx - x) / far, uy = (sy - y) / far, day = whole ? 1 : .35 + .65 * soft(-.3, .4, -uy);
+    if (b.ring) { const [p, q] = b.ring; g.save(); g.translate(x, y); g.scale(1, lean); g.strokeStyle = b.tint || '#d9c7a0'; g.lineWidth = Math.max(.6, r * (q - p) / 24 * 1.04); for (let i = 0; i < 24; i++) { g.globalAlpha = i === 17 ? .08 : .3 + .5 * hash(i, key); g.beginPath(); g.arc(0, 0, r * (p + (q - p) * (i + .5) / 24), 0, TAU); g.stroke(); } g.restore(); }
+    if (b.air && !whole) { const high = 60 / b.km, top = y - r * lean, q = g.createLinearGradient(0, top, 0, top - Math.max(high * r * lean, 14)); for (let i = 0; i <= 6; i++) q.addColorStop(i / 6, b.air + Math.round(255 * day * .85 * (Math.exp(-i * 1.1) - Math.exp(-6.6))).toString(16).padStart(2, '0')); g.fillStyle = q; shape(() => 1 + Math.max(high, 14 / r / lean)); g.fill(); }
+    else if (b.air) for (let i = 5; i >= 0; i--) { const h = Math.max(8.5 * (i + .5) * 1.4 / b.km, whole ? .011 * (i + 1) : 0); g.globalAlpha = day * .2; g.fillStyle = b.air; shape(() => 1 + h); g.fill(); } g.globalAlpha = 1;
+    const sea = b.sea > .02 ? 1 + tall * (b.sea - .5) * .9 : 0; if (sea) { g.fillStyle = '#2f7fd0'; shape(() => sea); g.fill(); }
+    const L = insides(b); L.forEach((l, i) => { const from = L[i + 1] ? L[i + 1].to : 0; if (whole) { const q = g.createRadialGradient(x, y, r * from * lean, x, y, r * l.to); q.addColorStop(0, l.ink[0]); q.addColorStop(1, l.ink[1]); g.fillStyle = q; } else { const top = y - r * lean + r * (1 - l.to) * lean, q = g.createLinearGradient(0, top, 0, Math.max(top + 1, Math.min(top + r * (l.to - from) * lean, top + 6 * H))); q.addColorStop(0, l.ink[1]); q.addColorStop(1, l.ink[0]); g.fillStyle = q; } shape(i ? () => l.to : j => rho[j]); g.fill(); });
+    // Ground, and light from one side only: the star lies in the same plane.
+    g.lineJoin = 'round'; g.lineWidth = clamp(r * .02, 1.4, 6); g.strokeStyle = b.tint || '#b7a48f'; g.beginPath(); let on = false; for (let i = 0; i <= n; i++) { const dry = rho[i] >= sea, [X, Y] = point(-half + 2 * half * i / n, dry ? rho[i] : sea); if (sea && !dry) { on = false; continue; } if (on) g.lineTo(X, Y); else g.moveTo(X, Y); on = true; } g.stroke();
+    if (sea && whole) { g.strokeStyle = '#4b9be8'; g.beginPath(); on = false; for (let i = 0; i <= n; i++) { if (rho[i] >= sea) { on = false; continue; } const [X, Y] = point(-half + 2 * half * i / n, sea); if (on) g.lineTo(X, Y); else g.moveTo(X, Y); on = true; } g.stroke(); }
+    if (whole) { const q = g.createLinearGradient(x + ux * r, y + uy * r, x - ux * r, y - uy * r); q.addColorStop(0, 'rgba(2,4,10,0)'); q.addColorStop(.45, 'rgba(2,4,10,.08)'); q.addColorStop(.75, 'rgba(2,4,10,.62)'); q.addColorStop(1, 'rgba(2,4,10,.78)'); g.fillStyle = q; shape(() => 1.075); g.fill(); }
+  }
+
+  // ---- a line -----------------------------------------------------------------------------------------------------------------
+  function line(c) {
+    const all = o.bodies(), f = all.find(b => b.id === o.focus) || all[0]; c = camera(f.km); const zero = c.x + c.low * f.km * c.s, at = b => zero + (b.at[0] - f.at[0]) * c.s, y = c.y, B = clamp(H * .05, 20, 42);
+    const q = g.createLinearGradient(0, 0, W, 0); q.addColorStop(0, '#8fa8d800'); q.addColorStop(.15, '#8fa8d8aa'); q.addColorStop(.85, '#8fa8d8aa'); q.addColorStop(1, '#8fa8d800'); g.fillStyle = q; g.fillRect(0, y - .75, W, 1.5);
+    const drift = Math.log(c.D) * .11 % 1; for (const [x, , r, s] of sky.slice(0, 46)) { const z = Math.exp(((s + drift) % 1 - .5) * 1.6); g.globalAlpha = Math.min(.9, 6 * ((s + drift) % 1), 6 * (1 - (s + drift) % 1)); g.fillStyle = s > .8 ? '#ffe2b8' : '#eaf0ff'; g.beginPath(); g.arc(c.x + x * W * .8 * z, y, .9 + r * .8, 0, TAU); g.fill(); } g.globalAlpha = 1;
+    for (const b of all.filter(b => b !== f).concat(f)) { const x = at(b), r = b.km * c.s; if (x - r > W + 60 || x + r < -60) continue; const h = r < 3 ? 5 : b.kelvin ? B * 1.25 : B, a = Math.max(-80, x - Math.max(r, 2.5)), z = Math.min(W + 80, x + Math.max(r, 2.5)); if (b.kelvin) { g.save(); g.shadowColor = b.tint; g.shadowBlur = 34 * k; g.fillStyle = '#fff'; bar(a, z, y, h); g.fill(); g.restore(); if (b.layers && r > 20) { g.save(); bar(a, z, y, h); g.clip(); core(b, x, y, r, h); g.restore(); } else { g.fillStyle = b.tint; g.globalAlpha = .45; bar(a, z, y, h); g.fill(); g.globalAlpha = 1; } }
+      else if (r < 3) { g.fillStyle = b.tint || '#dfe7fa'; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); }
+      else { g.save(); if (b.air) { const w = Math.max(10, 12 * c.s); for (const s of [-1, 1]) { const e = x + s * r, p = g.createLinearGradient(e, 0, e + s * w, 0); p.addColorStop(0, b.air + 'dd'); p.addColorStop(1, b.air + '00'); g.fillStyle = p; g.fillRect(s > 0 ? e - 1 : e - w, y - h / 2, w + 1, h); } }
+        bar(a, z, y, h); g.clip(); core(b, x, y, r, h);
+        g.fillStyle = b.sea > .02 ? '#3f92e6' : b.tint || '#b7a48f'; const rim = Math.max(3, r * .02); g.fillRect(x - r, y - h, rim, 2 * h); g.fillRect(x + r - rim, y - h, rim, 2 * h); const s = g.createLinearGradient(0, y - h / 2, 0, y + h / 2); s.addColorStop(0, '#ffffff50'); s.addColorStop(.4, '#ffffff00'); s.addColorStop(1, '#00000070'); g.fillStyle = s; g.fillRect(a, y - h, z - a, 2 * h); g.restore(); }
+      tell(b, x, y, r, h / 2); }
+  }
+  const core = (b, x, y, r, h) => { for (const l of insides(b)) { const R = r * l.to, p = Math.max(-80, x - R), w = Math.min(W + 80, x + R) - p; if (w > 0) { g.fillStyle = l.ink[0]; g.fillRect(p, y - h, w, 2 * h); g.fillStyle = l.ink[1]; g.globalAlpha = .55; for (const e of [x - R, x + R - 2]) g.fillRect(e, y - h, 2, 2 * h); g.globalAlpha = 1; } } };
+  const bar = (a, z, y, h) => { const r = Math.min(h / 2, (z - a) / 2, 7); g.beginPath(); if (g.roundRect) g.roundRect(a, y - h / 2, z - a, h, r); else g.rect(a, y - h / 2, z - a, h); };
+
+  // ---- names, and the ring of the whole ball -----------------------------------------------------------------------------------------
+  function tell(b, x, y, r, h) { if (b.id === o.focus && r > 20 || !b.name || x < 8 || x > W - 8 || y < 70 || y > H - 20) return; g.font = '500 13px Geologica,system-ui,sans-serif'; const w = g.measureText(b.name).width, X = clamp(x - w / 2, 8, W - w - 8), Y = y - Math.max(h, 5) - 10; if (spots.some(s => X < s.x + s.w + 8 && X + w + 8 > s.x && Math.abs(Y - s.y) < 18)) return; g.fillStyle = '#eaf0ff'; g.shadowColor = '#000'; g.shadowBlur = 5 * k; g.fillText(b.name, X, Y); g.shadowBlur = 0; spots.push({ id: b.id, x: X, y: Y, w, to: [x, y] }); }
+  function ring() { const s = view.state(), a = view.anchor, q = s.radius / o.size / (s.altitude + s.radius); if (!(q < .97) || o.size > .995 || s.body !== o.focus) return; const r = H / 2 * Math.tan(Math.asin(q)) / LENS; g.setLineDash([3, 6]); g.lineWidth = 1.3; g.strokeStyle = '#cfe0ff'; g.globalAlpha = .75 * (1 - soft(.9, .995, o.size)); g.beginPath(); g.arc(a.x * W, a.y * H, r, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+
+  function frame(now) {
+    if (ended) return; raf = requestAnimationFrame(frame); if (now - last < 30 || document.hidden) return; last = now; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); spots = []; const flat = o.d < 3; if (flat) { const q = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2); q.addColorStop(0, '#070b18'); q.addColorStop(1, '#020309'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+    if (o.d === 2) plane(camera(1)); else if (o.d === 1) line(camera(1)); else if (o.d > 3) ring();
+    // On the way to another world only the emptiness is seen; the worlds come back when the camera stands.
+    if (flat) { const s = view.state(); lit += ((s.flying || s.body !== o.focus ? 0 : 1) - lit) * .16; if (lit < .995) { g.globalAlpha = 1 - lit; g.fillStyle = '#04070f'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; } if (lit < .5) spots = []; }
+  }
+  raf = requestAnimationFrame(frame); requestAnimationFrame(() => el.classList.add('on'));
+  return { show(v) { Object.assign(o, v); }, get d() { return o.d; }, at: (x, y) => { const s = spots.find(s => Math.hypot(x - s.to[0], y - s.to[1]) < 18 || x > s.x - 6 && x < s.x + s.w + 6 && Math.abs(y - s.y + 5) < 14); return s && s.id; }, gone() { if (ended) return; ended = true; cancelAnimationFrame(raf); sized.disconnect(); el.classList.remove('on'); setTimeout(() => el.remove(), 450); } };
+};
+})();

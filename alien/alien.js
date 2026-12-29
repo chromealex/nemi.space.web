@@ -41,15 +41,24 @@ const LIFE = {
     ['quartz.mirror', 'Зеркальник', 3.2, 'Колония под общей крышей: пластины отражают жгучий свет, а живые спрятаны под ними.'],
     ['quartz.organ', 'Стеклянный орган', 5.4, 'Стенки пропускают свет и задерживают ультрафиолет. Зелень живёт внутри труб.'],
     ['quartz.halo', 'Кольцекрыл', 2.2, 'Крыло без концов: замкнутое кольцо, серебряное сверху.']] },
-  'life-moros': { name: 'Морось', line: 'Спутник газового гиганта, весь в тёплых мокрых джунглях', beasts: [
-    ['gen:life-moros:0', 'Шелохи', 2.2, 'Лесной народ. Верхними руками лазают, нижними работают, а по длинной шерсти стекает дождь.'],
-    ['gen:life-moros:1', 'Тяжелоступ', 4.9, 'Тяжесть здесь мала, а еды много, поэтому он вырос таким большим.']] },
-  'life-krona': { name: 'Крона', line: 'Половина земной тяжести: деревья-великаны и посёлки в их кронах', beasts: [
-    ['gen:life-krona:0', 'Верховники', 2.3, 'Лесной народ. Верхними руками лазают, нижними работают, а по длинной шерсти стекает дождь.'],
-    ['gen:life-krona:1', 'Дом-дерево', 55, 'Дерево-великан: в кроне настилы, плетёные хижины и лестницы лесного народа. Тяжесть мала, поэтому ствол вырос таким высоким.']] },
-  'life-tish': { name: 'Тишь', line: 'Тихий лес с золотистой листвой, где дома висят на ветвях', beasts: [
-    ['gen:life-tish:0', 'Листвяки', 1.0, 'Маленький лесной народ с ушами, похожими на листья. В сумерках они ходят с фонариками.'],
-    ['gen:life-tish:4', 'Дерево-гнездовье', 19, 'Дом листвяков: под ветвями раскидистого дерева на толстых верёвках висят плетёные гнёзда. На ветру они качаются, но не ломаются, а хищнику до них не достать.']] },
+  'life-moros': { name: 'Морось', line: 'Тёплые леса под красным солнцем, которое не заходит', beasts: [
+    ['gen:life-moros:12', 'Башнешей', 8.3, 'Похож на длинношеих динозавров: достаёт листву, до которой другим не дотянуться. Высоту головы ограничивает тяжесть: сердцу надо поднять туда кровь.'],
+    ['gen:life-moros:5', 'Небесный кит', 8.9, 'Атмосфера здесь такая плотная, что мешок с лёгким газом держит всё тело на весу.'],
+    ['gen:life-moros:13', 'Страхозуб', 5, 'Самый крупный охотник здешних лесов: весит больше тонны и ходит на двух ногах.']],
+    tale: ['Моросью мы назвали планету GJ 667 C c. До неё почти 24 световых года. Она обходит красную звезду за 28 дней, а сама звезда входит в тройную систему. Измерены орбита планеты и её наименьшая масса: 3,8 земной.',
+      'Размер, воздух и воду мы допустили. Тяжесть тогда выходит в 1,7 раза больше земной, а на поверхности в среднем 24 °C. Планета повёрнута к звезде одной стороной: на дневной половине солнце не заходит никогда.'] },
+  'life-krona': { name: 'Крона', line: 'Тяжесть здесь почти вдвое больше земной: деревья низкие, а звери приземистые', beasts: [
+    ['gen:life-krona:7', 'Небесный кит', 10.1, 'Атмосфера здесь такая плотная, что мешок с лёгким газом держит всё тело на весу.'],
+    ['gen:life-krona:14', 'Панцирник', 4.4, 'Шесть коротких ног несут полторы тонны тела и панциря.'],
+    ['gen:life-krona:0', 'Башенник', 1.5, 'Четыре ноги растут по кругу, и глаза смотрят во все стороны.']],
+    tale: ['Кроной мы назвали планету Kepler-1652 b. До неё примерно 820 световых лет. Она в 1,6 раза шире Земли и обходит красную звезду за 38 дней. Измерен только её размер. Если она каменная, как Земля, она весит как 4,6 Земли, и тяжесть на ней в 1,8 раза больше нашей.',
+      'Воздух и воду мы допустили. Под такой тяжестью модель растит деревья высотой около семи метров. Зато воздух здесь намного плотнее земного, и в нём плавают огромные звери с мешком лёгкого газа.'] },
+  'life-tish': { name: 'Тишь', line: 'Низкий лес под красным солнцем, которое стоит на месте', beasts: [
+    ['gen:life-tish:14', 'Башнешей', 12.1, 'Похож на длинношеих динозавров: достаёт листву, до которой другим не дотянуться. Высоту головы ограничивает тяжесть: сердцу надо поднять туда кровь.'],
+    ['gen:life-tish:16', 'Трирог', 4.5, 'Пасётся стадами там, где больше корма.'],
+    ['gen:life-tish:0', 'Тяжелоступ', 2.8, 'Он ходит на шести ногах, а тело закрыто крупными плитами.']],
+    tale: ['Тишью мы назвали планету GJ 3378 b. До неё 25 световых лет, она обходит красную звезду за 21 день. Измерены её орбита и наименьшая масса: 2,3 земной. Размер мы оценили: 1,3 земного.',
+      'Воздух и воду мы тоже допустили. Тяжесть тогда выходит на треть больше земной, а на поверхности в среднем 15 °C. Деревья здесь ниже семи метров, и длинношеие звери дотягиваются до самых макушек.'] },
   'life-zyb': { name: 'Зыбь', line: 'Море песка под слабой тяжестью: здешний великан плавает в дюнах', beasts: [
     ['ridger', 'Гребнеход', 110, 'Голова лопатой раздвигает песок, ласты гребут, а ряд парусов режет дюны. Дважды за круг он выныривает, и песок сыплется с его спины.']],
     tale: ['Почти три четверти Зыби лежат под одним морем песка, из которого торчат острова скал. Гребнеход ходит под дюнами кругами в километр с лишним со скоростью 54 километра в час: сначала над песком бежит вал, потом из него поднимается спина.', 'Тяжесть здесь почти втрое меньше земной, и великану длиной 110 метров легче подняться над песком. Но в природе такого зверя быть не может: сухой песок слишком плотный, чтобы в нём плыть, а еды в пустыне не хватило бы. Его придумали мы.'] },
@@ -128,7 +137,7 @@ window.GenesisAlien = async o => {
     const sunny = { id: s.id, set: 'life', invented: true, kind: 'star', parent: null, order: n, ...light, main: main.id, name: q.real, system: () => q, thumb: sun(s.kelvin), cls, badge: cls.letter, radiusKm: s.radiusSun * 695700, meanC: s.kelvin - 273, moons: q.planets.length, span: Math.max(...q.planets.map(p => p.au)), gravity: 28 * s.massSun / s.radiusSun ** 2, notes: {} };
     sunny.kids = q.planets.map(p => {
       const m = p.numbers, air = m && m.pressurePa > 100 ? m.make.env : null, own = LIFE[p.id], o2 = air ? air[2] / 1e3 : 0, co2 = air ? air[8] / 1e6 : 0;
-      return { id: p.id, set: 'life', invented: true, calculated: true, real: own && p.real, name: !own && p.real, caption: p.real ? own ? TRUE : NEAR : own && own.note || LIFE[main.id].sight ? own && own.note || 'Таких миров никто не видел. Климат посчитала модель GENESIS, остальное придумали мы.' : 'Таких миров никто не видел. Климат посчитала модель GENESIS, а существ придумали и нарисовали под этот климат.', living: own ? own.beasts.map(b => b[0]) : null, kind: 'planet', parent: s.id, flies: true, order: p.au, ...light, thumb: own ? `alien/pictures/${p.id}.webp${V}` : p.gas && cloudy(p) || ball(p.color, !!p.gas), kids: null, cls: null,
+      return { id: p.id, set: 'life', invented: true, calculated: true, real: own && p.real, vortex: p.vortex, name: !own && p.real, caption: p.real ? own ? TRUE : NEAR : own && own.note || LIFE[main.id].sight ? own && own.note || 'Таких миров никто не видел. Климат посчитала модель GENESIS, остальное придумали мы.' : 'Таких миров никто не видел. Климат посчитала модель GENESIS, а существ придумали и нарисовали под этот климат.', living: own ? own.beasts.map(b => b[0]) : null, kind: 'planet', parent: s.id, flies: true, order: p.au, ...light, thumb: own ? `alien/pictures/${p.id}.webp${V}` : p.gas && cloudy(p) || ball(p.color, !!p.gas), kids: null, cls: null,
         radiusKm: p.radiusEarth * 6371, gravity: m ? m.gravityG : p.gas.gravityG, meanC: Math.round(m ? m.surfaceC : (p.gas.breath ? p.gas.breath.kelvin : p.gas.teqK) - 273), minC: null, maxC: null, pressurePa: m ? m.pressurePa : p.gas.breath ? p.gas.breath.bar * 1e5 : null, gassy: !m, stage: m && m.stage, teqK: p.gas && p.gas.teqK,
         gases: air ? [['N₂', Math.max(0, 1 - o2 - co2)], ['O₂', o2], ['CO₂', co2]].filter(g => g[1] > 1e-4) : p.gas && p.gas.breath ? [['N₂', .78], ['O₂', .21]] : [], au: p.au, periodDays: p.days, dayHours: m && !m.locked ? m.dayHours : m ? null : p.gas.hours, locked: m ? m.locked : p.gas.locked, ecc: 0, M0: p.phase * 2 * Math.PI, notes: {} };
     }).flatMap((w, i) => { const l = (q.planets[i].moons || []).map(m => Object.assign(window.GenesisInvented.world(m, w, 'life'), { invented: true }, LIFE[m.id] && { moonlet: undefined, vortex: m.vortex, living: LIFE[m.id].beasts.map(b => b[0]), thumb: `alien/pictures/${m.id}.webp${V}` })); w.moons = l.length || undefined; return [w, ...l]; });      // each planet with its moons behind it
@@ -169,7 +178,8 @@ window.GenesisAlien = async o => {
   // Where each of them stands is known ahead (places.json), so the camera leaves at once; the scene then says where the herd is now, and only if that is
   // elsewhere the flight is led there. Pressed again beside one of them, it goes on to the next place.
   let late = null, last = null, day = null, aloft = null;      // aloft: {k, text}, what of SKY the camera goes along with now
-  const mark = file => { if (aloft) { aloft = null; lit(); } chosen = file; for (const b of document.querySelectorAll('#spots [data-sight], #spots [data-sky]')) b.setAttribute('aria-pressed', 'false'); if (file) for (const b of document.querySelectorAll('#spots [data-i]')) b.setAttribute('aria-pressed', 'false'); for (const b of document.querySelectorAll('#spots [data-beast], .dwellers [data-beast]')) b.setAttribute('aria-pressed', b.dataset.beast === file); for (const b of document.querySelectorAll('#spots [data-vortex]')) b.setAttribute('aria-pressed', file === 'vortex'); };
+  let opened = null;
+  const mark = file => { if (opened) { opened.sky(null); opened = null; } if (aloft) { aloft = null; lit(); } chosen = file; for (const b of document.querySelectorAll('#spots [data-sight], #spots [data-sky]')) b.setAttribute('aria-pressed', 'false'); if (file) for (const b of document.querySelectorAll('#spots [data-i]')) b.setAttribute('aria-pressed', 'false'); for (const b of document.querySelectorAll('#spots [data-beast], .dwellers [data-beast]')) b.setAttribute('aria-pressed', b.dataset.beast === file); for (const b of document.querySelectorAll('#spots [data-vortex]')) b.setAttribute('aria-pressed', file === 'vortex'); };
   const apart = (a, b) => { const R = Math.PI / 180; return Math.acos(Math.min(1, Math.sin(a.lat * R) * Math.sin(b.lat * R) + Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.cos((a.lon - b.lon) * R))); };      // radians
   /// The camera goes to stand beside the body at `to`, with the light from behind one shoulder.
   function lead(mine, d, to) {
@@ -200,7 +210,9 @@ window.GenesisAlien = async o => {
   function whirl() {
     const w = at && at.world.vortex, p = w && at.spots.querySelector('p'); if (!w) return; run++; last = null; mark('vortex');
     if (p) p.textContent = T('Воронка шириной в полтора километра над самой глубокой впадиной моря. Она придумана, а глубину посчитали по скорости воды.');
-    at.view.go({ lat: w.lat, lon: w.lon, distance: innerWidth < innerHeight ? 7600 : 5200, tilt: 62, heading: w.heading || 0, hour: 9 });
+    const here = at, v = at.view.view || at.view, mine = run; at.view.go({ lat: w.lat, lon: w.lon, distance: innerWidth < innerHeight ? 5600 : 3800, tilt: 45, heading: w.heading || 0, hour: 9 });
+    // Clouds would hide it from up there: the sky over it is made clear once there is weather, and is let go with the next choice.
+    (async () => { for (let i = 0; i < 900 && at === here && run === mine && chosen === 'vortex'; i++) { const s = v.state(), q = s.body === here.world.id && s.altitude < 9000 && v.weather; if (q && q.chosen) return; if (q && q.choices.includes('clear')) { v.sky('clear'); opened = v; return; } await new Promise(ok => setTimeout(ok, 200)); } })();
   }
   /// To a figure of the living ocean, or another day over the one at hand.
   function sail(file) {

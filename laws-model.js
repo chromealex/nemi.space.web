@@ -4,6 +4,7 @@
 //   GenesisLaws.star({M, R, K, L, age}, u)      // u = {g, a}; suns, kelvins, billions of years -> {kind, size, kelvin, lum, life}
 //   GenesisLaws.ball({gravity, radiusKm, gassy}, u)            // -> {size, gravity} of a planet of the same mass
 //   GenesisLaws.heat(celsius, flux)  .air(w, u, flux, size)  .water(celsius, u)
+//   GenesisLaws.slice(d, t)          // the share of a ball of d dimensions that our space cuts out of it
 //   GenesisLaws.fate(d, id)          // the way of a planet by its own years: at(years) -> distance against today's, and where it ends
 //
 // Stars: the scaling of multiverse-model.js, against the same scaling of our own Universe, laid over the measured numbers of the star.
@@ -44,12 +45,16 @@ const ways=new Map(),STEP=.01;
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296;};
 function fate(d,id){
   const h=hash(id),out=d>3&&h>.5,speed=d<=3?.93+.05*h:(out?1:-1)*(.02+.03*(h*2%1))+1,key=d+'|'+speed;let w=ways.get(key);if(w)return w;
-  const o=U.orbit(d,speed),path=[1];o.star=.02;o.far=30;while(path.length<6/STEP&&o.state==='flies'){o.step(STEP*2*Math.PI);path.push(Math.hypot(o.x,o.y));}
-  w={end:o.state==='flies'?null:o.state,lasts:o.state==='flies'?Infinity:(path.length-1)*STEP,at(y){const x=Math.max(0,y)/STEP;if(o.state==='flies'){const n=path.length-1,k=x%(2*n),q=k>n?2*n-k:k,i=Math.min(n-1,Math.floor(q));return path[i]+(path[i+1]-path[i])*(q-i);}const i=Math.floor(x);return i>=path.length-1?path[path.length-1]:path[i]+(path[i+1]-path[i])*(x-i);}};
+  const o=U.orbit(d,speed),path=[1],turn=[0],long=(d===2?24:6)/STEP;o.star=.02;o.far=30;while(path.length<long&&o.state==='flies'){const x=o.x,y=o.y;o.step(STEP*2*Math.PI);path.push(Math.hypot(o.x,o.y));turn.push(turn[turn.length-1]+Math.atan2(x*o.y-y*o.x,x*o.x+y*o.y));}
+  w={path,turn,step:STEP,end:o.state==='flies'?null:o.state,lasts:o.state==='flies'?Infinity:(path.length-1)*STEP,at(y){const x=Math.max(0,y)/STEP;if(o.state==='flies'){const n=path.length-1,k=x%(2*n),q=k>n?2*n-k:k,i=Math.min(n-1,Math.floor(q));return path[i]+(path[i+1]-path[i])*(q-i);}const i=Math.floor(x);return i>=path.length-1?path[path.length-1]:path[i]+(path[i+1]-path[i])*(x-i);}};
   ways.set(key,w);return w;
 }
+/// How much of a round world lies in our space when it drifts along the axes beyond the third (d >= 4): the cut of a ball of d dimensions by a space of three is a ball
+/// too, of radius sqrt(1 - w^2) where w is how far its middle has gone along them. Every axis has a time of its own; t in seconds of the screen.
+const DRIFT=[11,17.3,26.9],AWAY=.94;
+const slice=(d,t)=>{const n=d-3;if(n<1)return 1;let q=0;for(let i=0;i<n;i++)q+=Math.sin(2*Math.PI*t/DRIFT[i])**2;return Math.sqrt(1-AWAY*AWAY*Math.min(1,q));};
 /// Sunlight at r of today's distance: it spreads over a ball of d-1 dimensions.
 const dim=(r,d)=>r**(1-d);
-const api={star,ball,heat,air,water,fate,dim,ours:{g:1,a:1,d:3},limits:{g:[.1,10],a:[.5,1.6],d:[1,6]}};
+const api={star,ball,heat,air,water,fate,slice,dim,ours:{g:1,a:1,d:3},limits:{g:[.1,10],a:[.5,1.6],d:[1,6]}};
 if(typeof module!=='undefined')module.exports=api;else root.GenesisLaws=api;
 })(typeof window==='undefined'?globalThis:window);

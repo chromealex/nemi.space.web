@@ -38,3 +38,6 @@
 .explore.laws-on .gauge.fresh{animation:none}
 /* A narrow window leaves too thin a column between the wheel and the instruments: the open panel reaches over the edge of the wheel. */
 @media(min-width:821px) and (min-height:501px) and (max-width:1100px){.explore:not(.near) .laws:not(.folded){left:auto;width:max(330px,calc(66vw - var(--edge) - 410px));box-sizing:border-box}}
+/* Worlds of one and two dimensions, drawn over the scene (flat.js): the names and the marks of the scene wait beneath. */
+.explore .sky canvas.flat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:1;transition:opacity .4s}.explore .sky.on canvas.flat:not(.on){opacity:0}
+.explore.laws-flat .scene-names{opacity:0}.explore.laws-flat .scene-names *{pointer-events:none!important}

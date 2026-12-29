@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head><script>window.GENESIS_V='?v=b75b63b6b3';window.GENESIS_PAIR='?e=ebdf757a96';window.GENESIS_PACKED=true</script>
+<head><script>window.GENESIS_V='?v=3b8edc9958';window.GENESIS_PAIR='?e=a2b71b7630';window.GENESIS_PACKED=true</script>
 <script>// Shared links to the lunar demo, which had a page of its own: they open the Moon here, at the landing place they name
 if(/[?&](site|track|crater|orbit|profile|distance|time|gfx|gpuStats)=/.test(location.search)){window.GENESIS_LUNAR=new URLSearchParams(location.search);const q=new URLSearchParams();for(const k of ['gfx','profile'])if(GENESIS_LUNAR.has(k))q.set('moon-'+k,GENESIS_LUNAR.get(k));history.replaceState(null,'',location.pathname+(q.size?'?'+q:'')+'#moon');}</script>
 <script>// The line of the browser changes (p/mars, GenesisAddress.way of address.js), the files stay where they are
 {const b=document.createElement('base');b.href=location.href.replace(/[?#].*/,'').replace(/[^/]*$/,'');document.head.append(b);}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="pinch.js?v=b75b63b6b3"></script>
+<script src="pinch.js?v=3b8edc9958"></script>
 <!-- Read by messengers and search engines, which run no script: English for everybody (examples/cards.py). The visitor gets the title of the tab in their own language below. -->
 <title>GENESIS: other worlds up close</title>
 <meta name="description" content="The GENESIS atlas of planets: from a planet’s measured numbers the model works out its atmosphere, its climate and the bodies that could live there.">
@@ -710,6 +710,9 @@ body:has(.explore.near) .build{padding:3px 6px;margin:-3px -6px;border-radius:6p
 .explore.laws-on .gauge.fresh{animation:none}
 /* A narrow window leaves too thin a column between the wheel and the instruments: the open panel reaches over the edge of the wheel. */
 @media(min-width:821px) and (min-height:501px) and (max-width:1100px){.explore:not(.near) .laws:not(.folded){left:auto;width:max(330px,calc(66vw - var(--edge) - 410px));box-sizing:border-box}}
+/* Worlds of one and two dimensions, drawn over the scene (flat.js): the names and the marks of the scene wait beneath. */
+.explore .sky canvas.flat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:1;transition:opacity .4s}.explore .sky.on canvas.flat:not(.on){opacity:0}
+.explore.laws-flat .scene-names{opacity:0}.explore.laws-flat .scene-names *{pointer-events:none!important}
 </style>
 <style>/* «Собрать свою систему» (forge.js): the panel of the chosen world, the row of planets with the warm belt, and whether the orbits hold */
 .forge{position:absolute;z-index:3;right:var(--edge);top:78px;bottom:20px;width:clamp(330px,27vw,430px);display:flex;flex-direction:column;gap:12px;transition:opacity .5s,transform .5s;pointer-events:none}.forge>*{pointer-events:auto}
@@ -1166,7 +1169,7 @@ still.fetchPriority = 'high'; still.dataset.square = 1; still.src = src; still.h
 Object.assign(still.style, { width: r * 5 / 2 + 'px', height: r * 5 / 2 + 'px', left: x - r * 5 / 4 + 'px', top: y - r * 5 / 4 + 'px' });
 })();
 </script>
-<script fetchpriority="high" src="atlas/i18n.js?v=b75b63b6b3"></script>
+<script fetchpriority="high" src="atlas/i18n.js?v=3b8edc9958"></script>
   <nav class="bar" aria-label="Разделы">
     <a class="logo" href="./" aria-label="GENESIS, главная"><span style="position:relative;display:block;width:max-content;line-height:0"><img src="genesis.svg" alt="GENESIS" width="126" height="48"><span class="powered" translate="no" style="position:absolute;left:9.7%;top:74%;font:400 10.2px/1 Geologica,sans-serif;letter-spacing:0;white-space:nowrap;color:#F3EFE8;opacity:.8">powered by NEMI ENGINE</span></span></a>
     <div class="tabs" id="tabs"><a href="./" data-tab="planets" aria-current="page">Планеты</a><a href="#atlas/earth" data-tab="atlas">Атлас</a></div>
@@ -1196,38 +1199,38 @@ Object.assign(still.style, { width: r * 5 / 2 + 'px', height: r * 5 / 2 + 'px', 
   <article class="article" id="article" tabindex="-1"></article>
 </header>
 <script>T.live=true;T.page();document.title=T('GENESIS: другие миры вблизи');document.querySelector('nav.bar').append(T.menu())</script>
-<script fetchpriority="high" src="site.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="atlas/star.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="atlas/glass.js?v=b75b63b6b3"></script><script fetchpriority="high" src="atlas/slide.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="atlas/daytime.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="atlas/lamp.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="atlas/weather.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="atlas/touch.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="atlas/detail.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="atlas/manometer.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="atlas/gases.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="atlas/thermometer.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="article.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="satellites.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="arc.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="skies.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="holes.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="neutrons.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="suns.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="nest.js?v=b75b63b6b3"></script>
-<script src="lives.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="rogues.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="found.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="guests.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="clusters.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="nebulae.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="galaxies.js?v=b75b63b6b3"></script>
-<script fetchpriority="high" src="address.js?v=b75b63b6b3"></script>
+<script fetchpriority="high" src="site.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="atlas/star.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="atlas/glass.js?v=3b8edc9958"></script><script fetchpriority="high" src="atlas/slide.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="atlas/daytime.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="atlas/lamp.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="atlas/weather.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="atlas/touch.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="atlas/detail.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="atlas/manometer.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="atlas/gases.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="atlas/thermometer.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="article.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="satellites.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="arc.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="skies.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="holes.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="neutrons.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="suns.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="nest.js?v=3b8edc9958"></script>
+<script src="lives.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="rogues.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="found.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="guests.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="clusters.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="nebulae.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="galaxies.js?v=3b8edc9958"></script>
+<script fetchpriority="high" src="address.js?v=3b8edc9958"></script>
 <script>document.write((GENESIS_SCENE==='new'?'<script>GENESIS_LOAD("explore.js","GENESIS_BEGUN").catch(e=>GENESIS_HALT(e))<\/script>':'<script fetchpriority="high" src="explore-old.js'+(window.GENESIS_V||'')+'"><\/script>')+(GENESIS_SCENE==='new'?'<script fetchpriority="low" src="works.js'+(window.GENESIS_V||'')+'"><\/script>'+(/[?&]towns=1/.test(location.search)?'<script fetchpriority="low" src="towns.js'+(window.GENESIS_V||'')+'"><\/script>':'')+'<script fetchpriority="high" src="epochs.js'+(window.GENESIS_V||'')+'"><\/script><script fetchpriority="low" src="laws.js'+(window.GENESIS_V||'')+'"><\/script><script fetchpriority="low" src="gaze.js'+(window.GENESIS_V||'')+'"><\/script><script fetchpriority="high" src="phone.js'+(window.GENESIS_V||'')+'"><\/script>':''));</script>
-<script fetchpriority="high" src="sound.js?v=b75b63b6b3"></script>
-<script src="own.js?v=b75b63b6b3"></script><script fetchpriority="high" src="wildlife.js?v=b75b63b6b3"></script><script src="grottos.js?v=b75b63b6b3"></script><script src="menu.js?v=b75b63b6b3"></script>
-<script src="ancient/ancient.js?v=b75b63b6b3"></script>
-<script src="journal.js?v=b75b63b6b3"></script>
-<small class="build" aria-hidden="true" style="position:fixed;left:8px;bottom:3px;z-index:9;pointer-events:none;font:11px/1 sans-serif;color:#fff;opacity:.85;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 5px #000">29.12.2026 12:57 · bc0c407 · bc0c407</small>
+<script fetchpriority="high" src="sound.js?v=3b8edc9958"></script>
+<script src="own.js?v=3b8edc9958"></script><script fetchpriority="high" src="wildlife.js?v=3b8edc9958"></script><script src="grottos.js?v=3b8edc9958"></script><script src="aurora.js?v=3b8edc9958"></script><script src="menu.js?v=3b8edc9958"></script>
+<script src="ancient/ancient.js?v=3b8edc9958"></script>
+<script src="journal.js?v=3b8edc9958"></script>
+<small class="build" aria-hidden="true" style="position:fixed;left:8px;bottom:3px;z-index:9;pointer-events:none;font:11px/1 sans-serif;color:#fff;opacity:.85;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 5px #000">29.12.2026 15:37 · 7211db4 · 7211db4</small>
 </body>
 </html>
