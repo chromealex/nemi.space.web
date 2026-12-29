@@ -714,6 +714,7 @@ async function mount(canvas, o) {
   // Every worker costs a hundred megabytes, so from afar a few of them do. The others come when the camera goes down, and stand in the pool
   // once they hold the same bodies; they go when it has been far away for half a minute, and their heaps with them.
   const hands = () => o.lean && window.GenesisWorld.view?.cosmic ? 1 : Math.min(o.workers, o.lean ? 2 : 3);      // a phone that shows the film of the Universe gets its places ready with one: there is a minute and a half for it, and no room for two
+  const most = () => window.GenesisWorld.view?.cosmic ? Math.min(o.workers, 4) : o.workers;      // six of them held 1.1 GB behind the film
   let few = hands(); const hired = new Set(), opens = new Map(), treads = [], dug = new Map(); let low = 0, toil = 0, rush = 0, tired = 0, least = few;
   const ices = {};      // the ice of the sea by body, kept while its maps are away
   const tell = m => { if (m.open !== undefined) { if (ices[m.open] && !m.cold) m.cold = ices[m.open]; opens.set(m.open, m); for (const w of hired) w.need++; } if (m.close !== undefined) { opens.delete(m.close); dug.delete(m.close); } if (m.dig !== undefined) dug.set(m.dig, m); if (m.tread !== undefined && treads.push(m) > 4000) treads.shift(); for (const w of pool.concat([...hired])) w.postMessage(m); };
@@ -737,7 +738,7 @@ async function mount(canvas, o) {
     // One is left to a picture that asks for nothing from afar; the others are back on the way down and as soon as work lasts.
     if (high < 1e7 || now - rush > 800) least = few; else if (calm && now - low > 10000) least = 1;
     // More hands for work that lasts, not for a handful of tiles.
-    if (few > 1 && now - low < 100 && all < o.workers && now - rush > 1000) while (pool.length + hired.size < o.workers) { const w = hire(); w.need = opens.size; hired.add(w); for (const m of opens.values()) w.postMessage(m); if (!w.need) joins(w); }
+    if (few > 1 && now - low < 100 && all < most() && now - rush > 1000) while (pool.length + hired.size < most()) { const w = hire(); w.need = opens.size; hired.add(w); for (const m of opens.values()) w.postMessage(m); if (!w.need) joins(w); }
     else if (all < least) { const w = hire(); w.need = opens.size; hired.add(w); for (const m of opens.values()) w.postMessage(m); if (!w.need) joins(w); }
     else if (pool.length > least && (far || calm)) { for (const w of pool.slice().sort((a, b) => (b.heap || 0) - (a.heap || 0))) if (pool.length > least && !w.jobs && !packs.size && !Object.keys(open).some(b => open[b] < pool.length)) { pool.splice(pool.indexOf(w), 1); w.terminate(); for (const b in open) open[b]--; } }       // the most swollen first
     // A heap never gets smaller: one that has swollen over a town is let go in a quiet minute, once a fresh worker holds the same bodies.
@@ -1113,7 +1114,7 @@ async function mount(canvas, o) {
     const now = performance.now(), v = window.GenesisWorld.view, here = v ? names.indexOf(v.state().body) : 0, idle = Object.keys(open).filter(b => +b !== here && open[b] === pool.length && !(jobs[b] > 0) && used[b] < now - 8000).sort((a, b) => used[a] - used[b]);
     while (idle.length > (o.lean ? 0 : 1)) { const b = +idle.shift(); delete open[b]; for (const [k, t] of loose) if (t.body === b) loose.delete(k); tell({ close: b }); }
   };
-  setInterval(tidy, 4000); setInterval(() => { const v = window.GenesisWorld.view; if (v && been.at(-1)?.[0] !== v.state().body) been.push([v.state().body, Math.round(performance.now() / 1000)]); if (v) crew(!o.lean && performance.now() < bound.until ? Math.min(v.state().altitude, bound.high) : v.state().altitude); }, 400);
+  setInterval(tidy, 4000); setInterval(() => { const v = window.GenesisWorld.view; if (v && been.at(-1)?.[0] !== v.state().body) been.push([v.state().body, Math.round(performance.now() / 1000)]); if (v) crew(v.cosmic && v.alone ? 1e30 /* the camera stands where the last place was, and nobody looks */ : !o.lean && performance.now() < bound.until ? Math.min(v.state().altitude, bound.high) : v.state().altitude); }, 400);
   const chart = body => { const key = 'maps of ' + names[body]; return maps(body).then(() => came_(key), e => miss(key, e, () => names[body] ? chart(body) : came_(key), () => M._world_bare(body))); };
   const there = body => { used[body] = performance.now(); if (open[body] === undefined && !missed.has('maps of ' + names[body])) chart(body); return open[body] === pool.length && deepen !== body; };
   // What the workers have in hand, each thing once.
@@ -1313,8 +1314,8 @@ async function mount(canvas, o) {
   /// have a station, twice a day for a fleet between planets, every two hours for the age of the great ships.
   // GIVEN(port-starts): how often rockets leave in each age; what those in orbit need in a year and what one of them carries will tell.
   const portOf = (all, year, far) => {
-    const age = all.years.filter(y => year >= y).length; if (!age) return null; const since = all.years[0], share = (year - since) / Math.max(50, -since);
-    return { ...all, age, satellites: Math.min(240, 2 ** Math.round(Math.log2(Math.max(1, (all.satellites || 0) * share)))), station: !!all.station && age > 1, moons: age > 2 ? Math.max(1, all.moons || 0) : 0, planets: age > 4 ? 2 : age > 3 ? 1 : 0,
+    /* The furthest step that has come. One that never comes stands at a million (examples/world/spaceport_told.cpp): no landing where there is no moon. */ const ever = y => y < 1e6 && year >= y, age = all.years.reduce((n, y, i) => ever(y) ? i + 1 : n, 0); if (!age) return null; const since = all.years[0], share = (year - since) / Math.max(50, -since);
+    return { ...all, age, satellites: Math.min(240, 2 ** Math.round(Math.log2(Math.max(1, (all.satellites || 0) * share)))), station: !!all.station && age > 1, moons: ever(all.years[2]) ? Math.max(1, all.moons || 0) : 0, planets: age > 4 ? 2 : age > 3 ? 1 : 0,
       everyDays: age < 2 ? 30 : age < 5 ? all.everyDays : age < 6 ? .5 : 1 / 12, mine: all.mine && year >= all.mine.from ? all.mine : undefined, far: age > 6 && far || (age > 5 ? all.great : undefined) };
   };
   const manner = (p, who, year) => ({ numbers: JSON.stringify(who && window.GenesisOwn && who === window.GenesisOwn.who ? window.GenesisOwn.numbers(p.numbers) : p.numbers), who, year: Math.round(year / 100) * 100 });
@@ -1649,11 +1650,12 @@ async function mount(canvas, o) {
     /// A check: the highest wall between two tiles of the last frame, in pixels, and the steps of their meshes in metres, below zero for drafts.
     walls() { const p = M._malloc(16), n = M._world_walls(p), at = [...M.HEAPF64.subarray(p >> 3, (p >> 3) + 2)]; M._free(p); return { pixels: n, between: at }; },
     holes() { const p = M._malloc(16), n = M._world_holes(p), at = [...M.HEAPF64.subarray(p >> 3, (p >> 3) + 2)]; M._free(p); return { n, lat: at[0], lon: at[1] }; },
-    state() { const p = M._world_state() >> 3, s = M.HEAPF64.subarray(p, p + 28); return { body: names[s[0]], craft: M.UTF8ToString(M._world_craft()) || null, lat: s[1], lon: s[2], distance: s[3], ground: ages.now && names[s[0]] === ages.now.body ? 0 : s[21], tilt: s[4], heading: s[5], altitude: s[6], share: s[7], flying: !!s[8], frames: s[9], tiles: s[10], between: s[11], galaxy: s[12],
+    state() { const p = M._world_state() >> 3, s = M.HEAPF64.subarray(p, p + 29); return { body: names[s[0]], craft: M.UTF8ToString(M._world_craft()) || null, lat: s[1], lon: s[2], distance: s[3], ground: ages.now && names[s[0]] === ages.now.body ? 0 : s[21], tilt: s[4], heading: s[5], altitude: s[6], share: s[7], flying: !!s[8], frames: s[9], tiles: s[10], between: s[11], galaxy: s[12],
         // For the panel of the hour (atlas/daytime.js) and the searchlight (atlas/lamp.js): the place under the star, null at the star itself; the place under the eye.
         starless: s[13] === 2, sun: s[13] === 1 ? { lat: s[14], lon: s[15], real: !!s[16] } : null, shadow: !!s[17], eye: { lat: s[18], lon: s[19] }, radius: s[20],
         // How many times faster than in truth the clouds move, null where there are none: the page has to say so.
-        cloudPace: s[22] || null, orbit: s[3] > s[20] * .6, sea: !!s[23], bed: s[25] || null, near: !!s[24], town: ages.now && names[s[0]] === ages.now.body ? 0 : s[26], mire: ages.now && names[s[0]] === ages.now.body ? 0 : s[27] }; },
+        cloudPace: s[22] || null, orbit: s[3] > s[20] * .6, sea: !!s[23], bed: s[25] || null, near: !!s[24], town: ages.now && names[s[0]] === ages.now.body ? 0 : s[26], mire: ages.now && names[s[0]] === ages.now.body ? 0 : s[27],
+        moonlit: s[28] }; },      // how well a moon, or a planet over its moon, lights the night there: 1 as the full Moon does (Moonlight.h)
     /// In the air of a giant: {pressurePa, temperatureC, windMs, light, layer (its name in giants.json or null), basis: 'measured' | 'computed', altitude, end}; null elsewhere.
     get depth() {
       const p = M._world_depth() >> 3; if (!p) return null; const s = M.HEAPF64.subarray(p, p + 8), b = airs(this.state().body), l = b && (b.layers[s[4]] || b.inside && b.inside.layers[s[4] - b.layers.length]);
@@ -2523,7 +2525,9 @@ async function mount(canvas, o) {
     },
     lean: !!o.lean,
     /// Beside the film: 0 the film alone, 1 the common scene gets ready behind it (a third of the pictures is drawn twice, in a quarter of the points), 3 the same in all points, 2 the common scene is seen.
-    aside(k) { M._world_cosmos_aside(k); if (k !== 1 && k !== 3) { const g = canvas.getContext('webgl2'); if (g) g.held = 0; } return this; },
+    aside(k) { M._world_cosmos_aside(k); this.alone = !k; if (k !== 1 && k !== 3) { const g = canvas.getContext('webgl2'); if (g) g.held = 0; } return this; },
+    /// The film is through with the places it has made ready: what they hold goes, on a computer.
+    unload() { M._world_cosmos_unload(); return this; },
     /// The film stands or waits: a late picture is not seen, and the place behind it may have more of the card.
     stands(on) { M._world_cosmos_stands(on ? 1 : 0); return this; },
     /// The words before the film are read on a black screen: there the longest programs of the ground draw for the first time.

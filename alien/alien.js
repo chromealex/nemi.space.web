@@ -30,13 +30,13 @@ const LIFE = {
     ['vihor.wheel', 'Катун', 1.25, 'Шар из упругих рёбер. Его катит ветер, а живое тело висит внутри.'],
     ['vihor.net', 'Туманная сеть', 5.2, 'Стоит поперёк ветра и ловит туман: капли стекают по нитям к корню.'],
     ['vihor.salt', 'Соляной дом', 2, 'Строит из соли светлые клинки. Они затеняют живую середину.']] },
-  'life-verna': { name: 'Верна', line: 'Почти земная планета, и народ на ней пошёл земной дорогой', beasts: [
-    ['gen:life-verna:0', 'Громада', 3.9, 'Самый крупный зверь там, где больше всего корма.'],
-    ['gen:life-verna:14', 'Башнешей', 11, 'Похож на длинношеих динозавров: достаёт листву, до которой другим не дотянуться. Высоту головы ограничивает тяжесть: сердцу надо поднять туда кровь.'],
-    ['gen:life-verna:2', 'Венценосец', 1.6, 'Живёт на сухих землях. Корма мало, поэтому стадо всё время в пути.']],
-    tale: ['Тяжесть, тепло, дожди и кислород здесь почти земные, рядом лес и глина. Поэтому народ Верны складывает дома из кусков, жжёт уголь, ездит на колёсах и говорит по проводам. Так решила модель, а не мы.',
-      'От стоянок у костра до первой ракеты у них прошло больше семи тысяч лет. Ещё через 940 лет города срослись в один на всю сушу, с башнями выше двух километров.',
-      'Планету, народ и город придумали мы. Планеты размером с Землю у других звёзд известны, но живёт ли там кто-нибудь, не знает никто.'] },
+  'life-verna': { name: 'Верна', line: 'Красное солнце здесь не сходит с места, а народ пошёл земной дорогой', beasts: [
+    ['gen:life-verna:0', 'Исполин', 4.3, 'Самый крупный зверь там, где больше всего корма.'],
+    ['gen:life-verna:6', 'Небесный кит', 12.8, 'Атмосфера здесь такая плотная, что мешок с лёгким газом держит всё тело на весу.'],
+    ['gen:life-verna:14', 'Высокошей', 13.4, 'Похож на длинношеих динозавров: достаёт листву, до которой другим не дотянуться. Высоту головы ограничивает тяжесть: сердцу надо поднять туда кровь.']],
+    tale: ['Верной мы назвали планету GJ 1002 b. До неё 16 световых лет, она почти такой же массы, как Земля, и обходит маленькую красную звезду за десять дней. Как Луна к Земле, планета повёрнута к звезде всегда одной стороной: на дневной половине солнце стоит на месте, на ночной его не видно никогда.',
+      'Воздух мы допустили, его там ещё не измерили: он в 2,4 раза плотнее земного и переносит тепло на ночную сторону. С таким воздухом тяжесть, тепло и дожди выходят почти земными, а сушу покрывают густые заросли. Поэтому здешний народ складывает дома из кусков, жжёт уголь, ездит на колёсах и говорит по проводам. Так решила модель.',
+      'Есть ли на GJ 1002 b воздух, вода и жизнь, не знает никто. Зверей, народ и города придумали мы.'] },
   'life-quartz': { name: 'Кварц', line: 'Белая звезда жжёт: здесь живут под зеркалами', beasts: [
     ['quartz.mirror', 'Зеркальник', 3.2, 'Колония под общей крышей: пластины отражают жгучий свет, а живые спрятаны под ними.'],
     ['quartz.organ', 'Стеклянный орган', 5.4, 'Стенки пропускают свет и задерживают ультрафиолет. Зелень живёт внутри труб.'],
@@ -106,6 +106,8 @@ const shot = f => `alien/pictures/${f.replace(/:/g, '-')}.webp${V}`;
 const GAS = 'Газовая планета, твёрдой земли нет', BARE = 'Жизни здесь нет';
 /// What a planet without creatures of LIFE is, in a line: its people is known only when the page has worked it out (works.js). By far the hottest gas planets have no clouds one could live in.
 const WILD = { ice: ['Ледяной мир: на поверхности пусто, подо льдом может быть жизнь', 'Ледяной мир: подо льдом живёт целый народ'], sky: ['Газовая планета: твёрдой земли нет, жизнь возможна только в облаках', 'Газовая планета: в её облаках живёт целый народ'] };
+/// A world of LIFE that stands on a real planet (`real` in systems.json) says what of it is known.
+const TRUE = 'Планета настоящая, но её поверхность никто не видел. Воздух и воду мы допустили, климат посчитала модель GENESIS, а существ придумали под этот климат.', NEAR = 'Планета настоящая, но её поверхность никто не видел. Климат посчитан моделью.', SUN = 'Звезда и орбиты её планет измерены.';
 const wild = w => { const it = window.GenesisWorks && window.GenesisWorks.people(w.id), no = it && it.no; if (w.gassy) return no || w.teqK > 400 ? GAS : WILD.sky[+!!w.nation]; return !no && w.stage === 'subsurface' && w.meanC < -5 ? WILD.ice[+!!w.nation] : w.stage === 'plants' ? 'Условия допускают растения' : BARE; };
 
 const svg = s => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">' + s + '</svg>');
@@ -123,10 +125,10 @@ window.GenesisAlien = async o => {
   const worlds = [], star = window.GenesisStar;
   systems.forEach((q, n) => {
     const s = q.star, light = { starK: s.kelvin, starL: s.radiusSun ** 2 * (s.kelvin / 5772) ** 4, starM: s.massSun }, main = q.planets.flatMap(p => [p, ...p.moons || []]).find(p => LIFE[p.id]), cls = star.klass(s.kelvin, s.radiusSun);
-    const sunny = { id: s.id, set: 'life', invented: true, kind: 'star', parent: null, order: n, ...light, main: main.id, system: () => q, thumb: sun(s.kelvin), cls, badge: cls.letter, radiusKm: s.radiusSun * 695700, meanC: s.kelvin - 273, moons: q.planets.length, span: Math.max(...q.planets.map(p => p.au)), gravity: 28 * s.massSun / s.radiusSun ** 2, notes: {} };
+    const sunny = { id: s.id, set: 'life', invented: true, kind: 'star', parent: null, order: n, ...light, main: main.id, name: q.real, system: () => q, thumb: sun(s.kelvin), cls, badge: cls.letter, radiusKm: s.radiusSun * 695700, meanC: s.kelvin - 273, moons: q.planets.length, span: Math.max(...q.planets.map(p => p.au)), gravity: 28 * s.massSun / s.radiusSun ** 2, notes: {} };
     sunny.kids = q.planets.map(p => {
       const m = p.numbers, air = m && m.pressurePa > 100 ? m.make.env : null, own = LIFE[p.id], o2 = air ? air[2] / 1e3 : 0, co2 = air ? air[8] / 1e6 : 0;
-      return { id: p.id, set: 'life', invented: true, calculated: true, caption: own && own.note || LIFE[main.id].sight ? own && own.note || 'Таких миров никто не видел. Климат посчитала модель GENESIS, остальное придумали мы.' : 'Таких миров никто не видел. Климат посчитала модель GENESIS, а существ придумали и нарисовали под этот климат.', living: own ? own.beasts.map(b => b[0]) : null, kind: 'planet', parent: s.id, flies: true, order: p.au, ...light, thumb: own ? `alien/pictures/${p.id}.webp${V}` : p.gas && cloudy(p) || ball(p.color, !!p.gas), kids: null, cls: null,
+      return { id: p.id, set: 'life', invented: true, calculated: true, real: own && p.real, name: !own && p.real, caption: p.real ? own ? TRUE : NEAR : own && own.note || LIFE[main.id].sight ? own && own.note || 'Таких миров никто не видел. Климат посчитала модель GENESIS, остальное придумали мы.' : 'Таких миров никто не видел. Климат посчитала модель GENESIS, а существ придумали и нарисовали под этот климат.', living: own ? own.beasts.map(b => b[0]) : null, kind: 'planet', parent: s.id, flies: true, order: p.au, ...light, thumb: own ? `alien/pictures/${p.id}.webp${V}` : p.gas && cloudy(p) || ball(p.color, !!p.gas), kids: null, cls: null,
         radiusKm: p.radiusEarth * 6371, gravity: m ? m.gravityG : p.gas.gravityG, meanC: Math.round(m ? m.surfaceC : (p.gas.breath ? p.gas.breath.kelvin : p.gas.teqK) - 273), minC: null, maxC: null, pressurePa: m ? m.pressurePa : p.gas.breath ? p.gas.breath.bar * 1e5 : null, gassy: !m, stage: m && m.stage, teqK: p.gas && p.gas.teqK,
         gases: air ? [['N₂', Math.max(0, 1 - o2 - co2)], ['O₂', o2], ['CO₂', co2]].filter(g => g[1] > 1e-4) : p.gas && p.gas.breath ? [['N₂', .78], ['O₂', .21]] : [], au: p.au, periodDays: p.days, dayHours: m && !m.locked ? m.dayHours : m ? null : p.gas.hours, locked: m ? m.locked : p.gas.locked, ecc: 0, M0: p.phase * 2 * Math.PI, notes: {} };
     }).flatMap((w, i) => { const l = (q.planets[i].moons || []).map(m => Object.assign(window.GenesisInvented.world(m, w, 'life'), { invented: true }, LIFE[m.id] && { moonlet: undefined, vortex: m.vortex, living: LIFE[m.id].beasts.map(b => b[0]), thumb: `alien/pictures/${m.id}.webp${V}` })); w.moons = l.length || undefined; return [w, ...l]; });      // each planet with its moons behind it
@@ -136,13 +138,16 @@ window.GenesisAlien = async o => {
     worlds.push(sunny, ...sunny.kids);
   });
   const find = id => worlds.find(w => w.id === id);
+  /// A planet or a moon that went when its system moved to a real star: whoever has its address comes to the world they were beside.
+  const old = id => { const it = id.split('-').slice(0, 2).join('-'); return LIFE[it] ? it : id; };
   function speak() {
     for (const w of worlds) {
       if (w.moonlet) { window.GenesisInvented.words(w); continue; }
       if (w.mate) { Object.assign(w, { title: T('Белая звезда Ортеи'), sub: '', line: T('Вторая звезда: светит издали и приносит планете белый день'), type: T(w.cls.name), caption: T('Система смоделирована.'), notes: { heat: '', size: '', mass: '', light: '' } }); continue; }
       const own = LIFE[w.id], home = LIFE[w.main || (find(w.parent) || {}).main], calc = T('расчёт GENESIS');
-      if (w.kids) Object.assign(w, { title: T('Система «{n}»', { n: T(home.name) }), sub: '', line: T(home.line), type: T(w.cls.name), caption: T('Система смоделирована.'), notes: { heat: '', size: '', mass: '', light: '' } });
-      else Object.assign(w, { title: own ? T(own.name) : T(home.name) + ' ' + w.id.slice(-1), sub: own ? T(w.kind === 'moon' ? 'Смоделированный спутник' : 'Смоделированный мир') : T.num(w.meanC) + ' °C', line: T(own ? own.line : wild(w)), notes: { heat: calc, mass: '' }, caption: T(own && own.note ? own.note : own ? 'Мир смоделирован. Климат посчитан моделью, существа нарисованы под него.' : 'Мир смоделирован, климат посчитан моделью.') });
+      if (w.name) w.made = T(w.kids ? 'Настоящая система' : 'Настоящая планета');
+      if (w.kids) Object.assign(w, { title: w.name || T('Система «{n}»', { n: T(home.name) }), sub: '', line: T(home.line), type: T(w.cls.name), caption: T(w.name ? SUN : 'Система смоделирована.'), notes: { heat: '', size: '', mass: '', light: '' } });
+      else Object.assign(w, { title: own ? T(own.name) : w.name ? w.name.replace(/ (?=\S+$)/, '\u00a0') : T(home.name) + ' ' + w.id.slice(-1), sub: w.real ? w.real.replace(/ /g, '\u00a0') : own ? T(w.kind === 'moon' ? 'Смоделированный спутник' : 'Смоделированный мир') : T.num(w.meanC) + ' °C', line: T(own ? own.line : wild(w)), notes: { heat: calc, mass: '' }, caption: T(w.real ? TRUE : w.name ? NEAR : own && own.note ? own.note : own ? 'Мир смоделирован. Климат посчитан моделью, существа нарисованы под него.' : 'Мир смоделирован, климат посчитан моделью.') });
     }
   }
   speak(); if (T.onchange) T.onchange(speak); addEventListener('genesis:nation', e => { const w = e.detail && e.detail.world; if (w && w.set === 'life' && !LIFE[w.id]) speak(); });
@@ -329,14 +334,14 @@ window.GenesisAlien = async o => {
 
   // ---- the page
   function paper(el, w) {
-    const id = w.main || w.id, own = LIFE[id], up = find(w.parent), s = up && !up.kids && find(up.parent) || up || w;
-    if (!own) { el.innerHTML = `<section class="far-paper alien"><p class="kind">${esc(T('Смоделированная система'))}</p><h2>${esc(w.title)}</h2><p>${esc(w.line)}</p><p><a href="#atlas/${esc(s.main)}">${esc(T(LIFE[s.main].sight || LIFE[s.main].note ? 'Что здесь увидеть: {n}' : 'Где здесь живут: {n}', { n: T(LIFE[s.main].name) }))}</a></p></section>`; el.scrollTop = 0; return; }
-    el.innerHTML = `<section class="far-paper alien"><p class="kind">${esc(T('Смоделированная система'))}</p><h2>${esc(T(own.name))}</h2><p>${esc(T(own.line))}</p>
+    const id = w.main || w.id, own = LIFE[id], home = find(id), up = find(w.parent), s = up && !up.kids && find(up.parent) || up || w;
+    if (!own) { el.innerHTML = `<section class="far-paper alien"><p class="kind">${esc(T(w.name ? 'Настоящая планета' : 'Смоделированная система'))}</p><h2>${esc(w.title)}</h2><p>${esc(w.line)}</p><p><a href="#atlas/${esc(s.main)}">${esc(T(LIFE[s.main].sight || LIFE[s.main].note ? 'Что здесь увидеть: {n}' : 'Где здесь живут: {n}', { n: T(LIFE[s.main].name) }))}</a></p></section>`; el.scrollTop = 0; return; }
+    el.innerHTML = `<section class="far-paper alien"><p class="kind">${esc(home.real ? T('Настоящая планета {n}', { n: home.real }) : T('Смоделированная система'))}</p><h2>${esc(T(own.name))}</h2><p>${esc(T(own.line))}</p>
       <ul>${own.beasts.map(([f, n, m, why]) => `<li><button type="button" data-beast="${f}"><img src="${shot(f)}" alt="" loading="lazy" width="720" height="440"><b>${esc(T(n))}</b><i>${esc(size(m))}</i><span>${esc(T(why))}</span></button></li>`).join('')}</ul>${(own.tale || []).map(t => `<p>${esc(T(t))}</p>`).join('')}
-      <p class="fine">${esc(T(own.note ? own.note : own.sight ? 'Таких миров никто не видел. Климат посчитала модель GENESIS, остальное придумали мы.' : 'Таких миров никто не видел. Климат посчитала модель GENESIS, а существ придумали и нарисовали под этот климат.'))}</p>
+      <p class="fine">${esc(T(home.real ? TRUE : own.note ? own.note : own.sight ? 'Таких миров никто не видел. Климат посчитала модель GENESIS, остальное придумали мы.' : 'Таких миров никто не видел. Климат посчитала модель GENESIS, а существ придумали и нарисовали под этот климат.'))}</p>
       <nav>${worlds.filter(x => x.main && x !== s).map(x => `<a href="#atlas/${x.main}"><img src="alien/pictures/${x.main}.webp${V}" alt="" width="64" height="64">${esc(T(LIFE[x.main].name))}</a>`).join('')}</nav></section>`; el.scrollTop = 0;
   }
-  return { worlds, find, paper, speak, visit, card, pins, buttons, lead: worlds[0].main };
+  return { worlds, find, old, paper, speak, visit, card, pins, buttons, lead: worlds[0].main };
 };
 window.GenesisAlien.LIFE = LIFE;
 })();

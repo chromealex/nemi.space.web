@@ -71,7 +71,11 @@ window.GenesisScene = async (canvas, o) => {
     if (!best && /^(orbit|low|air)$/.test(view.mode)) { least = fingers ? 40 : 26; for (const n of seen) { if (!n.id || n.id === at || n.craft || n.place || n.spot || n.galaxy || n.heap || sunOf(n) || !(tags.get(n.id) || {}).word && n.radius * near < DISC) continue; const d = gap(n, { x, y }); if (d < Math.max(least, n.radius * near)) { least = d; best = n; } } }
     if (!best || best.id === at || best.heap && best.heap.some(q => q.id === at)) return false; taken = true; o.onPick(best); return true;
   };
-  function names() {
+  // The scene already distinguishes orbit from the landscape, including high ground.
+  // Keep the marks and their hit tests. Only an explicitly requested sky name belongs here.
+  const landscape = s => !s.orbit && !s.craft && !!(s.sun || s.starless);
+  function names(land = landscape(view.state())) {
+    names.land = land;
     const busy = [], most = W < 700 ? 9 : 22; const now = performance.now(), sort = !slow || !(now - names.sorted < 250); if (sort) names.sorted = now; names.pass = (names.pass || 0) + 1; let words = 0; seen = view.names().filter(shut_() ? n => n.place : () => true).concat(view.spotted && !view.past ? view.spotted().map(s => ({ ...view.placed[s.i], ...s, id: 'spot:' + s.i, spot: true, radius: 0, rank: 3 })) : []).sort((a, b) => !!(b.id && b.id === hot) - !!(a.id && a.id === hot) || a.rank - b.rank);
     gather(); if (!names.at || now - names.at > (slow ? 2000 : 700)) { names.at = now; known.clear(); const r = canvas.getBoundingClientRect(); names.taken = [...document.querySelectorAll('.bar>*,#where,#sets,#seek,.galaxy,.here,.name,.lift,.daytime,#epochs,#spots button,.world-item,.crafts,#gauges,.thermo,.craft-panel')].filter(e => e.offsetWidth).map(e => { const q = e.getBoundingClientRect(); return [q.left - r.left, q.top - r.top, q.right - r.left, q.bottom - r.top]; }); }
     for (const n of seen) {
@@ -86,6 +90,8 @@ window.GenesisScene = async (canvas, o) => {
       const left = b.left, at = side(left, b.drop), off = at[4];
       if (fresh) b.word = !(left && r && !off) && ((n.id && n.id === hot) || words < most && !covers(at) && !busy.concat(names.taken).some(q => at[0] < q[2] && at[2] > q[0] && at[1] < q[3] && at[3] > q[1])); if (b.word) { busy.push(at); words++; }
       b.since = b.word ? b.since || now : 0; b.row = n; b.pass = names.pass; const look = (n.craft ? 'craft' : n.spot ? 'place' : n.place ? 'place ' + (n.place.parts ? 'sunk' : n.place.kind) : 'body') + (left ? ' left' : '') + (b.word ? '' : ' mute') + (n.radius > 6 || view.others[n.id]?.spread ? ' big' : ''), aside = off || b.drop ? off.toFixed(slow ? 0 : 1) + 'px ' + at[5].toFixed(slow ? 0 : 1) + 'px' : '';
+      const quiet = land && !(n.craft || n.spot || n.place || (n.id && n.id === hot));
+      if (put(b, 'quiet', quiet)) b.lastChild.hidden = quiet;
       if (put(b, 'gone', false)) b.hidden = false; if (put(b, 'look', look)) b.className = look; if (put(b, 'text', text)) b.lastChild.textContent = text; if (put(b, 'aside', aside)) b.lastChild.style.translate = aside;
       // a place under a passing cloud goes out and comes back softly, not at a quarter of its light
       const faint = (n.id && n.id === hot) ? 1 : +clamp(n.strength, n.place ? .05 : .25, .95).toFixed(slow ? 1 : 2), place = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (put(b, 'faint', faint)) b.style.opacity = faint; if (put(b, 'place', place)) b.style.transform = place;
@@ -109,7 +115,7 @@ window.GenesisScene = async (canvas, o) => {
     if (!t || t.kind !== 'sky') return t; const n = view.pick(x, y, 0); if (!n || !n.id || n.id === s.body || n.craft || n.place || n.galaxy) return t;
     return { ...t, kind: 'disc', other: { id: n.id, name: o.title(n.id), star: !!sunOf(n), ...view.discOf ? view.discOf(n.id) : {} } };
   };
-  function tick() { if (!view) return; if (label) label.tick(); if (view.state().altitude < 6e4) guide(); if (along) along.tick(); const t = performance.now(), up = view.state().altitude; const earth = view.state().body === 'earth' && !view.past; if (earth) crew(); name(earth && view.drawn && !canvas.closest('.reading')); if (up > 1.2e6) fly(true); else if (up < 8e5) fly(false); if (view.drawn && t - last > 30) { last = t; names(); if (planes_) planes_.tick(); } const q = view.depth, sea = view.under; if (q || sea || deep) { deep = deep || window.GenesisDepths(canvas.closest('.explore') || canvas.parentElement); const at = view.state().body, afar = !!(view.others || {})[at]; if (sea) deep.sea(sea, afar); else deep.show(q && view.strata(at), q, afar); } o.onFrame(scene); }
+  function tick() { if (!view) return; if (label) label.tick(); if (view.state().altitude < 6e4) guide(); if (along) along.tick(); const t = performance.now(), s = view.state(), up = s.altitude, land = landscape(s); const earth = s.body === 'earth' && !view.past; if (earth) crew(); name(earth && view.drawn && !canvas.closest('.reading')); if (up > 1.2e6) fly(true); else if (up < 8e5) fly(false); if (view.drawn && (land !== names.land || t - last > 30)) { last = t; names(land); if (planes_) planes_.tick(); } const q = view.depth, sea = view.under; if (q || sea || deep) { deep = deep || window.GenesisDepths(canvas.closest('.explore') || canvas.parentElement); const at = view.state().body, afar = !!(view.others || {})[at]; if (sea) deep.sea(sea, afar); else deep.show(q && view.strata(at), q, afar); } o.onFrame(scene); }
 
   // A satellite, a piece of debris or a small moon under the pointer says what it is; a finger asks by a tap.
   let asked = 0, round = null; const about = e => { const t = performance.now(); if (e.buttons || hot || t - asked < 60) return; asked = t; const r = canvas.getBoundingClientRect(), f = planes_ && e.pointerType !== 'touch' ? planes_.at((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height) : null; if (planes_) planes_.hover(f); const b = !f && along && !walls() && e.pointerType !== 'touch' ? along.at((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height) : null; if (along) along.hover(b); if (f || b) { round = null; canvas.style.cursor = 'pointer'; return; } const q = view.circling((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height), name = q && q.name;
@@ -148,7 +154,7 @@ window.GenesisScene = async (canvas, o) => {
     const s = view.state(); if (document.hidden || !s.body || speed > 1) return; if (view.ring) ridden = hostOf(s.body); else if (ridden && hostOf(s.body) !== ridden) ridden = null;
     const pose = [s.body, s.lat.toFixed(4), s.lon.toFixed(4), s.distance.toPrecision(4), s.heading.toFixed(1), s.tilt.toFixed(1)].join(), moves = pose !== look, wait = late(); look = pose;
     if (wait < (moves || !fast || fast.body !== s.body || fast.turn === null && s.sun && s.sun.real ? 5 : 60) || s.flying || s.craft || view.strolled || view.aged || view.past || ridden) return;
-    const own = shift === 0; view.time(today() + shift); known_ = view.jd; if (own) given = view.jd; const n = view.state(), a = s.sun, b = n.sun;
+    const own = shift === 0; view.time(today() + shift, { sync: true }); known_ = view.jd; if (own) given = view.jd; const n = view.state(), a = s.sun, b = n.sun;
     fast = { body: s.body, turn: a && b && a.real && b.real ? (((a.lon - b.lon + 540) % 360 + 360) % 360 - 180) / wait : fast && fast.body === s.body ? fast.turn : null };
   }, 1000);
   // Faster than in truth the scene moves the date itself, every frame: moons go round planets, planets round stars, all of them turn, and phases and eclipses go with them.

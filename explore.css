@@ -290,6 +290,10 @@ body:has(.explore.near) .build{padding:3px 6px;margin:-3px -6px;border-radius:6p
 @media(min-width:821px) and (max-height:720px){.g-fall.at .run>:not(.faces){display:none}}
 @media(min-width:821px) and (max-width:1300px){.explore.near .g-fall.at{top:246px}}      /* clear of the line of the loading */
 @media(min-width:821px) and (max-width:1100px){.explore:not(.near) .g-fall.at{display:none}}      /* no room beside the names of places: they are told near the ground */
+/* Keep the 330px depth column and its labels clear even when the two clocks unfold. */
+@media(min-width:821px) and (min-height:501px){
+  .explore.near:not(.slim,.orbiting):has(>.dive-panel.sea.on)>.g-fall.at{left:calc(var(--edge) + 346px);max-height:calc(100% - 246px - 188px)}
+}
 /* An open list of the header lies over every instrument, and none of them shows through its words. */
 .explore .bar:has(.langs-list:not([hidden])){z-index:9}.explore .bar>.langs:has(.langs-list:not([hidden])){z-index:32}.explore :is(.langs-list,.sound-card){background:#0e1528f7!important}
 @media(min-width:821px){.explore.near .bar>.langs{padding:0 10px;margin:0 -10px}}@media(min-width:821px) and (max-width:1100px){.explore.near.crafts:not(.slim)>.where{max-width:262px}}@media(min-width:821px) and (max-width:1100px){.explore.near .dive-panel{top:222px}}
@@ -314,3 +318,25 @@ body:has(.explore.near) .build{padding:3px 6px;margin:-3px -6px;border-radius:6p
 @media(min-width:1101px) and (max-width:1700px){.stars .spots #story{font-size:14px;line-height:1.35;padding:8px 14px;max-width:64ch}}
 /* The words about a planet of another star take several lines and reach up to the height: they end before it, and begin after the names of the second arc. */
 @media(min-width:1101px) and (min-height:501px){.stars.explore:not(.near,.crafts) .spots{right:calc(var(--edge) + clamp(330px,27vw,430px) + 136px)}.stars.explore:not(.near,.crafts):has(#dial.two) .spots{left:36.5vw}}
+
+/* The introduction belongs to the scrolling instruments in orbit. The atlas has its own introduction. */
+.explore:not(.near) .spots>.planet-story,.article .planet-summary{display:none}
+.gauges>.planet-summary{grid-column:1/-1;margin:0;padding:10px 0 14px;font-size:15px;line-height:1.4;color:#c5cfe4;text-align:left;overflow-wrap:anywhere}
+.explore:not(.reading)>.gauges:has(>.planet-summary){grid-template-rows:max-content;overflow:hidden auto;overscroll-behavior:contain}
+.explore:not(.reading,.slim)>.gauges:has(>.planet-summary){grid-auto-rows:minmax(150px,1fr)}
+.explore.near>.gauges>.planet-summary{visibility:hidden}
+/* Keep the places and the return controls in their own row. The glass never takes input from the sky. */
+.explore.near:not(.pilot) .spots>#story.planet-story{position:fixed;left:max(var(--edge),env(safe-area-inset-left));top:max(var(--line),env(safe-area-inset-top));width:calc(50vw - var(--edge) - 276px);margin:0;text-align:left;overflow-wrap:anywhere;pointer-events:none}
+@media(max-width:1280px){
+  .explore.near:not(.pilot) .spots>#story.planet-story{top:calc(var(--line) + var(--clock-height,0px) + 10px);width:min(56ch,100vw - 2*var(--edge) - 140px)}
+}
+.explore.slim.near:not(.pilot) .spots>#story.planet-story{left:var(--l);top:calc(var(--row) + var(--clock-height,40px) + 12px);width:calc(100vw - var(--l) - var(--r) - 90px)}
+
+/* Under water the left instrument and its depth labels keep the whole first column. */
+.explore.near:not(.slim):has(>.dive-panel.on) .spots>#story.planet-story{
+  left:calc(var(--edge) + 346px);width:min(56ch,100vw - 2*var(--edge) - 496px);
+  top:calc(var(--line) + var(--clock-height,0px) + 12px)
+}
+@media(min-width:1620px){
+  .explore.near:not(.slim):has(>.dive-panel.on) .spots>#story.planet-story{top:var(--line);width:calc(50vw - var(--edge) - 622px)}
+}
