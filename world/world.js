@@ -103,8 +103,8 @@ const pieces = q => [...(q.wrecks || []).map(k => { let p = [1, 0, 0], u = [0, 0
 function other(q, infos, epoch = 0) {
   const late = q.jd ? q.jd - epoch : 0, since = (phase, days) => (phase - 2 * Math.PI / days * late) % (2 * Math.PI);
   const ra = q.ra * RAD, dec = q.dec * RAD, to = [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)], east = [-Math.sin(ra), Math.cos(ra), 0], n = lean(east, cross(to, east), (q.turn ?? drawn((q.star.name || q.star.id) + ' turn')) * 2 * Math.PI), aside = cross(n, to);
-  const pit = q.star.hole, S = window.GenesisStar, k = q.star.kelvin, shine = k => { const c = S.linear(k), w = S.balance(c), light = c.map((v, i) => v * w[i]), full = .2126 * light[0] + .7152 * light[1] + .0722 * light[2]; return light.map(v => v / full); };
-  const out = [{ id: q.star.id, parent: -1, radius: q.star.radiusSun * 695700e3, look: 'star', flat: 0, gain: 1, pole: [...poleOf(n), 0, q.star.turns ?? 4], color: [1, 1, 1], at: to.map((v, i) => v * q.pc * PC + (q.variantOf ? n[i] * .005 * PC : 0)), crowd: q.crowd || 0, kelvin: k, gravity: 274 * q.star.massSun / q.star.radiusSun ** 2, light: shine(k) }];
+  const pit = q.star.hole, S = window.GenesisStar, k = q.star.kelvin, shine = (k, used = 0) => { const c = S.linear(k), w = S.balance(c), light = c.map((v, i) => v * w[i]), full = .2126 * light[0] + .7152 * light[1] + .0722 * light[2]; return light.map(v => v / full).map(v => v + (1 - v) * used); };      // used: how far the eye has got used to the light of the star, 1: white is white in it
+  const out = [{ id: q.star.id, parent: -1, radius: q.star.radiusSun * 695700e3, look: 'star', flat: 0, gain: 1, pole: [...poleOf(n), 0, q.star.turns ?? 4], color: [1, 1, 1], at: to.map((v, i) => v * q.pc * PC + (q.variantOf ? n[i] * .005 * PC : 0)), crowd: q.crowd || 0, kelvin: k, gravity: 274 * q.star.massSun / q.star.radiusSun ** 2, light: shine(k, q.star.used) }];
   // The middle may be a black hole whose gas shines on the planets (docs/film-planets.md): hole {outer: of the gas, in GM/c2, kelvin: of its hottest ring, even: 0..1, how much is taken off the difference between the side that comes nearer and the one that goes away, leans: degrees from the gas to the orbits}.
   if (pit) { const metre = 1476.625 * q.star.massSun; Object.assign(out[0], { radius: 2 * metre, look: 'hole', lit: true, pole: [...poleOf(n), 0, 0], fit: 12, gas: 'thin', outer: pit.outer, peak: pit.kelvin, even: pit.even || 0, crowd: pit.crowd || 0, spin: pit.spin }); delete out[0].gravity; }
   // Or what is left of a star (docs/own-system.md): dead {kind: 'hole'} without any gas, or {kind: 'neutron', kelvin, ms}. Next to no light falls on the planets of a hole: they are shown as if there were some, and the page says so.
@@ -1301,6 +1301,10 @@ async function mount(canvas, o) {
   };
   // Rocky planets of the catalogue have no maps on the server: they are made here from their numbers when somebody goes to one, a second or two, and kept.
   let sown = null; const worlds = () => sown = sown || json(o.worlds).catch(e => { sown = null; console.warn('world: ' + e.message); return {}; }), made = {}, tried = new Set(), hinted = new Set(); let making = null;      // making: the world on the way to which the camera is while its ground is made
+  /// The numbers of a planet with whoever lives on it: this visitor's own people (own.js). On a real planet (guessed) there is nobody, unless the visitor has put a people there with the slider (epochs.js).
+  const settledBy = (p, n) => window.GenesisOwn && (!p.guessed || GenesisOwn.asked && GenesisOwn.asked(n)) ? GenesisOwn.numbers(n) : n;
+  /// The planet with the numbers of its ground: a real one has them in the list of the catalogue.
+  const landOf = async id => { const [, p] = await planetOf(id).catch(() => [null, null]); if (!p || p.numbers || !p.guessed) return p; const n = (await worlds())[p.guessed]; return n ? { ...p, numbers: n } : p; };
   const planetOf = async id => { const all = (await systems()).filter(q => within(q, id)), v = view.others[id], q = all.find(q => v && q.star.id === v.star) || all[0]; return q ? [q, within(q, id)] : [null, null]; };       // a page may bring a system that systems.json knows under another star
   /// The search for houses on the cores that can be spared, begun with the first who asks (homes-pool.js). A century builds alike: whoever turns the years does not wait for each.
   let homing = null; const homesPool = () => homing = homing || (window.GenesisHomesPool ? Promise.resolve() : script(HERE + 'homes-pool.js' + PAIR)).then(() => window.GenesisHomesPool({ at: HERE, pair: PAIR, wasm: compiled('homes.wasm'), lean: !!o.lean })).catch(e => { homing = null; throw e; });
@@ -1318,7 +1322,7 @@ async function mount(canvas, o) {
     return { ...all, age, satellites: Math.min(240, 2 ** Math.round(Math.log2(Math.max(1, (all.satellites || 0) * share)))), station: !!all.station && age > 1, moons: ever(all.years[2]) ? Math.max(1, all.moons || 0) : 0, planets: age > 4 ? 2 : age > 3 ? 1 : 0,
       everyDays: age < 2 ? 30 : age < 5 ? all.everyDays : age < 6 ? .5 : 1 / 12, mine: all.mine && year >= all.mine.from ? all.mine : undefined, far: age > 6 && far || (age > 5 ? all.great : undefined) };
   };
-  const manner = (p, who, year) => ({ numbers: JSON.stringify(who && window.GenesisOwn && who === window.GenesisOwn.who ? window.GenesisOwn.numbers(p.numbers) : p.numbers), who, year: Math.round(year / 100) * 100 });
+  const manner = (p, who, year) => ({ numbers: JSON.stringify((n => who && n.who === who ? n : p.numbers)(settledBy(p, p.numbers))), who, year: Math.round(year / 100) * 100 });
   /// The ground alone, once for each: whoever asks again waits for the same one. The scene does not know of it yet.
   /// The stuffs of the walls of a settlement (Matter.h), once: they come one by one, until then the walls are plain.
   const walls = async () => { for (const n of M.UTF8ToString(M._world_settle_sheets()).split('\n').filter(Boolean)) try { const [form, look] = await Promise.all(['_form', '_look'].map(k => pixels(o.materials + n + k + '.webp'))); heap(new TextEncoder().encode(n + '\0'), a => heap(form.data, f => heap(look.data, l => M._world_settle_sheet(a, f, l)))); } catch (e) { console.warn('world: wall ' + n + ': ' + e.message); } };
@@ -1576,7 +1580,7 @@ async function mount(canvas, o) {
   /// The numbers of a planet that may have animals made by them, else nothing.
   const numbersOf = async id => {
     const had = view.wild && view.wild.table.planets[id]; if (had && !had.invented) return;
-    const [, p] = await planetOf(id).catch(() => [null, null]), numbers = p && (had || p.animals || p.numbers && p.numbers.cast) && (p.numbers || (await worlds())[p.guessed || id]); if (numbers && (numbers.stage === 'animals' || numbers.cast) && numbers.make) return ((q) => o.grown && !q.cast ? (p.guessed ? { ...q, grown: true } : theirs(id, { ...q, grown: true })) : q)(window.GenesisOwn && !p.guessed ? GenesisOwn.numbers(numbers) : numbers);      // whoever thinks there is this visitor's own (own.js); o.grown: bodies chosen by the planet (Descended.h) in place of those of the bestiary
+    const [, p] = await planetOf(id).catch(() => [null, null]), numbers = p && (had || p.animals || p.numbers && p.numbers.cast) && (p.numbers || (await worlds())[p.guessed || id]); if (numbers && (numbers.stage === 'animals' || numbers.cast) && numbers.make) return ((q) => o.grown && !q.cast ? (p.guessed ? { ...q, grown: true } : theirs(id, { ...q, grown: true })) : q)(settledBy(p, numbers));      // whoever thinks there is this visitor's own (own.js); o.grown: bodies chosen by the planet (Descended.h) in place of those of the bestiary
   };
   /// Who of them all finds a place on the maps of the planet (Census.h): {land: numbers, sea: numbers, plants: how many kinds}; null: nobody could count. Waits for the maps.
   const tally = async (id, table = '', waters = '') => {
@@ -1612,14 +1616,18 @@ async function mount(canvas, o) {
     const own = folk[id] = { sign, numbers, turn: f ? f.turn + 1 : 1 }; own.name = id + (own.turn > 1 ? '~' + own.turn : ''); folk[own.name] = own;
     own.raw = breed({ breed: numbers, id: own.name }).then(({ text }) => text); own.raw.catch(() => { if (folk[id] === own) delete folk[id]; }); return own;
   };
+  /// Planets in a year when nobody thinks there yet: those of the table that are people stay out of the scene. They stand last in the list, so nobody else changes his number.
+  const empty = new Set(), gone = {}, person = k => !!k.made && (!!k.clad || !!k.folk);
+  const leave_ = id => { const p = view.wild.table.planets[id], n = p ? p.kinds.findIndex(person) : -1; if (n < 0 || !p.kinds.slice(n).every(person)) return false; gone[id] = p.kinds.splice(n); return true; };
   const settled = async id => {
     if (!view.wild || !id) return; const had = view.wild.table.planets[id]; if (had && !had.invented) return;
-    // Those with an entry in the table and those that ask (animals: true), by what the model gives or by a film (numbers.cast). A real planet (guessed: its line in worlds.json) has beasts alone, no people: that would be too much to say of it.
+    // Those with an entry in the table and those that ask (animals: true), by what the model gives or by a film (numbers.cast). A real planet (guessed: its line in worlds.json) has beasts alone: a people would be too much to say of it, so one comes only where the visitor asks for it (GenesisOwn.asked).
     const numbers = await numbersOf(id); if (!numbers) return;
-    const own = lands(id, numbers); return own.done = own.done || Promise.all([own.raw, numbers.cast ? null : counted(id, numbers), pond(id).catch(() => null)]).then(([text, c]) => {
+    const own = lands(id, numbers); return own.done = own.done || Promise.all([own.raw, numbers.cast ? null : counted(id, numbers), pond(id).catch(() => null), planetOf(id).catch(() => [])]).then(([text, c, , [, planet]]) => {
       if (folk[id] !== own || !text) return; const t = view.wild.table, more = JSON.parse(text), now = t.planets[id] || { real: false, invented: true, kinds: [] };
-      if (c) { more.kinds = c.land.map(i => more.kinds[i]); more.grounds = Object.fromEntries(more.kinds.map(k => [k.ground, more.grounds[k.ground]])); } telling(more.kinds, numbers.cast);
-      view.wild = { ...view.wild, table: { grounds: { ...t.grounds, ...more.grounds }, planets: { ...t.planets, [id]: { ...now, kinds: [...now.kinds.filter(k => !k.made), ...more.kinds] } } } };
+      if (c) { more.kinds = c.land.map(i => more.kinds[i]); more.grounds = Object.fromEntries(more.kinds.map(k => [k.ground, more.grounds[k.ground]])); } if (planet && planet.guessed && !numbers.who) more.kinds = more.kinds.filter(k => !person(k));
+      telling(more.kinds, numbers.cast);
+      view.wild = { ...view.wild, table: { grounds: { ...t.grounds, ...more.grounds }, planets: { ...t.planets, [id]: { ...now, kinds: [...now.kinds.filter(k => !k.made), ...more.kinds] } } } }; delete gone[id]; if (empty.has(id)) leave_(id);
       wardrobe(id); herdsOf([id]); dispatchEvent(new CustomEvent('genesis:kinds', { detail: { body: id } }));
     }).catch(e => { delete folk[id]; console.warn('world: animals of ' + id + ': ' + e.message); });
   };
@@ -1737,7 +1745,7 @@ async function mount(canvas, o) {
     /// wide: it holds so many years round that one and folkyear() moves through them and on; what stands of a town that already does so stays until better houses are found.
     /// no marked ground in between: for a scale of years that is being moved.
     async folktown(id, { year = 0, index = 0, way = -1, found = null, who, homes = null, stay = false, wide = 0, adrift = false } = {}) {      // way: houses in the manner of another people (Manner of AbodePlan.h), of what lies here; found: a file of houses they came to by themselves (Found.h), as bytes
-      const turn = this.towning = {}, nothing = new Uint8Array(0); if (id === null || !stay || !wide) this.span = null; const whole = but => { for (const [b, m] of [...dug]) if (b !== but && m.works.length) tell({ dig: b, works: nothing }); }; if (this.seeker) { this.seeker.leave(); this.seeker = null; } if (id === null) { whole(-1); return void M._world_settle(-1, 0, 0); } const body = names.indexOf(id); if (body < 0) return null; const [, p] = await planetOf(id); if (!p || !p.numbers) return null; const met = window.GenesisOwn ? window.GenesisOwn.numbers(p.numbers) : p.numbers, theirs = JSON.stringify(met); if (who === undefined) who = met.who || '';      // the history and the bodies are this visitor's own too (own.js)
+      const turn = this.towning = {}, nothing = new Uint8Array(0); if (id === null || !stay || !wide) this.span = null; const whole = but => { for (const [b, m] of [...dug]) if (b !== but && m.works.length) tell({ dig: b, works: nothing }); }; if (this.seeker) { this.seeker.leave(); this.seeker = null; } if (id === null) { whole(-1); return void M._world_settle(-1, 0, 0); } const body = names.indexOf(id); if (body < 0) return null; const p = await landOf(id); if (!p || !p.numbers) return null; const met = settledBy(p, p.numbers), theirs = JSON.stringify(met); if (who === undefined) who = met.who || '';      // the history and the bodies are this visitor's own too (own.js)
       for (let k = 0; !(open[body] >= pool.length); k++) { if (k > 600 || this.towning !== turn) return null; await new Promise(ok => setTimeout(ok, 100)); }
       const before = stay && wide && this.span && this.span.id === id && this.span.index === index && this.span.adrift === adrift ? this.span : null, settle = async found => {      // counted among the jobs of its worker, or a quiet page would let it go in the middle
         const w = pool.filter(w => !w.dead).at(-1); if (!w) return null; for (let k = 0; sought.has('township'); k++) { if (k > 600 || this.towning !== turn) return null; await new Promise(ok => setTimeout(ok, 100)); }      // always the same one: it keeps the history
@@ -1785,8 +1793,8 @@ async function mount(canvas, o) {
     },
     /// The settlement next to a place: {index: for folktown(), the same through the years, off: metres from there to its middle}; a large town comes as the quarter that lies there. null: none within thirty kilometres.
     async folknear(id, { year = 0, lat, lon }) {
-      const body = names.indexOf(id), [, p] = body < 0 ? [] : await planetOf(id); if (!p || !p.numbers || !(open[body] >= pool.length) || sought.has('near')) return undefined; const w = pool.filter(w => !w.dead).at(-1); if (!w) return undefined;
-      return (await new Promise(ok => { w.jobs++; sought.set('near', m => { w.jobs--; ok(m); }); w.postMessage({ near: body, numbers: JSON.stringify(window.GenesisOwn ? window.GenesisOwn.numbers(p.numbers) : p.numbers), moons: (p.moons || []).length, year, lat, lon }); })).at;
+      const body = names.indexOf(id), p = body < 0 ? null : await landOf(id); if (!p || !p.numbers || !(open[body] >= pool.length) || sought.has('near')) return undefined; const w = pool.filter(w => !w.dead).at(-1); if (!w) return undefined;
+      return (await new Promise(ok => { w.jobs++; sought.set('near', m => { w.jobs--; ok(m); }); w.postMessage({ near: body, numbers: JSON.stringify(settledBy(p, p.numbers)), moons: (p.moons || []).length, year, lat, lon }); })).at;
     },
     /// The machines at work in the town that stands come last: each takes seconds, and between two of them the worker does what is asked meanwhile. Not while the years run: the next of them come first. here: whether it still is that town.
     async toils_(w, here) {
@@ -1809,7 +1817,7 @@ async function mount(canvas, o) {
       Object.assign(s, { since: m.since, till: m.till, quick: false, next: null }); if (m.works) tell({ dig: s.body, works: m.works }); if (!heap(m.bytes, a => M._world_settle(s.body, a, m.bytes.length))) return; M._world_settle_year(Math.min(s.year, s.till), 1); const mine = this.growing = {}, here = () => this.towning === s.turn && this.growing === mine; grow(m.seeds, m.rules, here); this.toils_(w, here).catch(e => console.warn('world: ' + e.message));
     },
     /// The houses of a visitor's people looked for before anybody flies there, while nothing else is; nothing is put in the scene. folktown() finds them kept.
-    async homes(id, { year = 0, who = '' } = {}) { const [, p] = await planetOf(id); if (!p || !p.numbers) return false; (await homesPool()).ask({ ...manner(p, who, year), ahead: true }); return true; },
+    async homes(id, { year = 0, who = '' } = {}) { const p = await landOf(id); if (!p || !p.numbers) return false; (await homesPool()).ask({ ...manner(p, who, year), ahead: true }); return true; },
     /// What its houses are made of: {wall: {of, rock, from, drawn, mostM, years}, frame, roof, trim, paint, glaze, second}; words for it: examples/atlas/built.js. null: nobody lives there.
     townBuilt() { const s = M.UTF8ToString(M._world_settle_built()); return s ? JSON.parse(s) : null; },
     /// Whether its people keep a living cover on the ground and why, or why not (docs/mat.md): {any, why: {ru, en}, hours: {food, drag, ...} a year for each of them, net, share of their food, wet, frontM, years, reachM}; null: nobody lives there.
@@ -2271,6 +2279,15 @@ async function mount(canvas, o) {
       const [life, ground] = await Promise.all(pictures.slice(0, 2).map(async p => wide(new Uint8Array(await p.blob.arrayBuffer()), p.width, p.height))), sky = clouds ? wide(clouds.data, clouds.width, clouds.height) : { w: 2, h: 1, data: new Uint8ClampedArray(8) };
       const c = new OffscreenCanvas(ground.w, ground.h); c.getContext('2d').putImageData(new ImageData(ground.data, ground.w, ground.h), 0, 0); const files = { 'height.bin': URL.createObjectURL(await new Response(relief.stream().pipeThrough(new CompressionStream('deflate'))).blob()), 'ground.jpg': URL.createObjectURL(await c.convertToBlob()) };
       return { info: g.info, files, maps: { life, ground, clouds: sky }, free: () => Object.values(files).forEach(u => URL.revokeObjectURL(u)) };
+    },
+    /// The numbers of the ground of a planet whose life the scene draws, without any people; null: none.
+    async groundOf(id) { const p = await landOf(id); return p && p.numbers || null; },
+    /// The visitor has put a people on a planet, or another one (GenesisOwn.ask): its bodies come to the herds.
+    async peopled(id) { await settled(id); },
+    /// Whether nobody thinks on a planet in the year that is shown: then its people are not among those one meets.
+    unpeopled(id, none) {
+      if (!!none === empty.has(id)) return; if (none) empty.add(id); else empty.delete(id); const p = view.wild && view.wild.table.planets[id]; if (!p) return;
+      if (none ? !leave_(id) : !gone[id]) return; if (!none) { p.kinds.push(...gone[id]); delete gone[id]; } wardrobe(id); herdsOf([id]); dispatchEvent(new CustomEvent('genesis:kinds', { detail: { body: id } }));
     },
     /// The history of the people of a planet by its numbers and how many moons it has (world_nation of Worker.cpp), some ten seconds in a worker of its own: an object, {no: why} where there is
     /// none. signal: of an AbortController, stops the work at once.

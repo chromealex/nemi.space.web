@@ -11,13 +11,13 @@
 (() => {
 'use strict';
 // Clothes go with the year too, on a phone as well: a people that has learned something else since sews otherwise (dressed() of world/world.js), by whole levels, or every step of the scale would sew all of them anew.
-{ let year = 0, timer = 0; const wear = () => { const E = window.GENESIS_EXPLORE, v = E && E.flight && E.flight.view, w = E && E.worlds.find(w => w.id === E.at), all = w && w.nation && w.nation.learned; if (!v || !v.dressed || !w) return; const row = all && all.filter(r => r[0] <= year).pop(); const by = row || all && all[0]; v.dressed(w.id, by ? by.slice(1).map(Math.floor) : null).catch(e => console.warn('towns: ' + e.message)); };
+{ let year = 0, timer = 0; const wear = () => { const E = window.GENESIS_EXPLORE, v = E && E.flight && E.flight.view, w = E && E.find(E.at), all = w && w.nation && w.nation.learned; if (!v || !v.dressed || !w) return; const row = all && all.filter(r => r[0] <= year).pop(); const by = row || all && all[0]; v.dressed(w.id, by ? by.slice(1).map(Math.floor) : null).catch(e => console.warn('towns: ' + e.message)); };
   const soon = ms => { clearTimeout(timer); timer = setTimeout(wear, ms); }; addEventListener('genesis:nation', () => soon(600)); addEventListener('genesis:land', () => soon(600)); addEventListener('genesis:stands', () => soon(600)); addEventListener('genesis:year', e => { year = e.detail.year || 0; soon(700); }); }
 const lean = matchMedia('(pointer:coarse)').matches, slow = lean ? null : { land: 5000, year: 900 }; if (!slow) return;
 const view = () => { const s = window.GENESIS_EXPLORE && window.GENESIS_EXPLORE.flight; return s && s.view; }, send = detail => dispatchEvent(new CustomEvent('genesis:town', { detail }));
 const WIDE = 40;      // years that one settlement of the scene holds: houses rise and go one by one within them
 let year = null, stands = null, timer = 0, turn = 0, moved = 0, at = null;      // stands: {id, year, index, exact} of what is on the ground; at: {id, index} of the settlement the camera is near to, null: the one they live in longest
-const here = () => { const E = window.GENESIS_EXPLORE; return E && E.worlds.find(w => w.id === E.at) || null; };
+const here = () => { const E = window.GENESIS_EXPLORE; return E && E.find(E.at); };
 const HIDDEN = ['springs', 'roof'], shown = w => !!w && !!w.nation && !HIDDEN.includes(w.nation.abode);      // towns under ice are not shown
 const which = w => at && at.id === w.id ? at.index : -1;
 const none = (n, y) => !!(n.steps && n.steps.length && y < n.steps[0].year || n.ended != null && y >= n.ended);
@@ -52,7 +52,7 @@ async function raise() {
   if (!shown(w)) { if (stands && w && w.id !== stands.id) { stands = null; ++turn; v.folktown(null).catch(() => {}); } return; }
   const y = year || 0, n = w.nation, index = which(w); if (stands && stands.exact && stands.id === w.id && stands.year === y && stands.index === index) return; const me = ++turn;      // asked again for what is on its way: nothing to do
   if (none(n, y)) { stands = null; send({ world: w, place: null }); await v.folktown(null); return; }
-  const was = stands; stands = { id: w.id, year: y, index, exact: true }; if (was && was.id !== w.id) { const o = window.GENESIS_EXPLORE.worlds.find(q => q.id === was.id); if (o) send({ world: o, place: null }); }
+  const was = stands; stands = { id: w.id, year: y, index, exact: true }; if (was && was.id !== w.id) { const o = window.GENESIS_EXPLORE.find(was.id); if (o) send({ world: o, place: null }); }
   const clouds = n.abode === 'clouds', deep = clouds && v.cloudtown && window.GenesisWorks && window.GenesisWorks.numbers(w); if (clouds) {      // it hangs where water is liquid: the way there leads down through the clouds
     let t = null; try { t = deep ? await v.cloudtown(w.id, deep, { year: y }) : null; } catch (e) { console.warn('towns: ' + e.message); } if (me !== turn) return; if (!t) stands = null;
     return send({ world: w, place: t ? { town: true, title: 'Город в облаках', count: t.people, text: 'Земли здесь нет. Каждая семья живёт под своим садом: это подушка лёгкого газа, и она держит дом. Сады связаны канатами.', lat: t.lat, lon: t.lon, fair: 'clear', go: { lat: t.lat, lon: t.lon, distance: 200, tilt: 84, heading: 30, hour: 10 } } : null });

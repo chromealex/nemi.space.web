@@ -208,7 +208,7 @@ const free=()=>!want.q&&!want.on.size&&!classes.size,mine=w=>{const p=linesOf.ge
 // Where life could be, is modelled and can be seen.
 const lightYears=w=>w.ly??linesOf.get(w)?.ly??1e9;
 const GREEN=10,peopled=all.filter(p=>p.stageNo>2&&p.green>=GREEN).map(p=>byId.get(p.id)).filter(w=>w&&(w.atlas||w.flies)).sort((a,b)=>lightYears(a)-lightYears(b));for(const w of peopled)w.peopled=true;mark();
-const lively=w=>w.id==='earth'||(p=>!!p&&p.stageNo>2)(all.find(p=>p.name===w.real)),inhabited=async()=>{const made=(await alive()).filter(lively);return living=[...new Set([...made,...peopled.filter(w=>!w.cat||!made.some(k=>k.real===w.cat.name))])];},dream=w=>!w.host&&(w.kids||[]).some(k=>/hypothetical/.test(k.id));
+const lively=w=>w.id==='earth'||(p=>!!p&&p.stageNo>2)(all.find(p=>p.name===w.real)),inhabited=async()=>{const made=(await alive(lend)).filter(lively);return living=[...new Set([...made,...peopled].map(w=>lent.get(w)||w))];},dream=w=>!w.host&&(w.kids||[]).some(k=>/hypothetical/.test(k.id));
 let list=[],living=[],guest=null;       // guest: a world that stands in the list though the filters leave it out, until they change
 let choose=()=>{const got=worlds.filter(w=>fits(w.cat)),k=new Map(got.map(w=>[w,want.q?whole(w.cat):0]));
   list=[...atlas.filter(mine),...got.sort((a,b)=>k.get(a)-k.get(b)||(a.ly??1e9)-(b.ly??1e9)||usual(a.id,b.id))];return list;};
@@ -232,8 +232,8 @@ function chosen(){
   return list=[...rank.keys()].sort((a,b)=>rank.get(a)-rank.get(b)||(free()?at(a)-at(b):0)||near(a,b));
 }
 if(nested)choose=chosen;
-// One planet has one page: where «Неземная жизнь» holds it, its star and its planets there stand in the list instead of those of the archive (`lent`: ours -> theirs).
-const lent=new Map(),lend=made=>{for(const s of made)if(s.kids&&s.name)for(const k of s.kids){const p=all.find(p=>p.name===(k.real||k.name));if(p){lent.set(byId.get(p.id),k);lent.set(hostOf.get(p),s);}}choose();};
+// One planet has one page: where «Неземная жизнь» holds it, its star and its planets there stand in the list instead of those of the archive (`lent`: ours -> theirs). A neighbour that has a page in the atlas keeps it.
+const lent=new Map(),lend=made=>{for(const s of made)if(s.kids&&s.name)for(const k of s.kids){const p=all.find(p=>p.name===(k.real||k.name)),w=p&&byId.get(p.id);if(p){if(!w.atlas||k.real)lent.set(w,k);lent.set(hostOf.get(p),s);}}choose();};
 const pass=choose;choose=()=>{pass();if(guest&&!list.includes(guest))list=[guest,...list];if(lent.size)list=[...new Set(list.map(w=>lent.get(w)||w))];return list;};
 // A catalogue that is asked by name: its answers join the list when they come, if the question is still the same.
 const take=w=>{if(!hosts.has(w.id)){suns.push(w);hosts.set(w.id,w);}return hosts.get(w.id);};

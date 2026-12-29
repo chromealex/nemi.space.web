@@ -2,7 +2,7 @@
 // open to us, and all there is lies in that line or plane. From four dimensions on the scene itself is seen, and over it a ring as wide as the whole ball.
 //
 //   const flat = GenesisFlat(canvas, view, {d, focus, bodies(), size})      // draws while it is there; flat.show({...}) changes some of it, flat.gone() ends it
-//   body: {id, name, km, kelvin?, at: [x, y] km from the star, trail?: [[x, y]...], layers: [{name, to}], tint, sea, gassy, air, ring, g}
+//   body: {id, name, km, kelvin?, at: [x, y] km from the star, trail?: [[x, y]...], layers: [{name, to}], tint, sea, gassy, air, ring, g, blend}
 //
 // Sizes, distances and the insides are true ones; the relief is made, and the thickness of the line is only for the eye. The camera is the scene's.
 (() => {
@@ -13,7 +13,8 @@ const hash = (i, k) => { let h = Math.imul(i, 374761393) + Math.imul(k, 66826526
 /// Heights along the rim, -1..1, finer the closer one looks: `least` is the smallest wave in turns that a pixel shows.
 function height(turn, key, least) { let v = 0, a = .5; for (let n = 5, o = 0; 1 / n > least && o < 22; n *= 2, o++, a *= .56) { const x = ((turn % 1) + 1) % 1 * n, i = Math.floor(x), f = x - i, t = f * f * (3 - 2 * f); v += a * (2 * (hash(i, key + o) * (1 - t) + hash((i + 1) % n, key + o) * t) - 1); } return v; }
 const heart = (l, i) => { const c = HEARTS.find(c => c[0].test(l.name || '')); return c ? [c[1], c[2]] : [['#ffd9a0', '#c8743a'], ['#c2603a', '#7d3521'], ['#8b8175', '#5d564f']][Math.min(i, 2)]; };
-const insides = b => b.layers && b.layers.length ? b.layers.map((l, i) => ({ to: l.to, ink: heart(l, i) })).sort((p, q) => q.to - p.to) : b.gassy ? [{ to: 1, ink: [b.tint, '#7a5a40'] }, { to: .8, ink: ['#c89a70', '#8a5c3c'] }, { to: .2, ink: ['#ffd9a0', '#c8743a'] }] : [{ to: 1, ink: ['#8b8175', '#5d564f'] }, { to: .985, ink: ['#c2603a', '#7d3521'] }, { to: .5, ink: ['#ffd9a0', '#c8743a'] }];
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+const insides = b => b.layers && b.layers.length ? b.layers.map((l, i) => ({ to: l.to, ink: b.blend ? heart(l, i).map((c, k) => mix(c, b.tint, l.to < .3 ? .15 : k ? .75 : .45)) : heart(l, i) })).sort((p, q) => q.to - p.to) : b.gassy ? [{ to: 1, ink: [b.tint, '#7a5a40'] }, { to: .8, ink: ['#c89a70', '#8a5c3c'] }, { to: .2, ink: ['#ffd9a0', '#c8743a'] }] : [{ to: 1, ink: ['#8b8175', '#5d564f'] }, { to: .985, ink: ['#c2603a', '#7d3521'] }, { to: .5, ink: ['#ffd9a0', '#c8743a'] }];
 
 window.GenesisFlat = (scene, view, given) => {
   const el = document.createElement('canvas'), g = el.getContext('2d'), o = { ...given }; el.className = 'flat'; el.setAttribute('aria-hidden', 'true'); scene.after(el);

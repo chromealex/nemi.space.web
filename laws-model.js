@@ -4,6 +4,7 @@
 //   GenesisLaws.star({M, R, K, L, age}, u)      // u = {g, a}; suns, kelvins, billions of years -> {kind, size, kelvin, lum, life}
 //   GenesisLaws.ball({gravity, radiusKm, gassy}, u)            // -> {size, gravity} of a planet of the same mass
 //   GenesisLaws.heat(celsius, flux)  .air(w, u, flux, size)  .water(celsius, u)
+//   GenesisLaws.inside(star, R)     // its layers [{name, to}], shares of the radius
 //   GenesisLaws.slice(d, t)          // the share of a ball of d dimensions that our space cuts out of it
 //   GenesisLaws.fate(d, id)          // the way of a planet by its own years: at(years) -> distance against today's, and where it ends
 //
@@ -53,8 +54,15 @@ function fate(d,id){
 /// too, of radius sqrt(1 - w^2) where w is how far its middle has gone along them. Every axis has a time of its own; t in seconds of the screen.
 const DRIFT=[11,17.3,26.9],AWAY=.94;
 const slice=(d,t)=>{const n=d-3;if(n<1)return 1;let q=0;for(let i=0;i<n;i++)q+=Math.sin(2*Math.PI*t/DRIFT[i])**2;return Math.sqrt(1-AWAY*AWAY*Math.min(1,q));};
+/// The insides of a star, out from the middle, by the heat of its face: a cool one boils all through, one like the Sun under its face only (from 0.713 of its radius),
+/// a hot one carries its light out by rays. What does not burn has no hearth; a giant hides a small one, a white dwarf (null) is not reckoned.
+function inside(s,R){
+  const K=s.kelvin,deep=K<3500?0:Math.min(1,((K-3500)/3000)**1.2),fire={name:'ядро, где идёт синтез',to:.25},ray={name:'зона лучистого переноса',to:deep},boil={name:'зона конвекции',to:1};
+  if(R*s.size<.05)return null;if(s.kind==='ember')return [boil];if(s.kind==='late')return [{...fire,to:.04},boil];
+  return deep>=1?[{...fire,to:.18},{...ray,to:1}]:deep>.3?[fire,ray,boil]:[fire,boil];
+}
 /// Sunlight at r of today's distance: it spreads over a ball of d-1 dimensions.
 const dim=(r,d)=>r**(1-d);
-const api={star,ball,heat,air,water,fate,slice,dim,ours:{g:1,a:1,d:3},limits:{g:[.1,10],a:[.5,1.6],d:[1,6]}};
+const api={star,ball,heat,air,water,fate,slice,inside,dim,ours:{g:1,a:1,d:3},limits:{g:[.1,10],a:[.5,1.6],d:[1,6]}};
 if(typeof module!=='undefined')module.exports=api;else root.GenesisLaws=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -5,6 +5,7 @@
 //   GenesisEpochs.set(t)       another age; null: back to today
 //   GenesisEpochs.follow(t)    the same from another slider (article.js), which has its own words
 //   GenesisEpochs.year         of a planet with a people: the year of their history while the age is today's, null is now, the past is negative
+//   GenesisEpochs.level(i)     how far that people has come: 0 nobody, 1 its first stage and so on to the last it reaches; from there it goes on with time. Where the model has nobody it makes a people first
 //   GenesisEpochs.setYear(y)   another year; the age goes back to today, and the ground, the climate and the stars stay as they are
 //   GenesisEpochs.hold()       of a planet of one's own that stands in another age: its numbers are about to be changed there. The age stays, the old history is seen till the new one is worked out,
 //                              and from then on the old one goes to the moment of the change and the new one on from it. false: the age is today's. GenesisEpochs.held: that moment while it is waited for
@@ -30,7 +31,7 @@ el.innerHTML = `<button type="button" class="fold" aria-expanded="false">${icon(
 <div class="say" aria-live="polite"><button type="button" class="step" data-step="-1">${icon('<path d="M14.500 6 8.500 12l6 6"/>')}</button><p><b></b> <em></em> <span></span></p><button type="button" class="step" data-step="1">${icon('<path d="m9.500 6 6 6-6 6"/>')}</button></div>
 <div class="years" hidden><div class="flow"><button type="button" class="glass-round go">${icon('<path class="go-on" d="M8 5.5v13l10.5-6.500z" fill="currentColor"/><path class="halt" d="M8.500 6v12M15.500 6v12"/>')}</button><div class="pace" role="group"></div><button type="button" class="today-too"></button></div><div class="told"><button type="button" class="step" data-stage="-1">${icon('<path d="M14.500 6 8.500 12l6 6"/>')}</button><p aria-live="polite"><small></small><b></b> <span></span></p><button type="button" class="step" data-stage="1">${icon('<path d="m9.500 6 6 6-6 6"/>')}</button></div>
 <details><summary></summary><small></small></details><button type="button" class="finds-open"></button>
-<div class="stages"></div><div class="rail"><div class="line"></div><div class="dots"></div><i class="today"></i><i class="knob"></i><input type="range"></div></div>`;
+<div class="rail"><div class="line"></div><i class="today"></i><i class="knob"></i><input type="range" min="0" max="1" step="any"></div><div class="stages"></div><div class="ends"><span></span><span></span></div></div>`;
 const $ = s => el.querySelector(s), rail = $('.rail'), input = $('input');
 document.querySelector('#spots').after(el);
 
@@ -149,7 +150,7 @@ function line() {      // what is told of the moment: [title, text, from]
 }
 function words() {
   if (!world) return; el.classList.toggle('folk', folk());
-  if (folk()) { years(); $('.fold span').textContent = year ? ago(year) : T('История народа'); $('.fold b').textContent = ''; $('.fold').setAttribute('aria-label', T('История народа')); el.classList.remove('past'); box.classList.remove('epoch', 'adrift'); return; }
+  if (folk()) { years(); $('.fold span').textContent = T('Развитие народа'); $('.fold b').textContent = ''; $('.fold').setAttribute('aria-label', T('Развитие народа')); el.classList.remove('past'); box.classList.remove('epoch', 'adrift'); return; }
   const q = age(), d = NOW() - q, x = toX(q);
   $('.age small').textContent = solar() ? T('Возраст Солнечной системы') : stars() ? T('Возраст звёзд') : T('Возраст звезды и планеты'); $('.age b').textContent = span(q);
   $('.when').textContent = t == null ? T('Сегодня') : d > 0 ? T('{span} назад', { span: span(d) }) : T('Через {span}', { span: span(-d) });
@@ -216,39 +217,62 @@ let year = null; const Y = $('.years'), yearIn = Y.querySelector('input'), works
 // The scale ends today, or in the farthest year of the future anybody has gone to on it.
 const reach = new Map(), endOf = n => Math.max(0, reach.get(whose(world).id) || 0), FAR = 1e6
 const ago = y => { const n = Math.max(10, Math.round(Math.abs(y) / 10) * 10); return y < 0 ? T('{n} лет назад', { n: num(n, 0) }) : T('Через {n} лет', { n: num(n, 0) }); }, when = y => y ? ago(y) : T('Сегодня');
-function turnYear(y) { if (y === year) return; year = y; if (world) words(); dispatchEvent(new CustomEvent('genesis:year', { detail: { world, year } })); }
+function turnYear(y) { if (y === year) return; year = y; if (y == null) since = null; if (world) words(); dispatchEvent(new CustomEvent('genesis:year', { detail: { world, year } })); }
 function setYear(y) {
-  const n = nation(); if (!n) return; y = y == null ? null : Math.round(clamp(y, n.from, FAR)) || null; if (!setYear.runs) run(false); if (y > endOf(n)) reach.set(whose(world).id, y); if (t != null) set(null); else if (y != null) play(false); turnYear(y);
+  const n = nation(); if (!n) return; y = y == null ? null : Math.round(clamp(y, n.from - 1, FAR)) || null; if (!setYear.runs) run(false); if (y > endOf(n)) reach.set(whose(world).id, y); if (t != null) set(null); else if (y != null) play(false); turnYear(y);
 }
+/// The slider of development: a place of the same width for nobody and for every stage, whatever its length in years. x: 0..1 along it; a year between two stages lies between their places.
+const ladder = n => { const l = n ? rows(n).map(s => s.year) : [], N = (n ? l.length : STAGES.length) + 1, last = l.length - 1, end = n && Math.max(n.ended != null ? n.ended : Math.max(lastOf(n), endOf(n)), l[last] + 1);
+  return { N, at: i => (i + .5) / N, x: y => { const i = l.reduce((k, v, j) => v <= y ? j : k, -1); if (i < 0) return .5 / N; const to = i < last ? l[i + 1] : end; return (i + 1.5 + clamp((y - l[i]) / (to - l[i]), 0, 1) * (i < last ? 1 : .5)) / N; },
+    year: x => { const p = clamp(x, 0, 1) * N - .5; if (p < .5) return n.from - 1; if (p < 1) return l[0]; const i = Math.min(last, Math.floor(p) - 1), to = i < last ? l[i + 1] : end; return Math.round(l[i] + (to - l[i]) * clamp((p - i - 1) / (i < last ? 1 : .5), 0, 1)); } }; };
+const here = () => !!works() && works().real(world) && (!nation() || whose(world) === world), nobody = (n, y) => !n || y < n.from; let since = null, asks = null, refused = null;      // since: the year the slider was let go in; asks: {id, x} of a people that is being reckoned; refused: {id, no}
+const could = w => !!(works() && works().could && works().could(w));
+const REAL = () => T('Народ здесь придумала модель: жизни на этой планете никто не находил.'), REFUSED = { young: () => T('Планета слишком молода, разум не успел бы появиться.'), deep: () => T('По расчёту жить здесь могли бы только под водой, сверху их не видно.') };
 function years() {
-  const n = nation(); Y.hidden = !n || t != null; if (Y.hidden) return; const y = year || 0, a = n.from, b = endOf(n), at = v => clamp((v - a) / (b - a), 0, 1) * 100, dead = n.ended != null && y >= n.ended, all = rows(n), own = all !== n.steps, i = all.reduce((k, s, j) => s.year <= y ? j : k, 0), step = all[i], more = STALLS[n.stalled];
-  const told = works() && works().line(world, y), word = dead ? T('Этот народ вымер') : told && told.title || stepped(step), full = v => v + (/[.!?…]$/.test(v) ? '' : '.');
-  const q = f => Y.querySelector(f), tail = !dead && !(told && told.title) && more && !own && i === all.length - 1 ? ' ' + more() : '';
-  q('small').textContent = when(y) + (dead ? '' : ' · ' + T('Этап {n} из {m}', { n: own ? i + 1 : STAGES.indexOf(step.name) + 1, m: own ? all.length : STAGES.length })); q('b').textContent = full(word); q('span').textContent = dead ? '' : ([own ? lived(n, i) : '', told && told.text].filter(Boolean).join(' ') || (!own && step.life ? T(step.life.ru) : '')) + tail;
-  const by = !dead && !(told && told.title) && step.carry || [], more_ = [by.length ? carried(by, true) + ' ' + T('Для каждого года расчёт сравнил всё, что они умели сделать, и оставил то, что берёт меньше всего труда.') : '', told && told.more].filter(Boolean).join(' ');
-  if (by.length) q('span').textContent += ' ' + carried(by.filter(c => c[0] in GOODS), false);
+  const n = nation(); Y.hidden = !n && !could(world) || t != null; if (Y.hidden) return; const y = year || 0, none = nobody(n, y), dead = !!n && n.ended != null && y >= n.ended, all = n ? rows(n) : [], own = !!n && all !== n.steps, i = all.reduce((k, s, j) => s.year <= y ? j : k, -1), step = all[Math.max(i, 0)], more = n && STALLS[n.stalled], L = ladder(n), real = here(), known = !n && real && works().invited(world), waits = asks && asks.id === world.id || !!known, no = refused && refused.id === world.id && refused.no;
+  const told = !none && works() && works().line(world, y), word = none ? waits ? T('Считаю, кто мог бы здесь жить…') : T('Без народа') : dead ? T('Этот народ вымер') : told && told.title || stepped(step), full = v => v + (/[.!?…]$/.test(v) ? '' : '.');
+  const q = f => Y.querySelector(f), tail = !dead && !none && !(told && told.title) && more && (!own || real) && i === all.length - 1 ? ' ' + more() : '', gone_ = since != null && y > since ? T('Прошло лет: {n}', { n: num(y - since, 0) }) : '';
+  q('small').textContent = none ? T('Развитие народа') : [real ? gone_ || (since === y ? T('Выбранный уровень') : '') : [when(y), gone_].filter(Boolean).join(' · '), dead ? '' : T('Этап {n} из {m}', { n: own ? i + 1 : STAGES.indexOf(step.name) + 1, m: own ? all.length : STAGES.length })].filter(Boolean).join(' · '); q('b').textContent = full(word);
+  q('.told span').textContent = none ? waits ? known ? '' : T('Модель несколько раз прогоняет историю этой планеты. Это занимает до минуты.') : no ? (REFUSED[no] || (() => T('По расчёту разум здесь не появился ни разу: мало кислорода, пищи или времени.')))() : T('Здесь живут только звери. Сдвиньте ползунок, и появится народ. С выбранного уровня он будет развиваться сам.')
+    : dead ? '' : ([own ? lived(n, i) : '', told && told.text].filter(Boolean).join(' ') || (!own && step.life ? T(step.life.ru) : '')) + tail + (real ? ' ' + REAL() : '');
+  const by = !none && !dead && !(told && told.title) && step.carry || [], more_ = none ? '' : [by.length ? carried(by, true) + ' ' + T('Для каждого года расчёт сравнил всё, что они умели сделать, и оставил то, что берёт меньше всего труда.') : '', told && told.more].filter(Boolean).join(' ');
+  if (by.length) q('.told span').textContent += ' ' + carried(by.filter(c => c[0] in GOODS), false);
   q('details').hidden = !more_; q('summary').textContent = T('Как это посчитано'); q('details small').textContent = more_;
   const found = own && n.tree && n.tree.all && n.tree.all[0] && n.tree.all[0].kind ? n.tree.all.filter(f => f.year != null && f.year <= y).length : 0; q('.finds-open').hidden = !found; q('.finds-open').textContent = T('Открытия: {n}', { n: num(found, 0) });
-  // The steps come ever closer to each other: on the scale the last ones lie side by side, so each has a button of its own as well.
-  const html = (own ? all : STAGES).map((name, k) => { const s = own ? name : n.steps.find(s => s.name === name), what = s ? stepped(s) + '. ' + when(s.year) : T('Сюда они не дошли'); return `<button type="button" ${s ? `data-year="${s.year}"` : 'disabled'} ${s === step && !dead ? 'aria-current="step"' : ''} title="${esc(what)}" aria-label="${k + 1}. ${esc(what)}">${k + 1}</button>`; }).join('');
-  if (years.html !== html) { const held = q('.stages').contains(document.activeElement) && document.activeElement.textContent; q('.stages').innerHTML = years.html = html; if (held) q('.stages').children[held - 1].focus(); }
-  for (const b of Y.querySelectorAll('[data-stage]')) { const d = +b.dataset.stage, to = all[i + d]; b.disabled = !to; b.title = to ? stepped(to) : ''; b.setAttribute('aria-label', d < 0 ? T('Предыдущий этап') : T('Следующий этап')); b.dataset.year = to ? to.year : ''; }
-  yearIn.min = a; yearIn.max = b; yearIn.step = 1; yearIn.value = y; yearIn.setAttribute('aria-label', T('История народа')); yearIn.setAttribute('aria-valuetext', when(y) + '. ' + word);
-  Y.querySelector('.knob').style.left = at(y) + '%'; Y.querySelector('.today').style.left = at(0) + '%'; Y.querySelector('.line').style.setProperty('--end', at(n.ended ?? b) + '%'); flow();
-  Y.querySelector('.dots').innerHTML = all.filter(s => s.year <= b).map(s => `<i style="left:${at(s.year)}%" title="${esc(stepped(s) + '. ' + when(s.year))}"></i>`).join('');
+  const html = Array.from({ length: L.N }, (_, k) => { const s = k ? all[k - 1] : null, what = !k ? T('Без народа') : s ? stepped(s) + (real ? '' : '. ' + when(s.year)) : T('Этап {n} из {m}', { n: k, m: L.N - 1 }); return `<button type="button" data-level="${k}" ${no ? 'disabled' : ''} ${(none ? k === 0 : k === i + 1 && !dead) ? 'aria-current="step"' : ''} title="${esc(what)}" aria-label="${k}. ${esc(what)}">${k}</button>`; }).join('');
+  if (years.html !== html) { const held = q('.stages').contains(document.activeElement) && document.activeElement.dataset.level; q('.stages').innerHTML = years.html = html; if (held && q('.stages').children[held]) q('.stages').children[held].focus(); }
+  for (const b of Y.querySelectorAll('[data-stage]')) { const to = (none ? 0 : i + 1) + +b.dataset.stage, s = all[to - 1]; b.disabled = to < 0 || to >= L.N || !!no || !!waits; b.title = to === 0 ? T('Без народа') : s ? stepped(s) : ''; b.setAttribute('aria-label', +b.dataset.stage < 0 ? T('Предыдущий этап') : T('Следующий этап')); b.dataset.level = to; }
+  const x = waits && !n && asks && asks.id === world.id ? asks.x : L.x(none ? -Infinity : y); yearIn.disabled = !!no; yearIn.value = x; yearIn.setAttribute('aria-label', T('Развитие народа')); yearIn.setAttribute('aria-valuetext', (none || real ? '' : when(y) + '. ') + word);
+  q('.knob').style.left = x * 100 + '%'; q('.today').hidden = !n || real; if (n) q('.today').style.left = L.x(0) * 100 + '%'; q('.line').style.setProperty('--from', L.at(.5) * 100 + '%'); q('.ends').children[0].textContent = T('Без народа'); q('.ends').children[1].textContent = T('Максимальное развитие'); Y.classList.toggle('counts', !!waits); flow();
+}
+/// The slider or a button of a stage was moved: from there on the years count.
+function pick(y) { const n = nation(); if (!n) return; setYear(y); since = year || 0; words(); if (works() && works().keepYear) works().keepYear(world, year || 0); }
+function level(i) { const n = nation(), L = ladder(n); if (n) pick(i <= 0 ? n.from - 1 : rows(n)[Math.min(i, L.N - 1) - 1].year); else if (i > 0) come_(L.at(i), i / (L.N - 1)); }
+/// Nobody lives there yet: the model is asked for a people, and the knob waits where the hand left it. share: of the whole way up.
+async function come_(x, share) {
+  const w = world; if (!could(w)) return; if (asks) { if (asks.id === w.id) { asks.x = x; asks.share = share; words(); } return; } const me = asks = { id: w.id, x, share }; words(); let got = null;
+  try { got = await works().invite(w); } catch (e) { console.warn('epochs: ' + e.message); got = {}; } if (asks === me) asks = null; if (got.no) refused = { id: w.id, no: got.no };
+  if (world !== w) return; const n = nation(); if (n) level(Math.max(me.share > 0 ? 1 : 0, Math.round(me.share * rows(n).length))); else words();
 }
 Y.querySelector('.finds-open').addEventListener('click', () => { const n = nation(), h = whose(world); run(false); if (n) script('finds.js').then(() => window.GenesisFinds.open({ title: h.title, tree: n.tree, year: year || 0, when })).catch(e => console.warn(e)); });
-Y.addEventListener('click', e => { const b = e.target.closest('button[data-year]'); if (b && b.dataset.year) setYear(+b.dataset.year); });
-// Today and the years the steps began in catch the knob.
-yearIn.addEventListener('input', () => { const n = nation(); if (!n) return; const v = +yearIn.value, near = (endOf(n) - n.from) * .006, hit = [0, ...rows(n).map(s => s.year)].filter(q => q <= endOf(n) && Math.abs(q - v) < near).sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0]; setYear(hit ?? v); });
-yearIn.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key], n = nation(); if (!d || !n) return; e.preventDefault(); const y = year || 0;
-  if (e.shiftKey) { const l = [0, ...rows(n).map(s => s.year)].sort((p, q) => p - q), q = d < 0 ? l.filter(v => v < y).pop() : l.find(v => v > y); if (q != null) setYear(q); } else setYear(y + d * Math.max(10, Math.round((endOf(n) - n.from) / 100))); });
+Y.addEventListener('click', e => { const b = e.target.closest('button[data-level]'); if (b) level(+b.dataset.level); });
+// The places of the stages and today catch the knob.
+yearIn.addEventListener('input', () => { const n = nation(), L = ladder(n), x = +yearIn.value, k = Math.round(x * L.N - .5), near = Math.abs(x - L.at(k)) < .14 / L.N; if (!n) { const q = L.at(k); if (k > 0) come_(q, k / (L.N - 1)); else words(); return; }
+  if (near || k === 0) return level(k); pick(!here() && Math.abs(x - L.x(0)) < .1 / L.N ? null : L.year(x)); });
+yearIn.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!d && e.key !== 'Home' && e.key !== 'End') return; e.preventDefault(); const n = nation(), L = ladder(n), y = year || 0;
+  if (!n) { if (d > 0 || e.key === 'End') level(e.key === 'End' ? L.N - 1 : 1); return; } if (!d) return level(e.key === 'End' ? L.N - 1 : 0);
+  const i = nobody(n, y) ? 0 : rows(n).reduce((k, s, j) => s.year <= y ? j + 1 : k, 0); if (!e.shiftKey) return level(clamp(d > 0 ? i + 1 : i && rows(n)[i - 1].year < y ? i : i - 1, 0, L.N - 1)); pick(L.year(L.x(y) + d * .1 / L.N)); });
+// Time that is sped up on the clock of the world (daytime.js) goes for the people too: a year of the date is a year for them.
+let dated = null, days = 0; setInterval(() => {
+  const f = window.GENESIS_EXPLORE && window.GENESIS_EXPLORE.flight, n = world && !el.hidden && t == null && nation(), d = f && f.date, now = performance.now(), was = dated; dated = n && Number.isFinite(d) ? { id: world.id, d, now } : null;
+  if (!was || !dated || was.id !== dated.id || runs) { days = 0; return; } const step = d - was.d, s = (now - was.now) / 1000; if (!(step > .5 * s) || step > 45 * s) return; days += step; const v = Math.floor(days / 365.25); if (!v) return; days -= v * 365.25;
+  const w = window.GenesisTowns, y = (year || 0) + v; if (n.ended != null && (year || 0) >= n.ended || w && w.pass && !w.pass(world, y, 1)) { days += v * 365.25; return; } setYear.runs = true; setYear(y); setYear.runs = false; }, 1000);
 // The years run on by themselves. The settlement on the ground goes along (towns.js) and tells whether it is ready for the next year; until then the year waits. Whoever stops them sees that year in ordinary time.
 const PACES = [1, 10, 100]; let pace = 10, runs = 0, run_ = 0, shown_ = 0, exact = null, held_ = false;
 function flow() {
   const on = !!runs, b = Y.querySelector('.go'), p = Y.querySelector('.pace'), n = nation(), dead = n && n.ended != null && (year || 0) >= n.ended; b.setAttribute('aria-pressed', on); b.title = on ? T('Остановить и смотреть, как они живут') : T('Пустить годы'); b.setAttribute('aria-label', b.title); b.disabled = !!dead && !on;
   const html = PACES.map(v => `<button type="button" data-pace="${v}" aria-pressed="${v === pace}">${esc(v === 1 ? T('1 год') : T('{n} лет', { n: num(v, 0) }))}</button>`).join(''); if (flow.html !== html) p.innerHTML = flow.html = html, p.title = T('Лет в секунду'), p.setAttribute('aria-label', p.title); Y.classList.toggle('waits', on && held_);
-  const now = Y.querySelector('.today-too'); now.textContent = T('Сегодня'); now.disabled = !year && !on;
+  const now = Y.querySelector('.today-too'); now.textContent = T('Сегодня'); now.disabled = !year && !on; now.hidden = !n || here(); b.disabled ||= !n;
 }
 function run(on, v) {
   if (v) pace = v; const n = nation(); on = !!on && !!n; if (on === !!runs) { if (v && Y.isConnected && n) flow(); return; }
@@ -260,11 +284,14 @@ function goes(now) {
   let to = Math.min(exact + dt * pace, FAR); if (n.ended != null && exact < n.ended && to >= n.ended) to = n.ended; const w = window.GenesisTowns, may = !w || !w.pass || w.pass(world, to, pace); if (held_ === may) { held_ = !may; flow(); } if (!may) return; exact = to;
   if (now - shown_ > 200) { shown_ = now; setYear.runs = true; setYear(to); setYear.runs = false; } if (n.ended != null && to >= n.ended || to >= FAR) run(false);
 }
-Y.querySelector('.flow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.pace) run(true, +b.dataset.pace); else if (b.classList.contains('go')) run(!runs); else setYear(null); });
+Y.querySelector('.flow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.pace) run(true, +b.dataset.pace); else if (b.classList.contains('go')) run(!runs); else { since = null; setYear(null); } });
+/// A people the visitor asked for stands where he left it, on a real planet too, where there is no today of theirs.
+function recall() { const q = nation() && year == null && whose(world) === world && works() && works().invited && works().invited(world); if (!q || t != null) return; const y = q.year ?? nation().from - 1; if (y) { setYear(y); since = y; words(); } }
+addEventListener('genesis:could', e => { const w = e.detail.world, at = window.GENESIS_EXPLORE && window.GENESIS_EXPLORE.at; if (w.id === at && !whose(w) && (el.hidden || world !== w)) come(w).catch(x => console.warn(x)); else if (world === w) words(); });
 addEventListener('genesis:nation', e => { const h = e.detail && e.detail.world, at = window.GENESIS_EXPLORE && window.GENESIS_EXPLORE.at; if (!h) return;
   if (world && world.set === 'mine' && !whose(world) && !Y.hidden) { turnYear(null); years(); if (!story) { el.hidden = true; world = null; } return; }      // its numbers were changed: that people is no more
-  if (el.hidden || !world || world.id !== at) { const w = window.GENESIS_EXPLORE && window.GENESIS_EXPLORE.worlds.find(w => w.id === at); if (w && whose(w) && whose(w).id === h.id) come(w).catch(x => console.warn(x)); return; }
-  if (whose(world) && whose(world).id === h.id) { if (!nation()) turnYear(null); else if (back && back.id === h.id && year == null && t == null) { const y = back.year; back = null; setYear(y); } else if (year != null) setYear(year); years(); } });
+  if (el.hidden || !world || world.id !== at) { const w = window.GENESIS_EXPLORE && window.GENESIS_EXPLORE.find(at); if (w && whose(w) && whose(w).id === h.id) come(w).catch(x => console.warn(x)); return; }
+  if (whose(world) && whose(world).id === h.id) { if (!nation()) turnYear(null); else if (back && back.id === h.id && year == null && t == null) { const y = back.year; back = null; setYear(y); } else if (year != null) setYear(year); else recall(); years(); } });
 
 input.addEventListener('input', () => { const x = input.value / 1e4, n = toX(NOW()); set(Math.abs(x - n) < .006 ? null : toT(x)); });      // today catches the knob
 input.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; e.preventDefault();
@@ -300,15 +327,15 @@ function tick(now) {      // the whole history in a minute and a half, slower be
 
 // ---- the world on the screen ------------------------------------------------------------------------------
 async function come(w) {
-  const me = ++turn, s = scene(), sunny = w && w.sun && !w.candidate && window.GenesisStarLives, known = w && (w.set === 'solar' || where(w) || sunny || w.past || whose(w)) && !(w.kind === 'craft'); if (!w || !s || !s.view || !s.view.era) return;
+  const me = ++turn, s = scene(), sunny = w && w.sun && !w.candidate && window.GenesisStarLives, known = w && (w.set === 'solar' || where(w) || sunny || w.past || whose(w) || could(w)) && !(w.kind === 'craft'); if (!w || !s || !s.view || !s.view.era) return;
   const kin_ = !!w && !!world && w !== world && whose(w) && whose(w) === whose(world); if (w !== world && !kin_) turnYear(null);      // among the worlds of one people its year stays
   if (w.kind === 'craft') { drop(); if (t != null) set(null); el.hidden = true; return; }      // craft belong to our days
   if (!known) { drop(); if (t != null) { set(null); } el.hidden = true; return; }
   if (w.past && w !== world) { if (t != null) { if (world.set === 'mine' && w.set === 'mine') keep = t; set(null); } el.hidden = true; } else if (!w.past) keep = null;      // the history of a planet of one's own takes seconds to work out
   if (t != null && solar() && w.set === 'solar' && gone(w.id, t)) set(null);      // who asks for a world that is no more gets it as it is today
   await Promise.all([script('world/era.js'), script(sunny ? 'world/lives.js' : 'atlas/time.js')]); let b = where(w); const next = sunny ? GenesisStarLives.story(w) : w.past ? await w.past() : b ? await tale(b).catch(() => null) : null; if (me !== turn) return;
-  if (w.past && next) { b = next.made.base; mine(next); } else if (w.past && !whose(w)) { el.hidden = true; world = null; return; }
-  if (sunny && !next || !next && !sunny && w.set !== 'solar' && !whose(w)) { if (t != null) set(null); el.hidden = true; return; }      // a star of another sort: nobody has worked out its life here
+  if (w.past && next) { b = next.made.base; mine(next); } else if (w.past && !whose(w) && !could(w)) { el.hidden = true; world = null; return; }
+  if (sunny && !next || !next && !sunny && w.set !== 'solar' && !whose(w) && !could(w)) { if (t != null) set(null); el.hidden = true; return; }      // a star of another sort: nobody has worked out its life here
   if (sunny && next === story && world) { world = w; shine.R = (w.radiusKm || 0) * 1000; shine.since = 0; el.hidden = false; dress(); if (t != null) draw(); else words(); return; }      // from star to star of one system the moment stays
   if (stars()) { story.set(null); view.lives(null); t = null; } if (next !== story || w !== world) unfork();
   if (t != null && next && !sunny && !next.airy && w !== world) s.view.ready(next, b, w.id).catch(() => {});
@@ -316,6 +343,7 @@ async function come(w) {
   if (t != null && world && w !== world && s.view.state().flying) { const t0 = performance.now(); while (s.view.state().flying && s.view.state().body !== w.id && performance.now() - t0 < 25000) { await new Promise(ok => setTimeout(ok, 120)); if (me !== turn) return; } }
   const same = world && (world.set === 'solar') === (w.set === 'solar') && (w.set === 'solar' || world.id === w.id), left = world; if (!same && t != null) { view.era(null, left.id); t = null; }
   view = s.view; world = w; shine.R = (w.radiusKm || 0) * 1000; shine.since = 0; story = next; base = b; el.hidden = false; dress(); if (t != null) draw(); else { told = null; quiet = true; } words(); if (keep != null) { const k = keep; keep = null; if (story && story === next) set(Math.min(k, END())); else drop(true); }
+  recall();
   if (kin_ && year != null) dispatchEvent(new CustomEvent('genesis:year', { detail: { world, year } }));
 }
 // A planet put together on the page (forge/past.js): its maps are made here, one after another; the track takes its colours from them as they come.
@@ -339,5 +367,5 @@ async function swap(w, put) {
 addEventListener('genesis:leave', e => { const w = e.detail && e.detail.world; if (world && w && !el.hidden) come(w).catch(x => console.warn(x)); });
 addEventListener('genesis:land', e => { if (e.detail.world !== world || el.hidden) come(e.detail.world).catch(x => console.warn(x)); else if (t != null) draw(); });
 T.onchange(() => { if (world && !el.hidden) { dress(); if (t != null) draw(); } }, 2);
-window.GenesisEpochs = { set, setYear, run, get runs() { return !!runs; }, get exact() { return exact ?? (year || 0); }, hold, get held() { return held; }, get keep() { return keep; }, get year() { return year; }, follow(q) { set(q); }, get t() { return t; }, get world() { return world; } };
+window.GenesisEpochs = { set, setYear, level, run, get runs() { return !!runs; }, get exact() { return exact ?? (year || 0); }, hold, get held() { return held; }, get keep() { return keep; }, get year() { return year; }, follow(q) { set(q); }, get t() { return t; }, get world() { return world; } };
 })();

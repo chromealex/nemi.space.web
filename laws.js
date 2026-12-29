@@ -49,7 +49,7 @@ const wayOf = (id, w) => { if (!wild() || !moving || flying) return 1; const f =
 function begin() { born = performance.now(); if (laws.d === 3 || !world) { moving = null; return; } const now = performance.now(), near = world.kind === 'star' ? (world.kids || []).map(k => k.au).filter(Boolean).sort((p, q) => p - q) : []; moving = { from: now, now, au: world.au || near[near.length >> 1] || 1, drawn: 0 }; if (calm.matches) moving.now = now + 3e4; else if (wild() && !raf) raf = requestAnimationFrame(tick); }
 function tick(now) {
   raf = 0; if (!moving || flying || !strange()) return; raf = requestAnimationFrame(tick); if (now - moving.drawn < 32) return; moving.drawn = now; moving.now = now;
-  const on = now - moving.from < 45000; if (on || laws.d > 3 && !world.sun) draw(true, !on); if (!on && (laws.d < 4 || world.sun || view && view.state().altitude < .2 * view.state().radius)) { cancelAnimationFrame(raf); raf = 0; if (laws.d > 3 && !world.sun) setTimeout(() => { if (moving && !raf) raf = requestAnimationFrame(tick); }, 700); tell(); }
+  const on = now - moving.from < 45000; if (on || laws.d > 3) draw(true, !on); if (!on && (laws.d < 4 || view && view.state().altitude < .2 * view.state().radius)) { cancelAnimationFrame(raf); raf = 0; if (laws.d > 3) setTimeout(() => { if (moving && !raf) raf = requestAnimationFrame(tick); }, 700); tell(); }
 }
 
 // ---- the worlds themselves ------------------------------------------------------------------------------------------------------
@@ -61,13 +61,14 @@ const inks = v => { const m = Math.max(...v); return '#' + v.map(x => { x = clam
 function tint(w) { if (w.id in tints || !w.thumb) return tints[w.id] || '#c9c2b8'; tints[w.id] = ''; const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 16, 16); const p = g.getImageData(4, 4, 8, 8).data, v = [0, 0, 0]; let n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200) { n++; for (let k = 0; k < 3; k++) v[k] += p[i + k]; } if (n) { const m = Math.max(...v) / n, k = clamp(170 / m, 1, 2.2); tints[w.id] = '#' + v.map(x => Math.round(Math.min(255, x / n * k)).toString(16).padStart(2, '0')).join(''); } } catch (e) { console.warn(e); } }; im.src = w.thumb; return '#c9c2b8'; }
 const AU = 149597870.7, moonOf = w => w.orbitKm && one(w.parent) && one(w.parent).kind !== 'star';
 /// What is drawn: the star, its planets, and the moons of the planet at hand. Sizes of these laws, true distances.
+const broods = new Map();      // the planets of a star far away, known once one has been there
 function gather() {
-  const w = world, key = [w.id, laws.g, laws.a, laws.d, T.lang].join(); if (list && list.key === key) return list; const up = moonOf(w) ? one(w.parent) : w, out = []; out.key = key;
+  const w = world, key = [w.id, laws.g, laws.a, laws.d, T.code].join(); if (list && list.key === key) return list; const up = moonOf(w) ? one(w.parent) : w, out = []; out.key = key;
   const skin = b => { const v = ballOf(b); return { id: b.id, name: b.title, km: (b.radiusKm || 1000) * v.size, layers: b.layers && b.layers.length ? b.layers.map(l => ({ name: l.name, to: l.toKm / b.radiusKm })) : null, get tint() { return tint(b); }, sea: b.meanC > -20 && b.meanC < 100 && b.atlas && b.atlas.facts && b.atlas.facts.ocean || 0, gassy: b.gassy || b.radiusKm > 20000, g: b.gravity, air: b.pressurePa > 600 || b.gassy || b.radiusKm > 20000 ? (b.gases || []).some(q => /CO/.test(q[0]) && q[1] > .5) ? '#e6c79c' : '#7db4ff' : null, ring: b.id === 'saturn' ? [1.24, 2.27] : null, w: b }; };
-  if (w.sun) for (const [i, b] of w.sun.bodies.entries()) { if (!b.massSun || !b.radiusSun || !b.kelvin) continue; const v = GenesisLaws.star({ M: b.massSun, R: b.radiusSun, K: b.kelvin }, laws); out.push({ id: b.id, name: (one(b.id) || {}).title || b.name && (b.name[T.lang] || b.name.en) || '', km: b.radiusSun * v.size * SUN, kelvin: v.kelvin, tint: inks(lightOf(v.kelvin)), au: b.parent >= 0 ? b.au || 1 : 0, up: b.parent >= 0 ? w.sun.bodies[b.parent].id : null, i }); }
+  if (w.sun) for (const [i, b] of w.sun.bodies.entries()) { if (!b.massSun || !b.radiusSun || !b.kelvin) continue; const v = GenesisLaws.star({ M: b.massSun, R: b.radiusSun, K: b.kelvin }, laws); out.push({ id: b.id, name: (one(b.id) || {}).title || b.name && (b.name[T.code] || b.name.en) || '', km: b.radiusSun * v.size * SUN, kelvin: v.kelvin, tint: inks(lightOf(v.kelvin)), layers: GenesisLaws.inside(v, b.radiusSun), blend: true, au: b.parent >= 0 ? b.au || 1 : 0, up: b.parent >= 0 ? w.sun.bodies[b.parent].id : null, i }); }
   else {
-    const s = w.kind === 'star' ? w : one(up.parent) || (w.set === 'solar' ? one('sun') : null), is = star.is, sid = s ? s.id : 'star:' + w.id; out.push({ id: sid, name: s ? s.title : '', km: star.R * is.size * SUN, kelvin: is.kelvin, tint: inks(lightOf(is.kelvin)), layers: s && s.layers && s.layers.length && is.kind === 'main' ? s.layers.map(l => ({ name: l.name, to: l.toKm / s.radiusKm })) : null, au: 0, up: null });
-    const near = X().worlds.filter(b => b.kind !== 'star' && b.kind !== 'belt' && b.kind !== 'craft' && b.au && b.radiusKm && (w.set === 'solar' ? b.set === 'solar' && !b.orbitKm && (b.kind === 'planet' || b.id === up.id) : s && b.parent === s.id)); if (up !== s && !near.includes(up)) near.push(up);
+    const s = w.kind === 'star' ? w : one(up.parent) || (w.set === 'solar' ? one('sun') : null), is = star.is, sid = s ? s.id : 'star:' + w.id; out.push({ id: sid, name: s ? s.title : '', km: star.R * is.size * SUN, kelvin: is.kelvin, tint: inks(lightOf(is.kelvin)), layers: s && s.layers && s.layers.length && is.kind === 'main' ? s.layers.map(l => ({ name: l.name, to: l.toKm / s.radiusKm })) : GenesisLaws.inside(is, star.R), blend: !(s && s.layers && s.layers.length), au: 0, up: null });
+    if (w.kids && w.kind === 'star') broods.set(w.id, w.kids); const brood = (broods.get(w.kind === 'star' ? w.id : up.parent) || []).filter(b => !one(b.id)), near = X().worlds.concat(brood).filter(b => b.kind !== 'star' && b.kind !== 'belt' && b.kind !== 'craft' && b.au && b.radiusKm && (w.set === 'solar' ? b.set === 'solar' && !b.orbitKm && (b.kind === 'planet' || b.id === up.id) : s && b.parent === s.id || brood.includes(b))); if (up !== s && !near.includes(up)) near.push(up);
     for (const b of near) out.push({ ...skin(b), tint: null, w: b, au: b.au || .1, up: sid }); for (const b of X().worlds) if (moonOf(b) && b.parent === up.id && b.radiusKm && (b.radiusKm > 150 || b.id === w.id)) out.push({ ...skin(b), tint: null, w: b, au: b.orbitKm / AU, up: up.id, moon: true });
   }
   return list = out;
@@ -86,8 +87,10 @@ function paint() {      // brings the drawing, or takes it away
   const live = view && world && star && (!flying || laws.d < 3) && laws.d !== 3 && window.GenesisFlat, on = !!live && laws.d < 3 && !(world.kind === 'belt'); box.classList.toggle('laws-flat', on); const c = document.querySelector('#sky canvas'); if (!live || !c) { if (flat) { flat.gone(); flat = null; } return; }
   if (flat && (flat.d < 3) !== (laws.d < 3)) { flat.gone(); flat = null; } if (flat) flat.show({ d: laws.d, focus: world.id, size }); else flat = window.GenesisFlat(c, view, { d: laws.d, focus: world.id, bodies, size });
 }
-function cutOf() {      // the share of the world at hand that lies in our space now
-  let k = 1; if (laws.d > 3 && !flying && !calm.matches && view && world && !world.sun) { const s = view.state(), near = s.body === world.id ? clamp((s.altitude / s.radius - .3) / .6, 0, 1) : 0; k = 1 - (1 - GenesisLaws.slice(laws.d, (performance.now() - born) / 1000)) * near; } return k;
+// Every body drifts in its own time; the world at hand is whole at first and stays so close to its ground.
+function cutOf(id) {
+  if (!(laws.d > 3) || flying || calm.matches || !view || !world) return 1; const t = (performance.now() - born) / 1000, mine = id === world.id; let part = clamp(t / 3, 0, 1);
+  if (mine) { const s = view.state(); part = s.body === id ? clamp((s.altitude / s.radius - .3) / .6, 0, 1) : 0; } return 1 - (1 - GenesisLaws.slice(laws.d, mine ? t : t + 300 * hash(id))) * part;
 }
 // Seen whole, a world holds its share of the picture whatever its size: a touch of the zoom lets go of that, and the camera keeps its height instead.
 let stood = 0; function keep(k) { const s = view.state(); if (s.body === world.id && !s.flying && (k !== size || k < 1)) { if (size === 1 && k < 1 || stood && Math.abs(k / size - 1) > 1e-3 && Math.abs(s.distance / stood / (k / size) - 1) < 4e-4) view.zoom(.9998); stood = view.state().distance; } else stood = 0; size = k; }
@@ -100,20 +103,21 @@ function scene_(quick, still) {
   if (!view || !world) return; const w = world, s = star = strange() && window.GenesisLaws ? hostOf(w) : null;
   if (!s) { calmDown(); if (!quick) tell(); return; }
   const is = star.is = GenesisLaws.star(s, laws); if (w.sun) many(w); else {
-    const cut = cutOf(), bodies = {}; for (const [id, up] of kin(w)) { if (!up) continue; const b = one(id); if (b && b.kind === 'star') continue; const size = b ? ballOf(b).size : 1, r = wayOf(id, b), end = wild() && moving && !flying ? GenesisLaws.fate(laws.d, id) : null; bodies[id] = [end && end.end === 'fell' && r <= .0201 && id !== w.id ? 0 : size * (id === w.id ? cut : 1), r]; }
+    const cut = cutOf(w.id), host = w.kind === 'star' ? cut : cutOf('star:' + (w.set === 'solar' ? 'sun' : w.parent || w.id)), bodies = {}; for (const [id, up] of kin(w)) { if (!up) continue; const b = one(id); if (b && b.kind === 'star') continue; const size = b ? ballOf(b).size : 1, r = wayOf(id, b), end = wild() && moving && !flying ? GenesisLaws.fate(laws.d, id) : null; bodies[id] = [end && end.end === 'fell' && r <= .0201 && id !== w.id ? 0 : size * (id === w.id ? cut : cutOf(id)), r]; }
     // A star that only glows leaves its planets in the dark; the eye gets used to most of it.
-    const dim = clamp(is.lum / (s.L || s.R * s.R * (s.K / 5772) ** 4), 0, 1) ** .12; view.era({ size: is.size * (w.kind === 'star' ? cut : 1), kelvin: is.kelvin, light: lightOf(is.kelvin).map(v => v * dim), dust: 0, hole: .05, today: false, rings: true, mass: laws.g, ago: 0, bodies }, w.id); shown = 'era'; keep(cut);
+    const dim = clamp(is.lum / (s.L || s.R * s.R * (s.K / 5772) ** 4), 0, 1) ** .12; view.era({ size: is.size * host, kelvin: is.kelvin, light: lightOf(is.kelvin).map(v => v * dim), dust: 0, hole: .05, today: false, rings: true, mass: laws.g, ago: 0, bodies }, w.id); shown = 'era'; keep(cut);
   }
   drawn = w; if (still) return; if (!quick || !(draw.last > performance.now() - 250)) { draw.last = performance.now(); numbers(w, s, is); } if (!quick) tell();
 }
 let drawn = null; const kins = {}, kin = w => { const k = w.set === 'solar' ? 'solar' : w.id; return kins[k] && kins[k].length ? kins[k] : kins[k] = view.kin(w.id); };
 /// Two stars and more: each has laws of its own mass to follow.
 function many(w) {
-  const q = w.sun, stars = {}, orbits = {}; for (const b of q.bodies) {
-    if (!b.massSun || !b.radiusSun || !b.kelvin) continue; const v = GenesisLaws.star({ M: b.massSun, R: b.radiusSun, K: b.kelvin }, laws); if (v.kind === 'late' || b.odd) continue;
-    stars[b.id] = { R: b.radiusSun * v.size, K: v.kelvin, M: b.massSun * laws.g, kind: 'main' }; const up = b.parent >= 0 && q.bodies[b.parent]; if (up && b.au) orbits[b.id] = { au: b.au * wayOf(b.id, null), e: b.e || 0, m: (b.massSun + (up.massSun || 0)) * laws.g };
+  const q = w.sun, stars = {}, orbits = {}, cut = cutOf(w.id), far = view.state().distance; for (const b of q.bodies) {
+    if (!b.massSun || !b.radiusSun || !b.kelvin) continue; const v = GenesisLaws.star({ M: b.massSun, R: b.radiusSun, K: b.kelvin }, laws); if ((b.odd || v.kind === 'late') && laws.d < 4) continue;
+    stars[b.id] = { R: b.radiusSun * v.size * (b.id === w.id ? cut : cutOf(b.id)), K: v.kelvin, M: b.massSun * laws.g, kind: 'main' }; const up = b.parent >= 0 && q.bodies[b.parent]; if (up && b.au) orbits[b.id] = { au: b.au * wayOf(b.id, null), e: b.e || 0, m: (b.massSun + (up.massSun || 0)) * laws.g };
   }
-  view.lives({ stars, orbits }); shown = 'lives'; size = 1;
+  view.lives({ stars, orbits }); shown = 'lives'; keep(cut);
+  if (laws.d > 3 && !flying) { const now = view.state().distance; if (now > far * 1.00001) view.zoom(far / now); }      // a star that grows pushes the camera away, and here it grows again and again
 }
 function calmDown() {
   if (view) look(''); if (!shown || !view) { size = 1; return; }  if (shown === 'lives') view.lives(null); else view.era(null, (drawn || world).id); shown = null; size = 1; dispatchEvent(new CustomEvent('genesis:world', {}));
@@ -153,11 +157,11 @@ const bright = x => '×' + (x >= 100 || x >= 10 ? num(round(x), 0) : x >= .01 ? 
 function lines() {
   if (!strange()) return [T('Измените законы и летите к любой звезде или планете: они станут такими, какими были бы в той вселенной.')]; if (!world) return [];
   if (!window.GenesisLaws) return []; if (!star || !star.is) return [T('Для этого места другие законы не посчитаны.')]; const w = world, is = star.is, was = star.L || star.R ** 2 * (star.K / 5772) ** 4, out = [];
-  if (is.kind === 'late') out.push(T('Эта звезда уже доживает свой век, её свет для других законов не посчитан.')); else if (is.kind === 'torn') out.push(T('Такую звезду разорвал бы её собственный свет.'));
+  if (is.kind === 'late') { if (laws.g !== 1 || laws.a !== 1) out.push(T('Эта звезда уже доживает свой век, её свет для других законов не посчитан.')); } else if (is.kind === 'torn') out.push(T('Такую звезду разорвал бы её собственный свет.'));
   else if (is.kind === 'ember') out.push(is.was ? T('Эта звезда и у нас только тлеет.') : T('Звезда не зажглась бы: ей не хватает тяжести. Она только тлеет.'));
   else if (laws.g !== 1 || laws.a !== 1) out.push(T('Звезда светит {x} и прогорела бы за {span}.', { x: bright(is.lum / was), span: span(is.life) }));
-  if (laws.d !== 3 && w.kind !== 'belt') out.push(laws.d === 1 ? T('Весь мир здесь лишь прямая, а планета её отрезок. Обойти звезду негде: планеты падают прямо на неё.') : laws.d === 2 ? T('Мир здесь плоский: планета стала диском, и нам снаружи видны её недра. Улететь от звезды нельзя, но и круг орбиты не замыкается.')
-    : (w.sun || calm.matches ? '' : T('Мы видим только срез шара. Он проплывает сквозь наше пространство, поэтому растёт и тает, а пунктир показывает весь шар.') + ' ') + T('Орбиты не держатся: планеты падают на звезду или улетают прочь.'));
+  if (laws.d !== 3 && w.kind !== 'belt') out.push(laws.d === 1 ? (w.kind === 'star' ? T('Весь мир здесь лишь прямая, а звезда её отрезок. Обойти её негде: планеты падают прямо на неё.') : T('Весь мир здесь лишь прямая, а планета её отрезок. Обойти звезду негде: планеты падают прямо на неё.')) : laws.d === 2 ? (w.kind === 'star' ? T('Мир здесь плоский: звезда стала диском, и нам снаружи видны её недра. Улететь от неё нельзя, но и круг орбиты не замыкается.') : T('Мир здесь плоский: планета стала диском, и нам снаружи видны её недра. Улететь от звезды нельзя, но и круг орбиты не замыкается.'))
+    : (calm.matches ? '' : T('Мы видим только срез шара. Он проплывает сквозь наше пространство, поэтому растёт и тает, а пунктир показывает весь шар.') + ' ') + T('Орбиты не держатся: планеты падают на звезду или улетают прочь.'));
   if (w.kind !== 'star' && w.kind !== 'belt' && w.meanC != null && !(w.gassy || w.radiusKm > 20000) && is.flux != null && laws.d === 3) { const wet = GenesisLaws.water(GenesisLaws.heat(w.meanC, is.flux), laws);
     out.push([is.air === 'lost' ? T('Воздух улетел бы в космос.') : is.air === 'frozen' ? T('Замёрз бы даже воздух.') : !(w.pressurePa > 600) ? '' : wet === 'steam' ? T('Вода здесь выкипела бы.') : wet === 'ice' ? T('Вода здесь замёрзла бы.') : T('Вода здесь могла бы течь.'), seen ? T('Такой облик у планеты бывал или будет и у нас.') : T('Поверхность показана сегодняшняя.')].filter(Boolean).join(' ')); }
   return out;
