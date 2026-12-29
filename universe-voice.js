@@ -10,32 +10,42 @@
 (() => {
 'use strict';
 // A line begins this long after its chapter; the longer waits leave room for the blow of the asteroid.
-const LATE = { 0: .8, 44: .8, 54: 1, 55: 1.2, 56: 1.6, 58: .3 }, cue = (starts, i) => starts[i] + (LATE[i] ?? .5);
+const LATE = { 0: .8, 45: .8, 55: 1, 56: 1.2, 57: 4.3, 59: .3 }, cue = (starts, i) => starts[i] + (LATE[i] ?? .5);
 // The line about the Earth of today is told over two chapters: the second of them changes only the words on the screen. Nor is anything told over the fall seen from the glade: it has its own sounds.
 // SILENT: both, counted among the chapters. From here on the lines are counted without them.
-const SILENT = [56, 60], told = starts => starts.filter((_, i) => !SILENT.includes(i));
+const SILENT = [57, 61], told = starts => starts.filter((_, i) => !SILENT.includes(i));
 if (typeof module !== 'undefined') { module.exports = { cue, told }; return; }
 
 const HOME = new URL('universe-voice/', document.baseURI).href, V = window.GENESIS_V || '', S = window.GenesisUniverseSound, T = window.GENESIS_FILM_TONGUE || window.T.tongue(), TARDY = 1.5;      // a line later than this is left out
 let on = true, open = false, missing = false, starts = [], index = null, lang = '', takes = [], line = null, was = -1; try { on = localStorage.getItem('genesis-film-voice') !== 'off'; } catch (e) {}
 const lengths = () => index && index[lang], heard = () => on && S.on && S.ctx;
+/// The rests in a line, [from, to] in seconds: there, and only there, the teller may wait for the picture.
+function rests(b) {
+  const x = b.getChannelData(0), n = Math.round(b.sampleRate * .02), loud = []; for (let i = 0; i + n <= x.length; i += n) { let q = 0; for (let k = 0; k < n; k += 4) q += x[i + k] ** 2; loud.push(q); }
+  const quiet = Math.max(...loud) * 4e-4, out = []; let from = -1; loud.forEach((q, i) => { if (q <= quiet) { if (from < 0) from = i; } else { if (from > 0 && i - from >= 12) out.push([from * .02, i * .02]); from = -1; } }); return out;
+}
 /// The line, decoded when it is needed and the one after it ahead of time; a failed one is asked for again after a while.
 function take(i) {
   if (!lengths() || i < 0 || i >= starts.length || !S.ctx) return null; const t = takes[i]; if (t && !(t.failed && performance.now() - t.failed > 4000)) return t; const mine = takes[i] = {};
-  fetch(`${HOME}${lang}/${String(i).padStart(2, '0')}.mp3${V}`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => S.ctx.decodeAudioData(b, ok, no))).then(b => { mine.sound = b; }).catch(() => { mine.failed = performance.now(); }); return mine;
+  fetch(`${HOME}${lang}/${String(i).padStart(2, '0')}.mp3${V}`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => S.ctx.decodeAudioData(b, ok, no))).then(b => { mine.rests = rests(b); mine.sound = b; }).catch(() => { mine.failed = performance.now(); }); return mine;
 }
-function speak(i, from) {
+function speak(i, from, s) {
   const c = S.ctx, n = c.createBufferSource(), g = c.createGain(), t = c.currentTime + .02, b = takes[i].sound; n.buffer = b; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(S.volume, t + (from ? .12 : .01)); n.connect(g); g.connect(c.destination); n.start(t, from);
-  const mine = line = { i, n, g, zero: t - from, left: 0, runs: true, done: false }; n.onended = () => { if (line === mine && mine.runs) { mine.done = true; S.under(false); } }; S.under(true);
+  const mine = line = { i, n, g, zero: t - from, left: 0, runs: true, done: false, film: s - from, waits: false }; n.onended = () => { if (line === mine && mine.runs) { mine.done = true; S.under(false); } }; S.under(true);
 }
+/// Where a place is not ready yet the film goes slower or stands (eased() and holds() in universe.js). The teller does not run ahead of it: in the next rest of the line he waits until the film is where he is.
+const AHEAD = .3;
+function follow(s) { const told = S.ctx.currentTime - line.zero, gap = told - (s - line.film) > AHEAD && takes[line.i] && takes[line.i].rests.find(([a, b]) => told > a + .05 && told < b - .06); if (gap) { const mine = line; rest(); mine.waits = true; } }
 function rest() { if (!line || !line.runs || line.done) return; const c = S.ctx, t = c.currentTime; line.left = Math.max(0, t - line.zero); line.runs = false; line.g.gain.cancelScheduledValues(t); line.g.gain.setTargetAtTime(0, t, .03); line.n.stop(t + .2); S.under(false); }
 function at(s, plays) {
   if (!open) return; if (Math.abs(s - was) > .4) { rest(); line = null; } const over = !plays && s >= window.GenesisCosmos.END - .01; was = s;
   let i = -1; while (i + 1 < starts.length && cue(starts, i + 1) <= s) i++; if (on) { take(i < 0 ? 0 : i); take(i + 1); } for (const k in takes) if (k < i - 1 || k > i + 2) delete takes[k];      // decoded, all the lines together take 80 MB
   if (!heard() || !plays && !over) return rest(); if (over && !(line && line.runs)) return;
-  if (line && line.i === i) { if (!line.runs && !line.done && plays) speak(i, line.left); return; }
+  if (line && !line.done && line.runs && plays) follow(s);
+  if (line && !line.done && !line.runs && line.waits && s - line.film < line.left) return;
+  if (line && (line.i === i || line.waits && !line.done)) { if (!line.runs && !line.done && plays) speak(line.i, line.left, s); return; }
   if (line && line.runs && !line.done) return;      // the line before is still being told
-  if (i >= 0 && s - cue(starts, i) < TARDY && takes[i] && takes[i].sound) speak(i, 0);
+  if (i >= 0 && s - cue(starts, i) < TARDY && takes[i] && takes[i].sound) speak(i, 0, s);
 }
 /// The first line can be told (or nothing has to be waited for): the film begins with it, not before it.
 async function ready(most = 7000) {

@@ -9,7 +9,7 @@
 // scene) has a method instead: `searchlight(power, x, y)`, and `state().sun` = {lat, lon}, the place under the star.
 //
 // Near the ground of a dark place the lamp goes on by itself and goes out at dawn, high up, under water (a diver's lamp is there)
-// and in a town, which has lamps of its own. Whoever puts it out keeps it out, until they light it again.
+// and in a town, which has lamps of its own, and under a moon as bright as ours when it is full. Whoever puts it out keeps it out, until they light it again.
 (function(){
 'use strict';
 if(window.GenesisLamp)return;
@@ -26,7 +26,7 @@ vec3 torchShine(vec3 p,vec3 n,float sharp){if(uTorch.x<=0.)return vec3(0);vec3 v
 `;
 // Does the lamp of a scene {high, low: metres over the ground, town: share of streets and houses} burn by itself? It lets go later than it takes.
 const SHINES=new Set(['film-pandora']);   // its own woods light the night there: the lamp waits for a hand
-const alone=(q,lit)=>!!q&&!q.shines&&q.high<(lit?-.045:-.07)&&q.low<(lit?2600:2000)&&!(q.town>(lit?.25:.1));
+const alone=(q,lit)=>!!q&&!q.shines&&q.high<(lit?-.045:-.07)&&q.low<(lit?2600:2000)&&!(q.town>(lit?.25:.1))&&!(q.moon>(lit?.6:.4));
 const COLOR=[1,.985,.94];
 const NEAR=6000,HALF=300,CONE=.25;                  // metres: the button comes, the light is a third of its strength; tangent of half the cone
 // How bright the spot is for an eye that opens in the dark, r metres away: paler with the height, nothing from twice NEAR.
@@ -61,7 +61,7 @@ function mount(parent,opt){
   // What takes the light now, and how high the star stands under the camera (its sine); null where there is nothing to light.
   function scene(){
     const v=opt.view&&opt.view();if(!v)return null;
-    if(v.searchlight){const s=v.state(),p=s.sun;if(!p&&!s.starless||!s.craft&&!s.near&&s.altitude>NEAR)return null;const f=(a,o)=>[Math.cos(a*RAD)*Math.cos(o*RAD),Math.sin(a*RAD),Math.cos(a*RAD)*Math.sin(o*RAD)];return {v,s:null,high:s.starless?-1:s.craft?s.shadow?-1:1:dot(f(s.lat,s.lon),f(p.lat,p.lon)),low:s.craft||!s.near||v.under||v.depth?Infinity:s.altitude,town:s.town,shines:SHINES.has(s.body),anchor:v.anchor};}
+    if(v.searchlight){const s=v.state(),p=s.sun;if(!p&&!s.starless||!s.craft&&!s.near&&s.altitude>NEAR)return null;const f=(a,o)=>[Math.cos(a*RAD)*Math.cos(o*RAD),Math.sin(a*RAD),Math.cos(a*RAD)*Math.sin(o*RAD)];return {v,s:null,high:s.starless?-1:s.craft?s.shadow?-1:1:dot(f(s.lat,s.lon),f(p.lat,p.lon)),low:s.craft||!s.near||v.under||v.depth?Infinity:s.altitude,town:s.town,moon:s.moonlit,shines:SHINES.has(s.body),anchor:v.anchor};}
     if(v.body&&v.body.view&&v.body.view.type==='star')return null;
     if(v.probe&&v.live===v.probe)return v.probe.lost?null:{v,s:v.probe,high:v.probe.lit<.5?-1:1,low:Infinity,anchor:v.anchor};   // a craft is dark in the shadow of its planet only
     const s=[v.stage,v.live,v].find(x=>x&&x.eye&&(x.sunDir||x.sun));if(!s||s.sea&&s.sea.on||s.altitude>NEAR)return null;   // under water a diver's lamp goes on by itself

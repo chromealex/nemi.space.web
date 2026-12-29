@@ -308,6 +308,9 @@ const universe=window.GENESIS_UNIVERSE=at=>{darken(at);const mine=curtain,reques
 // The tab «Большой взрыв»: the map of the Universe (cone.js, docs/cone.md) stands over the whole screen, the scene under it sleeps; the film begins from its button «Смотреть ролик».
 let mapping=null;const cone=()=>{const request=++modeRequest;return (mapping=mapping||(()=>{const l=document.createElement('link'),styled=new Promise((ok,no)=>{l.onload=ok;l.onerror=no;});l.rel='stylesheet';l.href='cone.css'+(window.GENESIS_V||'');document.head.append(l);return Promise.all([styled,need('world/cosmos.js').then(()=>need('cone.js'))]);})()).then(()=>request===modeRequest&&window.GenesisCone.open()).catch(e=>{mapping=null;if(request!==modeRequest)return;console.warn(e);offer('Карта не загрузилась. Открыть её заново',cone);});};
 const mapped=()=>!!(window.GenesisCone&&GenesisCone.on);
+// «Другие вселенные» (multiverse.js, docs/multiverse.md): opened from the map of the Universe, and leads back to it.
+let supposing=null;const multiverse=window.GENESIS_MULTIVERSE=()=>{const request=++modeRequest;return (supposing=supposing||(()=>{const l=document.createElement('link'),styled=new Promise((ok,no)=>{l.onload=ok;l.onerror=no;});l.rel='stylesheet';l.href='multiverse.css'+(window.GENESIS_V||'');document.head.append(l);return Promise.all([styled,need('multiverse-model.js').then(()=>need('multiverse.js'))]);})()).then(()=>{if(request!==modeRequest)return;const from=mapped();if(from)GenesisCone.close(true);return window.GenesisMultiverse.open(from?()=>GenesisCone.open():null);}).catch(e=>{supposing=null;if(request!==modeRequest)return;console.warn(e);offer('Раздел не загрузился. Открыть его заново',multiverse);});};
+const elsewhere=()=>!!(window.GenesisMultiverse&&GenesisMultiverse.on);
 // The tab «Неземная жизнь» (alien/alien.js): invented systems, on the wheel like all others.
 let alien=null,inventing=null,wanted=null;const strange=()=>inventing=inventing||Promise.all([need('invented.js'),need('faces.js'),need('alien/alien.js'),need('alien/wave.js').then(()=>GenesisWave.know(),()=>0)]).then(()=>window.GenesisAlien({wanted:()=>{const f=wanted;wanted=null;return f;},dive:f=>descend(()=>{const w=now.main?alien.find(now.main):now;if(w===now)alien.visit(f);else{wanted=f;choose(w);}})})).then(a=>{alien=a;worlds.push(...a.worlds);return a;}).catch(e=>{inventing=null;console.warn(e);return null;});
 // The tab «Планеты из фильмов» (films/films.js): places that films have made up.
@@ -446,10 +449,10 @@ const sight=()=>scene&&active()===scene&&landed&&landed===ground(now)&&now.kind!
 const spell=p=>p&&(now.set==='mine'?(q=>q&&'#'+q)(forge.at(now.id,p)):'#'+Address.write(p.craft?now.id:ground(now).id,p));
 const own=w=>w.set==='mine'&&forge&&forge.at(w.id,null)||w.id;      // a system somebody has put together lies in its address whole: whoever gets it opens the same
 /// The system has changed under the same camera: so does the address.
-function recode(){if(!now||now.set!=='mine'||reading||standing||telling_()||mapped())return;const h=shownAt().includes('@')&&spell(sight())||where2();if(h!==shownAt())try{put(h);}catch(e){console.warn(e);}}
+function recode(){if(!now||now.set!=='mine'||reading||standing||telling_()||mapped()||elsewhere())return;const h=shownAt().includes('@')&&spell(sight())||where2();if(h!==shownAt())try{put(h);}catch(e){console.warn(e);}}
 for(const n of ['pointerdown','wheel','keydown'])addEventListener(n,()=>{moved=true;if(standing&&sky.classList.contains('on'))standing=null;},{capture:true,passive:true});      // a hand on the picture has its way
 setInterval(()=>{
-  if(window.GENESIS_LOST||document.hidden||reading||standing||!landed||telling_()||mapped())return;const p=sight(),quiet=Address.same(p,last),t=performance.now();last=p;if(!p||p.craft&&(now.kind!=='craft'||now.group))return;
+  if(window.GENESIS_LOST||document.hidden||reading||standing||!landed||telling_()||mapped()||elsewhere())return;const p=sight(),quiet=Address.same(p,last),t=performance.now();last=p;if(!p||p.craft&&(now.kind!=='craft'||now.group))return;
   if(!moved){rest=p;return;}if(!quiet&&!(p.way==='r'&&t-wrote>5e3)||Address.same(p,written)&&shownAt().includes('@'))return;      // among the blocks of a ring nothing ever stands
   const h=Address.same(p,rest)?where2():spell(p);written=p;wrote=t;if(h===shownAt())return;
   try{put(h);if(descent&&descent.steps===history.length)descent.hash=shownAt();}catch(e){console.warn(e);}
@@ -782,12 +785,12 @@ function panelOf(w){                         // what the panel says about a worl
   }
   if(w.meanC!=null)cell('heat',giant?T('У верхушек облаков'):w.gassy?T('Температура'):T('На поверхности'),fmt(w.meanC)+' °C',w.notes?w.notes.heat:giant||w.minC==null||w.maxC-w.minC<3?'':w.set==='solar'&&!w.then?T('Белая точка: в среднем за год. Края полосы: рекорды холода и жары'):T('Белая точка: в среднем за год. Края полосы: самое холодное и самое тёплое место летом'),true);
   // The year of a moon is that of its planet; its own round has a cell of its own.
-  const host=w.orbitKm&&worlds.find(x=>x.id===w.parent),year=host?host.periodDays:w.periodDays;
+  const host=w.orbitKm&&worlds.find(x=>x.id===w.parent),year=host?w.yearDays||host.periodDays:w.periodDays;
   if(w.au&&year)cell('orbit',T('Год'),year>800?T.n(+(year/365.25).toFixed(1),'год'):T.n(+year.toFixed(year<20?1:0),'день'),
     [w.locked?T('Одна сторона всегда к звезде'):w.dayHours?T(w.cat&&!(w.cat.seen&&w.cat.seen.hours)?'Сутки: {t} (допущение)':'Сутки {t}',{t:w.dayHours>240?T.n(Math.round(w.dayHours/24),'день'):fmt(w.dayHours,1)+' '+T('ч')}):'',w.guess?T('Форма орбиты неизвестна, принят круг'):T('Слева ближе всего к звезде, справа дальше'),T('Зелёное кольцо: вода может быть жидкой')].filter(Boolean).join('. '),true);
   if(w.pressurePa!=null)cell('air',giant?T('Атмосфера'):T('Атмосферное давление'),giant?T('без дна'):w.pressurePa<1?T('почти пустота'):w.pressurePa<100?near2(w.pressurePa)+' '+T('Па'):near2(w.pressurePa/101325)+' '+T('атм'),
     giant?T('Чем глубже, тем плотнее газ, твёрдой земли нет'):w.pressurePa<1?T('Дышать нечем'):w.id==='earth'&&!w.then?T('Столько у моря'):T('На Земле у моря 1 атм'));
-  if(giant)cell('kids',T('Спутники'),fmt(w.moons),w.then?T('Как сегодня, для другого времени не посчитано'):T('Одна точка: один спутник'));
+  if(giant)cell('kids',T('Спутники'),fmt(w.moons),w.then===true?T('Как сегодня, для другого времени не посчитано'):T('Одна точка: один спутник'));
   else if(w.gravity){const fly=2*w.gravity*9.81*(w.radiusKm||1e4)*1000<=9,h=.45/w.gravity;cell('jump',T('Высота прыжка'),fly?T('улетите'):h>=1?fmt(h,h<20?1:0)+' '+T('м'):fmt(h*100)+' '+T('см'),
     w.id==='earth'&&!w.was?T('Обычный человек без разбега'):fly?T('Толчок ног сильнее притяжения'):T('На Земле тот же прыжок 45 см'));}
   if(w.au&&w.kind!=='belt'&&w.starL!==null){const x=inSky(w),far=w.set==='far'||!!w.invented;cell('star',far?T('Звезда в небе'):T('Солнце в небе'),share(x),
@@ -797,7 +800,7 @@ function panelOf(w){                         // what the panel says about a worl
   if(w.awayKm&&w.farKm&&w.id!=='earth')cell('away',T('От Земли сейчас'),span2(w.awayKm),T('Свет оттуда идёт {t}',{t:flash(w.awayKm)}));
   else if(w.ly&&w.set==='far')cell('away',T('От Земли'),T('{n} св. лет',{n:fmt(w.ly,w.ly<10?2:w.ly<1e3?1:0)}),w.ly<1900?T('Мы видим её звезду такой, какой она была около {y} года',{y:Math.floor(new Date().getFullYear()-w.ly)}):T('Свет оттуда идёт {t}',{t:T.n(+w.ly.toPrecision(3),'год')}));
   if(w.massText)cell('heavy',w.massName,w.massText,w.notes.mass);if(w.year)cell('found',T('Открыта'),String(w.year),w.found);
-  if(!w.atlas&&w.layers)cell('inside',T('Внутри'),w.radiusKm?fmt(w.radiusKm)+' '+T('км'):'',w.then?T('Как сегодня, для другого времени не посчитано'):T('От центра до поверхности'));
+  if(!w.atlas&&w.layers)cell('inside',T('Внутри'),w.radiusKm?fmt(w.radiusKm)+' '+T('км'):'',w.then===true?T('Как сегодня, для другого времени не посчитано'):T('От центра до поверхности'));
   return G;
 }
 const cells=w=>{const l=panelOf(w),n=nest&&nest.cell(w);if(n)l.splice(1,0,n);return l;};
@@ -942,7 +945,7 @@ const sheet=(w,species,part)=>{if(w.moonlet){paper.leave();paper.shelf(w);window
     if(stars)stars.paper($('#article'),w);
     else heavens().then(s=>{if(s&&reading&&now===w)s.paper($('#article'),w);});}else paper.show(w,species,part);};
 const telling_=()=>!!(window.GenesisUniverse&&GenesisUniverse.on);
-const where2=()=>{if(telling_())return '#universe';if(mapped())return '#cone';if(standing&&!reading&&standing.id===now.id)return standing.hash;const id=now.group?now.parent:now.id;return reading?'#atlas/'+id:now.set==='mine'?'#'+own(now):id==='earth'?'':'#'+id;};
+const where2=()=>{if(telling_())return '#universe';if(mapped())return '#cone';if(elsewhere())return '#multiverse';if(standing&&!reading&&standing.id===now.id)return standing.hash;const id=now.group?now.parent:now.id;return reading?'#atlas/'+id:now.set==='mine'?'#'+own(now):id==='earth'?'':'#'+id;};
 let sliding=0;
 function slide(to){cancelAnimationFrame(sliding);const a=aside,t0=performance.now(),ms=calm?0:1100;(function step(){const u=ms?Math.min(1,(performance.now()-t0)/ms):1;aside=a+(to-a)*(u<.5?4*u*u*u:1-Math.pow(2-2*u,3)/2);lay();if(u<1)sliding=requestAnimationFrame(step);})();}
 function tab(on,species,quiet){
@@ -969,9 +972,11 @@ async function route(hash){
   // Loading a mode can outlast the address that asked for it. Keep the files, never open it over the new destination.
   const request=++modeRequest;
   if(h!=='universe'&&curtain&&!telling_())curtain.cancel();
-  if(h!=='cone'&&mapped())GenesisCone.close();
+  if(h!=='cone'&&h!=='multiverse'&&mapped())GenesisCone.close();
+  if(h!=='multiverse'&&elsewhere())GenesisMultiverse.close(true);
   if(h==='universe'){darken(0);const first=curtain;if(!now)await go('earth');if(request===modeRequest&&!(first&&first.off))universe();return;}
   if(h==='cone'){if(!now)await go('earth');if(request===modeRequest)cone();return;}
+  if(h==='multiverse'){if(!now)await go('earth');if(request===modeRequest)multiverse();return;}
   if(telling_())GenesisUniverse.close();
   const m=/^atlas(?:\/([^/]*)(?:\/(.+))?)?$/.exec(h),old=/^(planets|gravity|world)$/.test(h);
   if(old)return route(h==='planets'?'':'#atlas/earth');
@@ -992,7 +997,7 @@ if(window.GENESIS_LUNAR)(async()=>{
 // A link inside the page, href="#…": <base> would take it to the main address and load the page anew. A copied one gets the address without #.
 for(const n of ['pointerover','focusin'])addEventListener(n,e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href').length>1){a.dataset.at=a.getAttribute('href');a.href=Address.way(a.dataset.at);}},{passive:true});
 addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-at],a[href^="#"]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();const h=a.dataset.at||a.getAttribute('href');if(h.length>1&&h!==shownAt()){put(h,true);route(h);}});
-addEventListener('popstate',()=>route(shownAt()));for(const n of ['genesis:universe','genesis:cone'])addEventListener(n,()=>put(where2()));      // the history of the Universe has come or gone
+addEventListener('popstate',()=>route(shownAt()));for(const n of ['genesis:universe','genesis:cone','genesis:multiverse'])addEventListener(n,()=>put(where2()));      // the history of the Universe has come or gone
 window.GENESIS_EXPLORE={all:()=>Promise.all([S.alien&&strange(),S.films&&cinema()]),link,tab,get forge(){return forge;},get reading(){return reading;},get flight(){return scene;},get at(){return now&&(now.card||now.group?now.parent:now.id);},go,worlds,sorted,pairOf,renew(){wheel.renew();moons.renew();},again(w){if(scene&&landed===w&&now===w)scene.show(w,!calm);},get view(){return active();}};
 dispatchEvent(new Event('genesis-worlds'));
 T.onchange(async()=>{                      // another language: the same world, the same view, other words
