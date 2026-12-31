@@ -135,7 +135,7 @@ window.GenesisScene = async (canvas, o) => {
     const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, f = planes_ && planes_.at(x, y, down[2] === 'touch'); if (f) { planes_.open(f); return; }
     const b = along && along.at(x, y, down[2] === 'touch'); if (b) { along.open(b); return; }
     const q = e.timeStamp - down[3] < 700 ? caught ? thing(.5, .5) : thing(x, y) : null; if (q) { things().then(() => label.open(q)).catch(e => console.warn(e)); return; } if (label) label.close();
-    const s = view.state(), n = s.orbit ? view.pick(x, y, 0) : null; if (!n || !n.id || n.place || n.spot || n.galaxy || n.id === s.body || n.craft && s.craft === n.id || n.radius * r.width / canvas.width < DISC) return;
+    const s = view.state(), n = s.orbit || s.craft ? view.pick(x, y, 0) : null; if (!n || !n.id || n.place || n.spot || n.galaxy || n.id === s.body && !s.craft || n.craft && s.craft === n.id || n.radius * r.width / canvas.width < DISC) return;
     if (sunOf(n)) lead(n); else o.onPick(n); };
 
   // Whose data the Earth is drawn from: the licences ask for it on the screen itself, not behind a link.
@@ -208,7 +208,7 @@ window.GenesisScene = async (canvas, o) => {
     get year() { return view.year || null; }, season(ls) { cancelAnimationFrame(shining); going = null; view.season(ls); },      // the time of the year: the second slider of atlas/daytime.js, the thermometer
     get weather() { return view.weather || null; }, sky(kind) { if (view.sky) view.sky(kind); },      // the weather over the place: the button of atlas/weather.js
     polar: false, get bodies() { return facts || (facts = o.facts ? new Map(o.facts().map(b => [b.id, b])) : null); },
-    craft(id) { return view.craft(id); }, home() { const s = view.state(); if (s.craft) view.show(s.body, !still); else if (whole && whole.id === s.body) overlook(whole, !still); else view.home(); }, rise() { if (whole && whole.id === view.state().body) overlook(whole, !still); else view.home(); }, zoom(f) { view.zoom(f); }, layout(a) { view.layout(a); }, wake() {},
+    craft(id) { return view.craft(id); }, home() { const s = view.state(); if (s.craft) view.show(s.body, !still); else if (whole && whole.id === s.body) overlook(whole, !still); else view.home(); }, rise() { this.home(); }, zoom(f) { view.zoom(f); }, layout(a) { view.layout(a); }, wake() {},
     drive(x, y, dt) { view.drive(x, y, dt); }, gaze(x, y, dt) { view.gaze(x, y, dt); }, get steers() { return view.steers; },      // the glass sticks (atlas/touch.js)
     sink(level) { view.sink(level); }, dive(q) { const at = view.state(); if (view.airy) this.light(at.lat, at.lon); if (view.airy) view.sink(view.state().body === 'jupiter' ? -9e3 : -4e4);      // among the towers of Jupiter's clouds: farther down the haze is all there is
       else view.dive(q); }, filter(kinds) { if (view.kinds) view.kinds(kinds); }, bare(on) { if (view.bare) view.bare(on); }, sunOver(a, b) { view.sunOver(a, b); }, searchlight(p, x, y) { view.searchlight(p, x, y); }, get animals() { return view.wild; }, find: f => view.find(f),

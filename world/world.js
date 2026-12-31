@@ -103,6 +103,9 @@ const pieces = q => [...(q.wrecks || []).map(k => { let p = [1, 0, 0], u = [0, 0
 function other(q, infos, epoch = 0) {
   const late = q.jd ? q.jd - epoch : 0, since = (phase, days) => (phase - 2 * Math.PI / days * late) % (2 * Math.PI);
   const ra = q.ra * RAD, dec = q.dec * RAD, to = [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)], east = [-Math.sin(ra), Math.cos(ra), 0], n = lean(east, cross(to, east), (q.turn ?? drawn((q.star.name || q.star.id) + ' turn')) * 2 * Math.PI), aside = cross(n, to);
+  // `transit` of a planet: the day (JD) when it passed before its star as seen from here. It says truly where on its orbit the planet stands; the turn of the orbit in the sky stays drawn.
+  const [pole] = poleOf(n), node = [-Math.sin(pole * RAD), Math.cos(pole * RAD), 0], ahead = Math.atan2(to.reduce((s, v, i) => s - v * cross(n, node)[i], 0), to.reduce((s, v, i) => s - v * node[i], 0));
+  const passed = (p, apsis) => { const e = p.e || 0, half = Math.atan(Math.sqrt((1 - e) / (1 + e)) * Math.tan((ahead - apsis) / 2)) * 2; return (half - e * Math.sin(half) - 2 * Math.PI / p.days * (p.transit - epoch)) % (2 * Math.PI); };
   const pit = q.star.hole, S = window.GenesisStar, k = q.star.kelvin, shine = (k, used = 0) => { const c = S.linear(k), w = S.balance(c), light = c.map((v, i) => v * w[i]), full = .2126 * light[0] + .7152 * light[1] + .0722 * light[2]; return light.map(v => v / full).map(v => v + (1 - v) * used); };      // used: how far the eye has got used to the light of the star, 1: white is white in it
   const out = [{ id: q.star.id, parent: -1, radius: q.star.radiusSun * 695700e3, look: 'star', flat: 0, gain: 1, pole: [...poleOf(n), 0, q.star.turns ?? 4], color: [1, 1, 1], at: to.map((v, i) => v * q.pc * PC + (q.variantOf ? n[i] * .005 * PC : 0)), crowd: q.crowd || 0, kelvin: k, gravity: 274 * q.star.massSun / q.star.radiusSun ** 2, light: shine(k, q.star.used) }];
   // The middle may be a black hole whose gas shines on the planets (docs/film-planets.md): hole {outer: of the gas, in GM/c2, kelvin: of its hottest ring, even: 0..1, how much is taken off the difference between the side that comes nearer and the one that goes away, leans: degrees from the gas to the orbits}.
@@ -131,7 +134,7 @@ function other(q, infos, epoch = 0) {
   // A body with a ground is as large as its map: three kilometres between the two put the whole land of Yavin 4 over its sea.
   for (const p of q.planets) {
     const g = infos[p.id], a = drawn(p.id + ' apsis') * 2 * Math.PI, days = 360 / p.days, b = { id: p.id, parent: 0, radius: g ? g.radiusKm * 1000 : p.radiusEarth * 6371e3, look: g ? 'globe' : 'point', flat: 0, gain: 1, color: g ? [1, .95, .9].map(c => c * (p.bright || .2)) : p.radiusEarth > 1.64 ? [.34, .36, .38] : [.2, .16, .13],
-      ...bodyOf(p.au * AU, p.e, p.phase != null ? since(p.phase, p.days) : drawn(p.id + ' phase') * 2 * Math.PI, 2 * Math.PI / p.days, p.apsis ?? a), info: g, assumed: ['phase', 'tiltDeg', 'dayHours', 'radiusEarth'].filter(k => p[k] == null || (p.estimated || []).includes(k)) };       // in the plane of the star's equator
+      ...bodyOf(p.au * AU, p.e, p.transit ? passed(p, p.apsis ?? a) : p.phase != null ? since(p.phase, p.days) : drawn(p.id + ' phase') * 2 * Math.PI, 2 * Math.PI / p.days, p.apsis ?? a), info: g, timed: !!p.transit, assumed: ['phase', 'tiltDeg', 'dayHours', 'radiusEarth'].filter(k => !(k === 'phase' && p.transit) && p[k] == null || (p.estimated || []).includes(k)) };       // in the plane of the star's equator
     if (round) b.round = true; if (q.cinema) b.cinema = true; if (aslant) { b.p = aslant(b.p); b.q = aslant(b.q); } if (p.lean) { b.p = steep(b.p, p.lean, p.node || 0); b.q = steep(b.q, p.lean, p.node || 0); } if (p.surge) b.surge = p.surge; if (p.vortex) b.vortex = p.vortex; if (p.clock && pit) b.clock = { orbit: p.clock, spin: pit.spin }; if (p.tides) b.tides = true; if (p.camp) b.camp = p.camp; if (p.station) b.station = p.station; if (p.halls) b.halls = p.halls; if (p.cistern) b.cistern = p.cistern; if (p.sandworm) b.sandworm = p.sandworm; if (p.ridger) b.ridger = p.ridger; if (p.skytown) b.skytown = p.skytown; if (p.pillar) b.pillar = p.pillar; if (p.spires) b.spires = p.spires; if (p.sites) b.sites = p.sites; if (p.dawn) b.dawn = p.dawn; if (p.refuge) b.refuge = p.refuge; if (p.spaceport) b.spaceport = p.spaceport;
     if (g && g.basin) b.basin = g.basin; if (g) windy(b, g, p, q);
     if (Array.isArray(p.color)) b.color = p.color; else if (p.color && !p.bright) b.color = linear(p.color); if (p.rings) { b.rings = [p.rings.inner * b.radius, p.rings.outer * b.radius]; b.ringPicture = p.rings.picture || rubble(p.rings.seed || 1, p.rings.depth || 2, p.rings.bright, p.rings.tint); }
@@ -144,6 +147,7 @@ function other(q, infos, epoch = 0) {
       if (p.tint && b.map) { const from = b.map.data, to = b.map.data = new Uint8ClampedArray(from.length); for (let i = 0; i < from.length; i += 4) { const v = .3 * from[i] + .6 * from[i + 1] + .1 * from[i + 2]; for (let k = 0; k < 3; k++) to[i + k] = v * p.tint[k]; to[i + 3] = from[i + 3]; } }      // the colour a film gave it
       if (dayHours && !p.gas.locked && p.dayHours == null) b.pole[3] = 360 / (dayHours / 24) + days;
     }
+    if (p.gas && p.radio && !p.free) b.aurora = { gauss: p.radio.gauss, gravity: (p.gas.gravityG || 1) * 9.80665, kelvin: p.gas.ownK || p.gas.teqK, au: p.au, wind: p.radio.starWind || 1 };      // its radio told the field (planet/Aurora.h)
     // A planet its star has lost (free): a body of its own in the dark, as those of rogues.json, 2500 au away: near enough for the camera to go there straight.
     if (p.free) { const t = (p.phase || 0) + (p.apsis || 0), way = lean(aside, cross(n, aside), t); for (const k of ['a', 'e', 'm', 'n', 'p', 'q', 'faces']) delete b[k]; Object.assign(b, { parent: -1, left: q.star.id, dim: p.gas ? .001 : .3, at: out[0].at.map((v, i) => v + way[i] * .012 * PC) }); if (b.sunlight) b.sunlight *= b.dim; }
     const host = out.push(b) - 1; b.sign = [b.look, p.free && 'free', b.stretch && [b.stretch.a, b.stretch.c].map(v => v.toFixed(2)), p.gas && JSON.stringify(p.gas), g && (p.key || g.seed), g && p.radiusEarth, b.rings && p.rings.key].join();
@@ -430,13 +434,22 @@ function thrift(gl) {
     own(k, (...a) => { choose(); return raw[k](...a); });
   // Metal behind ANGLE (every browser of a Mac, an iPhone) writes into a picture only when the card has done all it was given to draw with it: the page and the
   // card take turns instead of working side by side, and bones of animals, stones, tiles of the ground in packs are written while the last frame is still drawn.
-  // Bytes that lie in a buffer are copied by the card itself, in its turn, and nobody waits. ?upload=0 and ?upload=1 say it by hand.
-  const say = (location.search.match(/[?&]upload=([01])/) || [])[1], staged = say === '1';
+  // Bytes that lie in a buffer are copied by the card itself, in its turn, and nobody waits. Measured on a Mac on Dec 29 2026 it won nothing in Chrome and lost in
+  // Safari (docs/world-viewer.md), so it stays for measuring: ?upload=1.
+  const staged = /[?&]upload=1/.test(location.search);
   if (staged) { const pile = gl.createBuffer(), parts = { [gl.RGBA]: 4, [gl.RGBA_INTEGER]: 4, [gl.RGB]: 3, [gl.RG]: 2, [gl.RED]: 1 };
     for (const [k, many] of [['texSubImage2D', 6], ['texSubImage3D', 8]]) { const plain = gl[k]; gl[k] = (...a) => {
       const flat = k === 'texSubImage2D', src = a[a.length - 2], from = a[a.length - 1], w = a[flat ? 4 : 5], h = a[flat ? 5 : 6], d = flat ? 1 : a[7], row = gl.getParameter(gl.UNPACK_ROW_LENGTH), n = parts[a[many]];
       if (a.length !== many + 4 || !ArrayBuffer.isView(src) || typeof from !== 'number' || !n || a[many + 1] === gl.HALF_FLOAT && src.BYTES_PER_ELEMENT !== 2 || (row && row !== w) || w * n * src.BYTES_PER_ELEMENT % 4 || bound.get(gl.PIXEL_UNPACK_BUFFER)) return plain(...a);
       choose(); raw.bindBuffer(gl.PIXEL_UNPACK_BUFFER, pile); gl.bufferData(gl.PIXEL_UNPACK_BUFFER, src, gl.STREAM_DRAW, from, w * h * d * n); raw[k](...a.slice(0, -2), 0); raw.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); }; } }
+  // A pack of the ground is one piece from the start: size by size, the browser would put it together in the first picture that shows it. And before it writes a
+  // part of a size, or draws, it empties all 384 layers of it one by one, but not of a size that is written whole. So the smaller ones are, at once: on a Mac in
+  // Chrome a new pack takes 20 ms and not 100 (tools/bench/pack_open.html). The largest is left to Ground::ahead.
+  if (gl.packs) { const plain = gl.texImage3D, whole = new WeakSet(); gl.texImage3D = (...a) => {
+    const [t, l, f, w, h, d] = a, x = t === gl.TEXTURE_2D_ARRAY && units[wanted] && units[wanted].get(t);
+    if (x && l === 0 && f === gl.RGBA8 && w === 121 && h === 121 && d === 384 && a[9] == null) { choose(); raw.texStorage3D(t, 7, f, w, h, d); whole.add(x);
+      const none = new Uint8Array(60 * 60 * 4 * d); for (let n = 1; n < 7; n++) raw.texSubImage3D(t, n, 0, 0, 0, w >> n, h >> n, d, gl.RGBA, gl.UNSIGNED_BYTE, none); return; }
+    if (x && whole.has(x)) return; plain(...a); }; }
   own('deleteTexture', x => { for (const m of units) for (const [t, y] of m) if (y === x) m.set(t, null); raw.deleteTexture(x); });
   own('bindSampler', (u, x) => { if (samplers[u] === x) return; samplers[u] = x; raw.bindSampler(u, x); });
   own('deleteSampler', x => { samplers.forEach((y, u) => { if (y === x) samplers[u] = null; }); raw.deleteSampler(x); });
@@ -1263,7 +1276,7 @@ async function mount(canvas, o) {
   // The form of the ship (Destroyer.h) comes with the first body that needs it.
   let form_ = null; const shipForm = () => { form_ = form_ || fetch(HERE + 'destroyer.bin').then(async r => { if (!r.ok) throw new Error(r.status); const b = new Uint8Array(await r.arrayBuffer()), name = new TextEncoder().encode('destroyer\0'); if (!heap(name, n => heap(b, p => M._world_file(n, p, b.length)))) throw new Error('does not open'); }).catch(e => { form_ = null; console.warn('world: destroyer.bin ' + e.message); }); return 1; };
   // Systems of other stars join the scene when somebody asks for a planet of theirs, at their true distances, and stay.
-  const scenery = list => text(JSON.stringify({ epoch: scene.epoch, bodies: list.map(({ info, map, ringPicture, sign, assumed, ...b }) => b) })) & (list.some(b => b.look === 'ship') ? shipForm() : 0), coming = {}; let far = null, asked = 0;
+  const scenery = list => text(JSON.stringify({ epoch: scene.epoch, bodies: list.map(({ info, map, ringPicture, sign, assumed, timed, ...b }) => b) })) & (list.some(b => b.look === 'ship') ? shipForm() : 0), coming = {}; let far = null, asked = 0;
   const around = p => [p, ...p.moons || []], within = (q, id) => q.planets.flatMap(around).find(p => p.id === id);      // a planet and its moons
   const systems = () => far = far || json(o.systems).then(s => { for (const q of s.systems) for (const p of [q.star, ...q.star.companions || [], ...q.planets.flatMap(around)]) view.others[p.id] = { name: p.name && p.name.en || p.name, star: q.star.id, variantOf: q.variantOf || null, drawn: q.drawn, gas: p.gas || null }; return s.systems; }, e => { far = null; throw e; });
   let pits = null; const holes = () => pits = pits || json(o.holes).then(s => { for (const q of s.holes) { view.others[q.id] = { name: q.name, star: null, drawn: q.drawn, hole: q }; if (q.star) view.others[q.star.id] = { name: q.star.name, star: q.star.id, drawn: q.drawn, hole: q }; } return s.holes; }, e => { pits = null; throw e; });
@@ -1327,7 +1340,7 @@ async function mount(canvas, o) {
   /// The stuffs of the walls of a settlement (Matter.h), once: they come one by one, until then the walls are plain.
   const walls = async () => { for (const n of M.UTF8ToString(M._world_settle_sheets()).split('\n').filter(Boolean)) try { const [form, look] = await Promise.all(['_form', '_look'].map(k => pixels(o.materials + n + k + '.webp'))); heap(new TextEncoder().encode(n + '\0'), a => heap(form.data, f => heap(look.data, l => M._world_settle_sheet(a, f, l)))); } catch (e) { console.warn('world: wall ' + n + ': ' + e.message); } };
   const seeds = new Map(), seed = id => { if (!seeds.has(id)) seeds.set(id, (async () => {
-    const [, p] = await planetOf(id); if (!p || p.globe || p.gas) return; const numbers = p.numbers || (await worlds())[id]; if (!numbers) return;      // an invented planet brings its own numbers
+    const [, p] = await planetOf(id); if (!p || p.globe || p.gas) return; const numbers = p.numbers || (await worlds())[p.guessed || id]; if (!numbers) return;      // an invented planet brings its own numbers
     try { const { info, relief, pictures, clouds } = await imagine(enduring(p, await chosen(id, flowering(p, woodless(numbers)))), p.city || !o.lean ? 1024 : 512);      // a city was laid out on the wide map: on the narrow one of a phone its shore is elsewhere, some places 150 m higher or lower
       if (p.camp) info.camp = p.camp; made[id] = { info, files: { ready: { relief, pictures, clouds } } }; } catch (e) { console.warn('world: ' + id + ': ' + e.message); }
   })()); return seeds.get(id); };
@@ -1840,15 +1853,18 @@ async function mount(canvas, o) {
     /// 'microbial', 'plants' or 'animals'}. Only kinds that can be met there (Census.h). Null for the Earth, for stars, and where nobody has counted. Waits until the maps of the planet are here.
     async census(id = this.state().body) {
       const none = stage => ({ animals: 0, plants: 0, seaAnimals: 0, seaPlants: 0, stage }), b = scene.bodies[names.indexOf(id)]; if (id === 'earth' || !b || /^(star|hole|neutron|ship|station)$/.test(b.look)) return null;
-      const [, p] = await planetOf(id).catch(() => [null, null]), numbers = p && !p.gas ? p.numbers || (await worlds())[id] : null; if (!numbers) return this.wild && this.wild.table.planets[id] ? null : none('none');
+      const [, p] = await planetOf(id).catch(() => [null, null]), numbers = p && !p.gas ? p.numbers || (await worlds())[p.guessed || id] : null; if (!numbers) return this.wild && this.wild.table.planets[id] ? null : none('none');
       const stage = numbers.cast ? 'animals' : numbers.stage || 'none'; if (stage !== 'animals' && stage !== 'plants') return none(stage);
       if (stage === 'plants') { const c = await tally(id); return c && { ...none(stage), plants: c.plants }; }
       const living = await numbersOf(id); if (!living) return null; if (living.cast) { const [table, pool, c] = await Promise.all([lands(id, living).raw, pond(id), tally(id)]), sea = pool ? pool.kinds.length : 0; return { ...none(stage), animals: (table ? heads(JSON.parse(table).kinds) : 0) + sea, seaAnimals: sea, plants: c ? c.plants : 0 }; }
       const [c, table] = await Promise.all([counted(id, living), lands(id, living).raw]); if (!c) return null; const all = JSON.parse(table).kinds;
       return { ...none(stage), animals: heads(c.land.map(i => all[i])) + c.sea.length, seaAnimals: c.sea.length, plants: c.plants };
     },
-    /// Down into its nearest water shallow enough for daylight at the bed; false where there is none.
-    wade(id = this.state().body) { return this.sound(id, false, bed => ({ depth: bed - 5, look: -6 })); },
+    /// On ocean worlds there is no shelf. Meet the swimmers in sunlit water above the deep.
+    wade(id = this.state().body) {
+      const ocean = scene.bodies[names.indexOf(id)]?.deep > 0 && this.shoals(id).length > 0;
+      return this.sound(id, ocean, bed => ({ depth: ocean ? 12 : bed - 5, look: -6 }));
+    },
     /// Down into its nearest open deep, where a giant comes by (docs/leviathans.md); which: 0 grazer, 1 ribbon, 2 bell, -1: whoever is next. False where none lives or no sea is so deep.
     async abyss(which = -1, id = this.state().body) {
       const p = await this.sound(id, true, bed => ({ depth: Math.min(bed - 180, 240), look: -2 })); if (!p) return false;
@@ -1888,6 +1904,20 @@ async function mount(canvas, o) {
       const n = (this.placed || []).length; if (!n) return []; const p = M._world_spotted() >> 2, out = []; for (let i = 0; i < n; i++) { const [x, y, strength, metres] = M.HEAPF32.subarray(p + i * 4, p + i * 4 + 4); if (strength > .05) out.push({ i, x, y, strength, metres }); } return out; },
     /// The place {lat, lon} of a body over which another one of its system stands now: a moon in the sky is looked for from there. Null: one of them is not in the scene.
     facing(id, other) { const a = names.indexOf(id), b = names.indexOf(other); if (a < 0 || b < 0) return null; const p = M._world_facing(a, b) >> 3; return { lat: M.HEAPF64[p], lon: M.HEAPF64[p + 1] }; },
+    /// When the neighbour of a planet shines brightest in its sky, from the day `jd` on, both being known to the day by their passing before the star (`transit`): {id, jd, km, minutes: width of its disc, arc minutes,
+    /// again: days until the next time, lat, lon, heading: a place in the dark where it stands `high` degrees over the ground, looking at it}. Null: no such neighbour. The scene keeps its date.
+    meets(id, jd = this.jd, high = 17) {
+      const i = names.indexOf(id), me = scene.bodies[i]; if (!me || !me.timed || !M._world_facing) return null;
+      const at = (b, t) => { const M0 = b.m + b.n * (t - scene.epoch), e = b.e || 0; let E = M0; for (let k = 0; k < 12; k++) E = M0 + e * Math.sin(E); const x = b.a * (Math.cos(E) - e), y = b.a * Math.sqrt(1 - e * e) * Math.sin(E); return b.p.map((v, k) => v * x + b.q[k] * y); };
+      const light = (b, t) => { const p = at(b, t), o = at(me, t), d = p.map((v, k) => v - o[k]), r = Math.hypot(...p), l = Math.hypot(...d), c = Math.min(1, Math.max(-1, p.reduce((s, v, k) => s + v * d[k], 0) / r / l)), g = Math.acos(c); return { l, shine: (b.radius / l / r) ** 2 * (Math.sin(g) + (Math.PI - g) * c) }; };
+      let best = null; for (const b of scene.bodies) { if (b === me || !b.timed || b.parent !== me.parent) continue; const again = 2 * Math.PI / Math.abs(b.n - me.n); for (let k = 0; k < 2000; k++) { const t = jd + again * k / 2000, q = light(b, t); if (!best || q.shine > best.shine) best = { b, t, again, ...q }; } }
+      if (!best) return null; const { b, t, again, l } = best, now = this.jd, dir = q => [Math.cos(q.lat * RAD) * Math.cos(q.lon * RAD), Math.cos(q.lat * RAD) * Math.sin(q.lon * RAD), Math.sin(q.lat * RAD)], dot = (a, b) => a.reduce((s, v, k) => s + v * b[k], 0);
+      this.time(t); const n = dir(this.facing(id, b.id)), s = dir(this.facing(id, scene.bodies[me.parent].id)); this.time(now);
+      // Away from the star; where it stands just opposite every side is as dark, and north-east is taken.
+      let u = s.map((v, k) => -v + dot(s, n) * n[k]); if (Math.hypot(...u) < .1) { const k = [-n[1], n[0], 1]; u = k.map((v, i) => v - dot(k, n) * n[i]); } const w = Math.hypot(...u), c = Math.sin(high * RAD), v = n.map((x, k) => x * c + u[k] / w * Math.cos(high * RAD)), lat = Math.asin(v[2]), lon = Math.atan2(v[1], v[0]);
+      const heading = Math.atan2(-n[0] * Math.sin(lon) + n[1] * Math.cos(lon), -Math.sin(lat) * (n[0] * Math.cos(lon) + n[1] * Math.sin(lon)) + Math.cos(lat) * n[2]) / RAD;
+      return { id: b.id, jd: t, km: l / 1000, minutes: 2 * Math.asin(b.radius / l) / RAD * 60, again, lat: lat / RAD, lon: lon / RAD, heading: (heading + 360) % 360 };
+    },
     /// The share 0..1 of the star's disc that no planet or moon of its system covers at the place `at` {lat, lon}, were the star over `sun` [lat, lon]; without `sun`, where it stands now.
     free(id, at, sun) { const i = names.indexOf(id); if (i < 0 || !M._world_free) return 1; const s = sun || (q => q ? [q.lat, q.lon] : [0, 0])(this.suns(id)[0]); return M._world_free(i, s[0], s[1], at.lat, at.lon); },
     /// Puts the star over a place of the body the camera is at: only its light and its disc move, orbits keep the true time. null: back.
@@ -1899,8 +1929,14 @@ async function mount(canvas, o) {
       const i = names.indexOf(id); if (i < 0 || !M._world_suns) return []; const p = M._world_suns(i) >> 3, s = M.HEAPF64, out = [];
       for (let k = 0; k < s[p]; k++) { const [n, x, y, z, gives, open] = s.subarray(p + 1 + k * 6, p + 7 + k * 6); out.push({ id: names[n], lat: Math.asin(Math.max(-1, Math.min(1, y))) / RAD, lon: Math.atan2(-z, x) / RAD, gives, open }); } return out;
     },
+    /// The ground of a planet that is still a plain ball, made while the eyes are elsewhere: for whoever will look at it from afar.
+    prepareNeighbour(id) { if (names.includes(id) && bare(id)) ripen(id); return this; },
     /// A long lens on a body in the sky: the camera stands where it stands, the picture is `degrees` high (35.5 is the usual one) in about `seconds`. null, or any hand on the camera: back.
-    tele(id, degrees = 6, seconds = 6) { const i = id === null ? -1 : names.indexOf(id); if (M._world_tele && (id === null || i >= 0)) M._world_tele(i, degrees * RAD, seconds); return this; },
+    /// A planet nobody has been to gets its ground first: with it the planet takes another place in the scene, and a lens on the old one would look at nothing.
+    tele(id, degrees = 6, seconds = 6) {
+      const me = this.lens_ = (this.lens_ || 0) + 1; if (id !== null && names.includes(id) && bare(id)) { ripen(id).then(() => { if (me === this.lens_ && !bare(id)) this.tele(id, degrees, seconds); }); return this; }
+      const i = id === null ? -1 : names.indexOf(id); if (M._world_tele && (id === null || i >= 0)) M._world_tele(i, degrees * RAD, seconds); return this;
+    },
     /// The time of the year at the body in view, or null where there are no seasons. ls: longitude of its star, degrees: 0 the northern spring, 90 summer, 180 autumn, 270 winter;
     /// real: that of the date; tilt of the axis, days in a year; snow 0..1, wither -1..1, bare and amber 0..1 (leaves) at the place under the eye.
     get year() { if (this.past || this.aged) return null; const p = M._world_year() >> 3, s = M.HEAPF64.subarray(p, p + 9); return s[0] ? { ls: s[1], real: !!s[2], tilt: s[3], days: s[4], snow: s[5], wither: s[6], bare: s[7], amber: s[8] } : null; },
@@ -2050,8 +2086,8 @@ async function mount(canvas, o) {
     /// The giant wave nearest to the camera: {metres: to the crest that comes, below zero it has passed, times: how much faster than in truth the waves go in this picture, spin: of the hole by which the clocks of the planet go, or null, under: metres of its water over the eye, 0: out of it}. null: no such waves here.
     get wave() { const p = M._world_wave() >> 3, i = names.indexOf(this.state().body), b = p && M.HEAPF64[p + 2] === i && scene.bodies[i]; return b ? { metres: M.HEAPF64[p], times: M.HEAPF64[p + 1], under: M.HEAPF64[p + 3], up: M.HEAPF64[p + 4], spin: b.clock ? b.clock.spin.a : null } : null; },
     /// The polar lights of a body as they are now (planet/Aurora.h): the place under them at the middle of the night, `heading` to the pole of the field, `colat` degrees from that pole to the oval,
-    /// `high` metres to the lower edge, `unrest` 0..1, `sun` the sine of the star's height there; `made`: worked out from the numbers of the planet, nobody has seen them. south: true, false or as the dark is. Null: none here.
-    aurora(id, south) { const i = names.indexOf(id), p = i < 0 || !M._world_aurora ? 0 : M._world_aurora(i, south === undefined ? -1 : +south) >> 3, v = k => M.HEAPF64[p + k]; return p ? { body: id, lat: v(0), lon: v(1), heading: v(2), colat: v(3), high: v(4), unrest: v(5), sun: v(6), strength: v(7), made: !LIGHTS.includes(id) } : null; },
+    /// `high` metres to the lower edge, `unrest` 0..1, `sun` the sine of the star's height there; `made`: worked out from the numbers of the planet, nobody has seen them; `giant`: there is no ground under them. south: true, false or as the dark is. Null: none here.
+    aurora(id, south) { const i = names.indexOf(id), p = i < 0 || !M._world_aurora ? 0 : M._world_aurora(i, south === undefined ? -1 : +south) >> 3, v = k => M.HEAPF64[p + k]; return p ? { body: id, lat: v(0), lon: v(1), heading: v(2), colat: v(3), high: v(4), unrest: v(5), sun: v(6), strength: v(7), made: !LIGHTS.includes(id), giant: scene.bodies[i].look === 'giant' } : null; },
     surge(id, metres = 5000, seconds = 0) { const p = M._world_surge(names.indexOf(id), metres, seconds) >> 3; return p ? { body: id, lat: M.HEAPF64[p], lon: M.HEAPF64[p + 1], heading: M.HEAPF64[p + 2], speed: M.HEAPF64[p + 3] } : null; },
     /// Where the giant that swims in the sand is seen from (RidgerLayer.h): the middle of its ring and the heading for go(); it comes out in so many seconds. Null: none here.
     ridger(id, seconds = 12) { const p = M._world_ridger(names.indexOf(id), seconds) >> 3; return p ? { body: id, lat: M.HEAPF64[p], lon: M.HEAPF64[p + 1], heading: M.HEAPF64[p + 2] } : null; },
@@ -2409,7 +2445,7 @@ async function mount(canvas, o) {
     /// One of a settlement again, by the `id` thingAt() gave: what they do now; null: gone indoors or out of sight.
     personOf(id) { const s = M._world_told_of ? M.UTF8ToString(M._world_told_of(id)) : ''; return s ? JSON.parse(s) : null; },
     /// The numbers of an invented planet, as in worlds.json; null: a real one.
-    async numbersOf(id) { const [, p] = await planetOf(id).catch(() => [null, null]); return p && !p.gas ? p.numbers || (await worlds())[id] || null : null; },
+    async numbersOf(id) { const [, p] = await planetOf(id).catch(() => [null, null]); return p && !p.gas ? p.numbers || (await worlds())[p.guessed || id] || null : null; },
     /// A star, a planet or a moon in the scene as it is seen from the camera: {radiusKm, km: from the body at hand}.
     discOf(id) { const i = names.indexOf(id), b = scene.bodies[i]; if (i < 0 || !b || !M._world_apart) return {}; const m = M._world_apart(i); return { radiusKm: b.radius / 1000, ...m > 0 ? { km: m / 1000 } : {} }; },
     /// An animal from its side for a drawing of its size: {outline, along, up}, null: its body is not here.
@@ -2608,13 +2644,15 @@ async function mount(canvas, o) {
   });
   await new Promise((ok, no) => {
     page.ok = ok; page.no = no; canvas.id = 'canvas';
+    // Tiles of the ground in packs, up to 64 in one draw (Pack in Ground.h): a night in a wood takes 250 draws and not 1080. A phone has few tiles and keeps to one a draw. ?packs=0 and ?packs=1 say it by hand.
+    const piled = /[?&]packs=[01]/.test(location.search) ? /[?&]packs=1/.test(location.search) : !o.lean;
     // `flat` takes the first corner of a triangle, as Metal does. For the last one, the rule of WebGL, Safari writes every list of triangles anew
     // into buffers of its own and never gives them back: two gigabytes after a flight over Paris. All three corners carry the same flat values here.
     const get = canvas.getContext.bind(canvas); canvas.getContext = (...a) => {
       const g = get(...a); if (a[0] === 'webgpu' && g) canvas.still ||= { canvas, getExtension: () => null, isContextLost: () => false };
       if (!g && a[0] === 'webgl2' && canvas.still) return canvas.still;      // ?gfx=webgpu: the marks the engine and the page leave on a context (late, held, calm) have a place, and nothing else is asked of it
       if (!g || a[0] !== 'webgl2') return g;
-      const first = g.getExtension('WEBGL_provoking_vertex'); if (first) first.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL);
+      g.packs = piled; const first = g.getExtension('WEBGL_provoking_vertex'); if (first) first.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL);
       if (o.slice !== 0 && /Mac|iPhone|iPad/.test(navigator.platform)) slices(g, o.slice || 5e5);
       if (o.lean) g.slim = (/[?&]slim=(\w*)/.exec(location.search) || [0, 'nbscwop'])[1]; if (!o.check && !building) building = ahead(g); return g;
     };
@@ -2624,7 +2662,7 @@ async function mount(canvas, o) {
       const drop = () => { box = null; }; if (window.ResizeObserver) new ResizeObserver(drop).observe(canvas); for (const n of ['pointerdown', 'pointermove', 'mousedown', 'mousemove', 'touchstart', 'wheel', 'scroll', 'resize', 'transitionend']) addEventListener(n, drop, { capture: true, passive: true }); }
     starts(true);
     const begin = (info, ok) => { engineCode.then(m => WebAssembly.instantiate(m, info).then(i => ok(i, m))).catch(async e => { if (!(window.GENESIS_FRESH && await GENESIS_FRESH(true))) page.fail('engine.wasm: ' + e.message); }); return {}; };
-    window.Module = M = { canvas, world: page, preRun: [() => { if (/[?&]packs=1/.test(location.search)) ENV.GROUND_PACKS = '1'; }], instantiateWasm: begin, locateFile: f => HERE + f + PAIR, printErr: s => console.warn(s), onAbort: w => page.fail('engine: ' + w) };
+    window.Module = M = { canvas, world: page, preRun: [() => { if (piled) ENV.GROUND_PACKS = '1'; }], instantiateWasm: begin, locateFile: f => HERE + f + PAIR, printErr: s => console.warn(s), onAbort: w => page.fail('engine: ' + w) };
     const s = document.createElement('script'); s.src = HERE + 'world.js'.replace('world', 'engine') + PAIR; s.onerror = () => no(new Error('engine.js')); document.head.append(s);
   });
   started();

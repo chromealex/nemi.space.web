@@ -8,7 +8,7 @@ if(!window.T)return;
 const NAMES=3,FAR=900,SHOWN=6,MOST=8;                      // names on the screen at once; metres to the farthest named herd; kinds of a planet of one's own with a button: the first ones, or as many as the scene calls main
 const LOST='Никого не нашлось. Перелетите в другое место этой планеты и нажмите ещё раз.';
 let at=null,turn=0,run=0,w=0,h=0,told='',who='';      // told: the words under the animals, who: the kind they are about; class past: they are of another age
-const stage=()=>at&&(at.view.stage||at.view),herds=()=>{const v=stage(),w=at&&at.world;return v&&v.fauna&&!(w&&/^(craft|star|belt|ring|hole|companion)$/.test(w.kind||''))&&v.fauna.has()?v.fauna:null;};      // the view of a station belongs to the planet under it: its herds are not the station's
+const stage=()=>at&&(at.view.stage||at.view),herds=()=>{const v=stage(),w=at&&at.world;return v&&v.fauna&&!(w&&/^(craft|star|belt|ring|hole|companion)$/.test(w.kind||''))&&(v.fauna.has()||v.fauna.sea&&v.fauna.sea.kinds.length)?v.fauna:null;};      // the view of a station belongs to the planet under it: its herds are not the station's
 const layer=document.createElement('div');layer.className='herds';layer.setAttribute('aria-hidden','true');
 const tags=Array.from({length:NAMES},()=>{const e=document.createElement('p');e.append(document.createElement('b'),document.createElement('i'));e.hidden=true;e.addEventListener('click',()=>{const f=herds();if(f&&f.follow&&e.beast)f.follow(e.beast);});layer.append(e);return e;});let handed=false;      // a press on a name: the camera goes along with one of that herd (follow.js)
 if(window.ResizeObserver)new ResizeObserver(()=>{w=layer.clientWidth;h=layer.clientHeight;}).observe(layer);else addEventListener('resize',()=>{w=h=0;});
@@ -43,9 +43,11 @@ function lives(){
   const text=tally(count,w);if(!line){line=document.createElement('output');line.className='census';}if(line.parentNode!==at.spots)at.spots.prepend(line);if(line.textContent!==text)line.textContent=text;line.hidden=!text;if(text)at.spots.hidden=false;
 }
 function button(){                          // among the places of the world, by the age on the scale
-  if(!at||at.world&&at.world.living)return;if(own())return people();const old=at.spots.querySelector('[data-herds]');if(!herds()||named()){if(old)old.remove();return;}if(old){old.textContent=call();return;}
+  if(!at||at.world&&at.world.living)return;if(own())return people();const old=at.spots.querySelector('[data-herds]');const f=herds(),place=()=>{let row=at.spots.querySelector('div:not(.clock)');if(!row){row=document.createElement('div');at.spots.prepend(row);}return row;};if(!f||named()){if(old)old.remove();return;}
+  if(!f.past&&!f.kinds.length){if(old)old.remove();shore(place());at.spots.hidden=false;return;}      // a planet all under water: only those of its sea
+  if(old){old.textContent=call();return;}
   const b=document.createElement('button');b.type='button';b.dataset.herds='';b.textContent=call();b.addEventListener('click',visit);
-  let row=at.spots.querySelector('div:not(.clock)');if(!row){row=document.createElement('div');at.spots.prepend(row);}row.append(b);at.spots.hidden=false;pool();
+  place().append(b);at.spots.hidden=false;pool();
 }
 // Those in the water of an invented planet: a button of their own beside the first.
 function pool(){wild();shore();if(own())deep();}
@@ -71,9 +73,9 @@ async function sink(e,call,none){
   const mine=at,v=stage(),b=e.currentTarget,me=++asked;if(!v||b.disabled)return;b.disabled=true;mark(null);say(T('Ищу животных…'));
   try{const spot=await(v.view||v)[call]();if(at!==mine||me!==asked)return;if(!spot){say(T(none));return;}say('');if(mine.view.light)mine.view.light(spot.lat,spot.lon);lit(mine);join({sea:true,great:call});}catch(e){console.warn(e);if(at===mine&&me===asked)say(T(LOST));}finally{b.disabled=false;}
 }
-function shore(){
-  if(!at||at.world&&at.world.living)return;const f=herds(),is=!!(f&&!f.past&&f.sea&&f.sea.kinds.length),old=at.spots.querySelector('[data-shoal]'),land=own()?[...at.spots.querySelectorAll('[data-folk]')].pop():at.spots.querySelector('[data-herds]');if(!is){if(old)old.remove();return;}if(old){const t=T('К морским животным');if(old.textContent!==t)old.textContent=t;return;}if(!land)return;
-  const b=document.createElement('button');b.type='button';b.dataset.shoal='';b.textContent=T('К морским животным');b.addEventListener('click',wade);land.after(b);
+function shore(row){      // row: where it stands with nobody on land before it
+  if(!at||at.world&&at.world.living)return;const f=herds(),is=!!(f&&!f.past&&f.sea&&f.sea.kinds.length),old=at.spots.querySelector('[data-shoal]'),land=own()?[...at.spots.querySelectorAll('[data-folk]')].pop():at.spots.querySelector('[data-herds]');if(!is){if(old)old.remove();return;}if(old){const t=T('К морским животным');if(old.textContent!==t)old.textContent=t;return;}if(!land&&!row)return;
+  const b=document.createElement('button');b.type='button';b.dataset.shoal='';b.textContent=T('К морским животным');b.addEventListener('click',wade);if(land)land.after(b);else row.append(b);
 }
 // The sea is looked for on the day side, but the giant may stand before the star: then it is black under the water. The sun is put over the place, a little aside; the real one comes back when one leaves.
 let shone=null;

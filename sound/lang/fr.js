@@ -118,5 +118,8 @@ GENESIS_LANG({
 "Шумят её вентиляторы, а после пуска двигатель ракеты. Громкость падает с расстоянием и с высотой, где воздух реже.":"Ses soufflantes grondent, puis le moteur de la fusée après le largage. Le son faiblit avec la distance et l'altitude, où l'air est plus rare.",
 "Пар гонит сани":"La vapeur pousse le traîneau",
 "Шипит пар, который поршни выталкивают из труб, потом включается двигатель ракеты. Звук приходит с опозданием на расстояние.":"La vapeur que les pistons chassent des tubes siffle, puis le moteur de la fusée s'allume. Le son arrive avec le retard de la distance.",
-"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"Un trou noir ne résonne que lorsque quelque chose y tombe. Ici, il n’a rien à attraper."
+"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"Un trou noir ne résonne que lorsque quelque chose y tombe. Ici, il n’a rien à attraper.",
+"Радиоголос Беты Живописца b":"La voix radio de Beta Pictoris b",
+"Радиовсплески":"Sursauts radio",
+"Радиовсплески этой планеты, телескоп MeerKAT, 31 мая 2025 года. Громкость повторяет их измеренную силу, 11 часов сжаты в 40 секунд. Частота понижена в миллион раз, само шипение синтезировано. Самые сильные всплески разделяют примерно 8 часов, почти один оборот планеты.":"Sursauts radio de cette planète, télescope MeerKAT, 31 mai 2025. Le volume suit leur intensité mesurée, 11 heures sont condensées en 40 secondes. La fréquence est abaissée un million de fois, le souffle lui-même est synthétisé. Les sursauts les plus forts sont séparés d’environ 8 heures, presque un tour de la planète."
 });

@@ -118,5 +118,8 @@ GENESIS_LANG({
 "Шумят её вентиляторы, а после пуска двигатель ракеты. Громкость падает с расстоянием и с высотой, где воздух реже.":"Rugen sus ventiladores y, tras soltarlo, el motor del cohete. Se oye menos con la distancia y con la altura, donde el aire es más tenue.",
 "Пар гонит сани":"El vapor impulsa el trineo",
 "Шипит пар, который поршни выталкивают из труб, потом включается двигатель ракеты. Звук приходит с опозданием на расстояние.":"Silba el vapor que los pistones expulsan de los tubos; luego arranca el motor del cohete. El sonido llega con el retraso de la distancia.",
-"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"Un agujero negro solo resuena cuando algo cae en él. Aquí no tiene nada que atrapar."
+"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"Un agujero negro solo resuena cuando algo cae en él. Aquí no tiene nada que atrapar.",
+"Радиоголос Беты Живописца b":"La voz de radio de Beta Pictoris b",
+"Радиовсплески":"Ráfagas de radio",
+"Радиовсплески этой планеты, телескоп MeerKAT, 31 мая 2025 года. Громкость повторяет их измеренную силу, 11 часов сжаты в 40 секунд. Частота понижена в миллион раз, само шипение синтезировано. Самые сильные всплески разделяют примерно 8 часов, почти один оборот планеты.":"Ráfagas de radio de este planeta, telescopio MeerKAT, 31 de mayo de 2025. El volumen sigue su intensidad medida, 11 horas se han comprimido en 40 segundos. La frecuencia se ha bajado un millón de veces y el siseo es sintético. Las ráfagas más fuertes están separadas unas 8 horas, casi una vuelta del planeta."
 });

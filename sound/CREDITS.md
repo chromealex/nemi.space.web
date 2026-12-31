@@ -17,3 +17,5 @@
 Original space audio recordings provided courtesy of NASA and The University of Iowa. https://space-audio.org/
 
 Частоты Солнца: Broomhall et al. 2009, <https://arxiv.org/abs/0903.5219>, таблица 1.
+
+Радиовсплески Беты Живописца b: Ortiz Ceballos, Berger, Cendes 2026, <https://arxiv.org/abs/2609.16720>, числа с рисунка 3, телескоп MeerKAT (SARAO).

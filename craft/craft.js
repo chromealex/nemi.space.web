@@ -235,7 +235,7 @@ class Fleet {
     addEventListener("genesis:satellites", this.turned = () => this.wake()); this.layer = document.createElement("div"); this.layer.className = "craft-layer"; this.ink = document.createElement("canvas"); this.layer.append(this.ink); d.sky.append(this.layer); this.tags = new Map();
     for (const c of this.list) if (c.dir || c.conic) { const b = document.createElement("button"); b.type = "button"; b.className = "craft-tag"; b.hidden = true; b.onclick = () => this.open(c.id, true); b.onpointerenter = () => { this.hot = c; this.wake(); }; b.onpointerleave = () => { this.hot = null; this.wake(); }; this.layer.append(b); this.tags.set(c, b); }
     this.panel = document.createElement("aside"); this.panel.className = "craft-panel"; this.panel.hidden = true; this.panel.onclick = e => this.click(e); this.box.append(this.panel);
-    this.button = document.createElement("button"); this.button.type = "button"; this.button.className = "craft-button"; this.button.onclick = () => this.panel.hidden ? this.browse() : this.close(); this.words();
+    this.button = document.createElement("button"); this.button.type = "button"; this.button.className = "craft-button"; this.button.onclick = () => this.panel.hidden ? this.browse() : this.dismiss(); this.words();
     const own = this; this.saved = {}; const over = (k, fn) => { const was = v[k]; this.saved[k] = Object.prototype.hasOwnProperty.call(v, k) ? was : null; v[k] = function (...a) { return fn.call(this, was, ...a); }; };
     over("pan", function (was, dx, dy) { if (own.steer(dx, dy)) return; own.free(); if (!own.held) { own.halt(); return was.call(this, dx, dy); } own.halt(); this.cam.head += dx * .006; this.cam.tilt = clamp(this.cam.tilt - dy * .006, .02, own.held.at && !own.held.at.altitudeKm ? 1.53 : 2.9); this.still = false; this.wake(); });
     over("turn", function (was, dx, dy) { if (own.steer(dx, dy)) return; own.halt(); return own.held ? this.pan(dx, dy) : was.call(this, dx, dy); });
@@ -251,7 +251,7 @@ class Fleet {
     this.scene = d.view; this.world = d.world; this.data = data; this.spots = d.spots; this.list = data.craft; this.extra = []; this.tags = new Map(); this.box = d.sky.closest(".explore") || d.sky.parentNode;
     const f = this.world, R = (f.radiusKm || 1) * 1000; this.gm = 0; for (const c of this.list) this.ready(c, R);
     this.panel = document.createElement("aside"); this.panel.className = "craft-panel"; this.panel.hidden = true; this.panel.onclick = e => this.click(e); this.box.append(this.panel);
-    this.button = document.createElement("button"); this.button.type = "button"; this.button.className = "craft-button"; this.button.onclick = () => this.panel.hidden ? this.browse() : this.close(); this.words();
+    this.button = document.createElement("button"); this.button.type = "button"; this.button.className = "craft-button"; this.button.onclick = () => this.panel.hidden ? this.browse() : this.dismiss(); this.words();
   }
   ready(c, R) { c.pose = c.model && c.at && c.at.tilt ? c.model + "@" + c.at.tilt : c.model; c.group = c.kind === "orbiter" ? "orbit" : c.kind === "flyby" || this.data.body === "sun" && !c.at ? "pass" : c.at && c.at.altitudeKm ? "air" : "ground"; c.conic = c.group === "orbit" || c.group === "pass" ? conic(c, R, this.data.pole, this.gm, this.data.body === "sun" && Date.now() / 864e5 + 2440587.5) : null; c.dir = c.at ? dirOf(c.at.lat, c.at.lon) : null; c.tall = c.sizeM || 3; return c; }
   find(id) { return this.list.concat(this.extra).find(c => c.id === id || c.live === id); }
@@ -369,6 +369,12 @@ class Fleet {
   show(html, keep) { window.GenesisSheet.put(this.panel, html, keep); this.box.classList.add("crafts"); this.button.setAttribute("aria-pressed", true); this.wake(); }
   // The Moon shows another page over this view (site/explore.js): it steps aside for a craft and comes back after.
   tell(open) { if (this.near_ !== open) { this.near_ = open; dispatchEvent(new CustomEvent("genesis:craft", { detail: { open, world: this.world } })); } }
+  // Closing a card by hand also leaves the craft. Navigation closes it without changing the new destination.
+  dismiss() {
+    const s = this.scene && this.scene.state();
+    this.close();
+    if (s && s.craft && s.body === this.world.id && this.find(s.craft)) this.scene.home();
+  }
   close() { this.tell(false); this.says(null); this.shown = null; this.panel.hidden = true; this.box.classList.remove("crafts"); this.button.setAttribute("aria-pressed", false); this.wake(); }
   browse() { this.shown = null; this.says(null, true); this.catalog(); }
   says(id, list) { dispatchEvent(new CustomEvent("genesis:card", { detail: { id, list: !!list } })); }      // which craft is chosen now: site/explore.js turns the arcs to it
@@ -388,7 +394,7 @@ class Fleet {
       + S.tiles([{ name: "Запуск", value: when(c.launch) }, { name: c.group === "pass" ? "Пролёт" : c.group === "ground" && c.state === "wreck" ? "Падение" : c.group === "orbit" ? "На орбите с" : "Прибытие", value: when(c.arrival) }, { name: "Проработал", value: c.worked && T(c.worked) }, { name: "Размер", value: c.sizeM && metres(c.sizeM) }, { name: "Высота", value: height }])
       + S.more({ text: [rest, T(c.fate)], rows: [["Аппарат", c.country.split(/, | и /).map(x => T(x)).join(", ") + " · " + T(KIND[c.kind])], ["Последняя связь", c.end ? when(c.end) : c.state === "active" ? T("на связи") : ""], ["Место", place]], notes, sources: c.sources }) + S.sides(side(-1, "Раньше"), side(1, "Позже")), same);
   }
-  click(e) { const b = e.target.closest("button"); if (!b) return; const d = b.dataset; if (d.id) this.open(d.id, true); else if (d.tab) { this.tab = d.tab; this.catalog(); } else if (d.do === "close") this.close(); else if (d.do === "list") this.browse(); else if (d.do === "fly") this.fly(this.shown.id); }
+  click(e) { const b = e.target.closest("button"); if (!b) return; const d = b.dataset; if (d.id) this.open(d.id, true); else if (d.tab) { this.tab = d.tab; this.catalog(); } else if (d.do === "close") this.dismiss(); else if (d.do === "list") this.browse(); else if (d.do === "fly") this.fly(this.shown.id); }
 }
 
 /* ---------- the world on the screen ---------------------------------------------------------------------- */
@@ -401,7 +407,7 @@ async function show(d) {
 }
 function hide() { turn++; if (fleet) fleet.dispose(); fleet = null; }
 addEventListener("genesis:land", e => show(e.detail).catch(x => console.warn("craft.js:", x.message))); addEventListener("genesis:leave", hide);
-addEventListener("keydown", e => { if (e.key === "Escape" && fleet && !fleet.panel.hidden) fleet.close(); }); T.onchange(() => fleet && fleet.words(), 2);
+addEventListener("keydown", e => { if (e.key === "Escape" && fleet && !fleet.panel.hidden) fleet.dismiss(); }); T.onchange(() => fleet && fleet.words(), 2);
 { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = HERE + "craft.css" + V; document.head.append(l); }
 // Which body holds the card of a craft; known as soon as the index has come.
 let index_ = {}; get("index.json").then(d => { index_ = d; }).catch(() => {}); const homeOf = id => Object.keys(index_).find(b => index_[b].includes(id));

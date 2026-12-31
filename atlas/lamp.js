@@ -1,6 +1,6 @@
 // The searchlight: a glass button that comes up when the camera is over the dark side of a world, and a beam from the camera.
 //
-//   GenesisLamp.mount(parent, {view: () => view});   // -> {box, show(world), hide(), put(on), words(), dispose()}
+//   GenesisLamp.mount(parent, {view: () => view});   // -> {box, show(world), hide(), put(on), hush(on): it does not go on by itself, words(), dispose()}
 //
 // The beam goes from the camera where it looks, like a torch in the hand, and goes out by itself over the lit side. A viewer reads
 // `view.lamp`, {power 0..1, x, y: where it points, shares of the canvas}, and takes the light from here: GLSL is the light in a
@@ -57,7 +57,7 @@ const ICON='<svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-38
 function mount(parent,opt){
   if(!document.getElementById('lamp-css')){const s=document.createElement('style');s.id='lamp-css';s.textContent=CSS;document.head.append(s);}
   const b=document.createElement('button');b.type='button';b.className='lamp glass';b.innerHTML=ICON;b.tabIndex=-1;parent.append(b);
-  let on=false,self=false,refused=false,dark=false,shown=false,power=0,raf=0,then=0,lit=null;const at={x:.5,y:.5},to={x:.5,y:.5},calm=matchMedia('(prefers-reduced-motion:reduce)');
+  let on=false,self=false,refused=false,quiet=false,dark=false,shown=false,power=0,raf=0,then=0,lit=null;const at={x:.5,y:.5},to={x:.5,y:.5},calm=matchMedia('(prefers-reduced-motion:reduce)');
   // What takes the light now, and how high the star stands under the camera (its sine); null where there is nothing to light.
   function scene(){
     const v=opt.view&&opt.view();if(!v)return null;
@@ -77,18 +77,18 @@ function mount(parent,opt){
   function look(){
     const q=shown?scene():null;dark=!!q&&q.high<(dark?DUSK+.02:DUSK);
     if(b.classList.contains('ready')!==dark){b.classList.toggle('ready',dark);b.tabIndex=dark?0:-1;if(!dark){if(document.activeElement===b)b.blur();press(false,true);}}
-    if(on?self&&!alone(q,true):!refused&&dark&&alone(q))press(!on,true);
+    if(on?self&&!alone(q,true):!refused&&!quiet&&dark&&alone(q))press(!on,true);
     if(!q&&lit){power=0;give(null);}else if(q&&on){middle(q);if(Math.hypot(to.x-at.x,to.y-at.y)>5e-4)run();}
   }
   function press(v,own=false){if(!own)refused=!v;if(on===v)return;on=v;self=own;b.setAttribute('aria-pressed',on);b.title=T(on?'Выключить прожектор':'Включить прожектор');b.setAttribute('aria-label',T('Прожектор'));if(on){middle(scene());if(!power)Object.assign(at,to);}run();}
   function words(){b.title=T(on?'Выключить прожектор':'Включить прожектор');b.setAttribute('aria-label',T('Прожектор'));b.setAttribute('aria-pressed',on);}
   b.onclick=()=>press(!on);const beat=setInterval(()=>{if(!document.hidden)look();},200);words();
-  return {box:b,put:press,words,look,get on(){return on;},get power(){return power;},
+  return {box:b,put:press,hush(v){quiet=v;if(v)press(false,true);},words,look,get on(){return on;},get power(){return power;},
     show(){shown=true;look();},hide(){shown=false;look();},
     dispose(){clearInterval(beat);cancelAnimationFrame(raf);power=0;give(null);b.remove();}};
 }
 const api=window.GenesisLamp={mount,GLSL,alone,beam,reach,pale,NEAR};if(typeof module!=='undefined')module.exports=api;
 const top=document.querySelector('.explore#top');
 if(top){let view=null;const lamp=api.site=mount(top,{view:()=>{const m=window.GENESIS_EXPLORE&&window.GENESIS_EXPLORE.view;return m&&m.canvas&&m.canvas.dataset&&m.canvas.dataset.solarMinutes?null:view;}});   // the lunar demo has a lamp of its own, it goes on by itself
-  addEventListener('genesis:leave',()=>{view=null;lamp.hide();});addEventListener('genesis:land',e=>{view=e.detail.view;lamp.show();});if(T.onchange)T.onchange(()=>lamp.words());}
+  addEventListener('genesis:leave',()=>{view=null;lamp.hide();});addEventListener('genesis:land',e=>{view=e.detail.view;lamp.hush(false);lamp.show();});if(T.onchange)T.onchange(()=>lamp.words());}
 })();

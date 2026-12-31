@@ -118,5 +118,8 @@ GENESIS_LANG({
 "Шумят её вентиляторы, а после пуска двигатель ракеты. Громкость падает с расстоянием и с высотой, где воздух реже.":"Ihre Gebläse rauschen, nach dem Abwurf das Triebwerk der Rakete. Es wird leiser mit der Entfernung und der Höhe, wo die Luft dünner ist.",
 "Пар гонит сани":"Dampf treibt den Schlitten",
 "Шипит пар, который поршни выталкивают из труб, потом включается двигатель ракеты. Звук приходит с опозданием на расстояние.":"Der Dampf zischt, den die Kolben aus den Rohren drücken, dann zündet das Triebwerk der Rakete. Der Schall kommt um die Entfernung verspätet an.",
-"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"Ein Schwarzes Loch klingt nur, wenn etwas hineinfällt. Hier hat es nichts zu fangen."
+"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"Ein Schwarzes Loch klingt nur, wenn etwas hineinfällt. Hier hat es nichts zu fangen.",
+"Радиоголос Беты Живописца b":"Die Radiostimme von Beta Pictoris b",
+"Радиовсплески":"Radioausbrüche",
+"Радиовсплески этой планеты, телескоп MeerKAT, 31 мая 2025 года. Громкость повторяет их измеренную силу, 11 часов сжаты в 40 секунд. Частота понижена в миллион раз, само шипение синтезировано. Самые сильные всплески разделяют примерно 8 часов, почти один оборот планеты.":"Radioausbrüche dieses Planeten, Teleskop MeerKAT, 31. Mai 2025. Die Lautstärke folgt ihrer gemessenen Stärke, 11 Stunden sind auf 40 Sekunden verdichtet. Die Frequenz ist millionenfach gesenkt, das Rauschen selbst ist künstlich erzeugt. Die stärksten Ausbrüche liegen etwa 8 Stunden auseinander, fast eine Umdrehung des Planeten."
 });

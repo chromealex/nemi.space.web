@@ -6,7 +6,7 @@
 (function (root) {
 'use strict';
 if (root.GenesisMultiverse) return;
-const T = root.T, U = root.GenesisUniverses, { make, orbit, ours } = U, calm = matchMedia('(prefers-reduced-motion:reduce)').matches, slim = matchMedia('(max-width:820px),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(pointer:coarse)').matches;
+const T = root.T, U = root.GenesisUniverses, { make, orbit, ours } = U, calm = matchMedia('(prefers-reduced-motion:reduce)').matches, slim = matchMedia('(max-width:820px),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (orientation:portrait),(pointer:coarse)').matches;
 const box = document.querySelector('.explore') || document.body, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), glued = s => s.replace(/ /g, '\u00a0');
 let el = null, back = null, home_ = null; const $ = s => el.querySelector(s);
 

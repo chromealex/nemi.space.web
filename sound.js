@@ -173,6 +173,14 @@ function makePulsar({turn,wide}){
   if(!slow)return level(x,.1*Math.pow(clamp(200*turn,.05,1),.45));
   let top=0;for(const v of x)top=Math.max(top,Math.abs(v));for(let i=0;i<n;i++)x[i]*=.8/top;return x;
 }
+// Radio of a planet as a telescope drew it: `flux` is its strength in microjanskys, `step` seconds of sound between two of them, null where the telescope looked elsewhere. The band it was heard in,
+// a million times lower, is filled with even noise: its bursts are as strong at every frequency of the band. Nothing finer than the points was published, so nothing finer is made up.
+function makeRadio({flux,step,low,high}){
+  const rnd=dice(71),n=Math.round(flux.length*step*RATE),fade=2*RATE,x=new Float32Array(n+fade),known=flux.map((v,i)=>[i,v]).filter(q=>q[1]!=null),top=Math.max(...known.map(q=>q[1])),full=flux.map((v,i)=>{if(v!=null)return v;const a=known.filter(q=>q[0]<i).pop(),b=known.find(q=>q[0]>i);return a[1]+(b[1]-a[1])*(i-a[0])/(b[0]-a[0]);});
+  const pass=(f,up)=>{const w=TAU*f/RATE,c=Math.cos(w),a=Math.sin(w)/Math.SQRT2,g=1/(1+a),b=up?(1+c)/2:(1-c)/2;let p=0,q=0,y=0,z=0;return v=>{const o=g*(b*v+(up?-2:2)*b*p+b*q+2*c*y-(1-a)*z);q=p;p=v;z=y;y=o;return o;};},chain=[pass(low,true),pass(low,true),pass(high,false),pass(high,false)];
+  for(let i=0;i<n+fade;i++){const at=i%n/RATE/step,j=Math.floor(at),f=at-j,k=f*f*(3-2*f),v=full[j%full.length]*(1-k)+full[(j+1)%full.length]*k;let y=rnd()*2-1;for(const c of chain)y=c(y);x[i]=y*Math.max(v,0)/top;}
+  return level(loop(x,fade));
+}
 // A clock on a planet beside a black hole: one knock a day of the Earth. A knock is a small block of wood struck: two tones that die in hundredths of a second, a click, a dull body; every second one is lower.
 function makeTick({period}){
   const rnd=dice(37),knocks=2*Math.max(2,Math.round(11/period)),n=Math.round(knocks*period*RATE),x=new Float32Array(n);
@@ -229,7 +237,7 @@ function heard(b,a){const tall=clamp(b.tall||1.7,.3,4),throat=.1*tall,talks=b.so
   return {hz,rings:talks?[1,2.6,4.6].map((k,i)=>k*(1+(i?1:-1)*.22*(b.pitch-.5))*a.speed/4/throat):[],gain:b.force*{hammer:1.1,tool:.6,spade:.45,knock:.9,word:.4,hum:.5}[b.sort]*dB(10*Math.log10(Math.max(a.rho*a.speed,1e-6)/416.5))/(1+b.distance/3),low:clamp(1000*Math.pow(6/(.005*Math.max(b.distance,1)*101325/Math.max(a.P,1)),1/1.6),150,20000),late:b.distance/a.speed};}
 // Loops of what goes on, for play(): n is noises() of the scene.
 const homely=n=>[['hearth',n.fire,.9],['roll',n.wheels,.8],['drive',n.engines,.6]].map(([make,k,g],i)=>({make,with:{},gain:g*(1-Math.exp(-Math.max(k||0,0)*1.4)),...(n.where?{at:n.where[i],given:true,hz:300}:{})})).filter(l=>l.gain>.012);
-const MAKE={blow:makeBlow,hearth:makeHearth,roll:makeRoll,drive:makeDrive,tyres:makeTyres,cry:makeCry,tick:makeTick,wind:makeWind,waves:makeWaves,deep:makeDeep,star:makeStar,pulsar:makePulsar,hole:makeHole,rain:makeRain,bog:makeBog,thunder:makeThunder,giant:makeGiant,hum:makeHum};
+const MAKE={blow:makeBlow,hearth:makeHearth,roll:makeRoll,drive:makeDrive,tyres:makeTyres,cry:makeCry,tick:makeTick,wind:makeWind,waves:makeWaves,deep:makeDeep,star:makeStar,pulsar:makePulsar,radio:makeRadio,hole:makeHole,rain:makeRain,bog:makeBog,thunder:makeThunder,giant:makeGiant,hum:makeHum};
 
 // ---- the files: sound/*.mp3, cut by tools/site/sounds.py ------------------------------------------------------------
 const NASA='NASA/JPL-Caltech/LANL/CNES/CNRS/ISAE-Supaéro',IOWA='NASA, The University of Iowa, CC BY 4.0';
@@ -255,6 +263,11 @@ const RADIO={
 const HEARD={
   'perseus-a':['perseus','Волны в газе','Волны вокруг дыры в Персее','Здесь звук настоящий: скопление Персея полно горячего газа, и дыра гонит по нему волны давления. Обсерватория Chandra сняла их в рентгене, а NASA подняла их тон на 57 и 58 октав, в 144 и 288 квадриллионов раз.'],
   gw150914:['gw150914','Слияние','Первое пойманное слияние дыр','Гравитационные волны от слияния двух дыр, из которых родилась эта. Детектор LIGO в Хэнфорде поймал их 14 сентября 2015 года. Скорость настоящая, тон поднят на 400 Гц, чтобы его было слышно. Короткий взлёт тона повторяется, шум вокруг него принадлежит детектору.']};
+
+// Planets of other stars that were heard by radio. beta Pictoris b: MeerKAT, 31 May 2025, 0.856 to 1.712 GHz, 11.1 hours; microjanskys every 288 s, the 342 points of figure 3 of the paper
+// (96 s each) evened out over some three of them. A thousand times faster, a million times lower.
+const HEAVENS={'bet-pic-b':{flux:[70,79,64,32,47,77,98,90,86,89,91,99,118,128,113,89,77,151,125,103,212,223,149,134,105,103,121,67,33,46,44,29,30,38,25,null,null,null,119,82,36,41,69,72,71,75,76,137,138,179,219,154,128,118,92,94,141,157,103,74,64,31,66,87,91,37,11,15,47,67,98,93,97,null,null,null,82,65,37,48,18,10,45,70,84,72,86,62,64,52,46,53,33,14,70,68,60,73,18,52,81,45,50,52,71,116,121,99,55,48,44,null,null,null,84,51,67,128,141,126,155,154,113,105,123,96,83,102,110,78,79,74,45,54,31,46,44,53,69],step:.288,low:856,high:1712,
+  title:'Радиоголос Беты Живописца b',text:'Радиовсплески этой планеты, телескоп MeerKAT, 31 мая 2025 года. Громкость повторяет их измеренную силу, 11 часов сжаты в 40 секунд. Частота понижена в миллион раз, само шипение синтезировано. Самые сильные всплески разделяют примерно 8 часов, почти один оборот планеты.',credit:'Ortiz Ceballos et al. 2026, MeerKAT',link:'https://arxiv.org/abs/2609.16720'}};
 
 // The Earth's radio is heard where something receives it: beside a satellite, whole up to HEAR metres, gone at LOST.
 const HEAR=1e3,LOST=1e5,AFAR=dB(-8),beside=m=>{const k=clamp(Math.log(LOST/Math.max(m,1))/Math.log(LOST/HEAR),0,1);return k*k*(3-2*k);};
@@ -328,8 +341,10 @@ function pick(w,s,choice){
   if(id)return {...file(id,{title:T(RADIO[id][0]),text:T(RADIO[id][1])}),layers:[{file:id,gain:AFAR}]};
   if(w.sun&&w.kind==='star'&&(w.starR<.05||w.starM<.075))return none(T('Здесь тихо'),T('Такие маленькие звёзды дрожат не так, как Солнце. Рассчитать их звук пока не по чему.'));   // white and brown dwarfs: the rule of star() is for boiling stars
   if(w.rogue)return none(T('Здесь тихо'),T('Звезды у этой планеты нет, поэтому звучать нечему.')+(w.rogue.gas?' '+T('Погрузитесь в облака: там звучит рассчитанный шум падения.'):''));
+  const sent=w.kind!=='star'&&HEAVENS[w.id],both=sent?[['radio:'+w.id,T('Радиовсплески')],['star:'+w.id,T('Колебания звезды')]]:[];
+  if(sent&&choice!=='star:'+w.id){const {flux,step,low,high}=sent;return {key:'radio:'+w.id,kind:'data',title:T(sent.title),text:T(sent.text),layers:[{make:'radio',with:{flux,step,low,high},gain:AFAR}],choices:both,credit:sent.credit,link:sent.link};}
   if(w.set==='far'&&w.starK){const v=star(w),x=v.peak/PEAK;
-    return {key:'star:'+w.id,kind:'model',title:T('Колебания звезды'),text:T(w.kind==='star'?'Так дрожала бы эта звезда, если ускорить её в {n} раз. Высота рассчитана по её массе, размеру и температуре.':'Так дрожала бы звезда этой планеты, если ускорить её в {n} раз. Высота рассчитана по массе, размеру и температуре звезды.',{n:T.num(v.faster)})+' '+(x>1.15?T(few(x)?'Она выше солнечной в {x} раза.':'Она выше солнечной в {x} раз.',{x:times(x)}):x<.87?T(few(1/x)?'Она ниже солнечной в {x} раза.':'Она ниже солнечной в {x} раз.',{x:times(1/x)}):T('Она почти как у Солнца.'))+(w.starK<4000&&v.R<3?' '+T('У красных карликов такие колебания пока никто уверенно не наблюдал.'):w.starK>6700?' '+T('Такие горячие звёзды на деле дрожат иначе, это условность.'):''),layers:[{make:'star',with:v,gain:AFAR}]};}
+    return {key:'star:'+w.id,choices:both,kind:'model',title:T('Колебания звезды'),text:T(w.kind==='star'?'Так дрожала бы эта звезда, если ускорить её в {n} раз. Высота рассчитана по её массе, размеру и температуре.':'Так дрожала бы звезда этой планеты, если ускорить её в {n} раз. Высота рассчитана по массе, размеру и температуре звезды.',{n:T.num(v.faster)})+' '+(x>1.15?T(few(x)?'Она выше солнечной в {x} раза.':'Она выше солнечной в {x} раз.',{x:times(x)}):x<.87?T(few(1/x)?'Она ниже солнечной в {x} раза.':'Она ниже солнечной в {x} раз.',{x:times(1/x)}):T('Она почти как у Солнца.'))+(w.starK<4000&&v.R<3?' '+T('У красных карликов такие колебания пока никто уверенно не наблюдал.'):w.starK>6700?' '+T('Такие горячие звёзды на деле дрожат иначе, это условность.'):''),layers:[{make:'star',with:v,gain:AFAR}]};}
   if(w.id==='mars')return none(T('На орбите тихо'),T('Спуститесь к поверхности: там звучат настоящие записи с Марса.'));
   if(body&&(giant||a.P>THIN))return none(T('На орбите тихо'),T(giant?'Погрузитесь в облака: там звучит рассчитанный шум падения.':'Спуститесь к поверхности: там звучит рассчитанный ветер.'));
   return none(T('Здесь тихо'),T('Здесь нет атмосферы, поэтому нет и звука.'));

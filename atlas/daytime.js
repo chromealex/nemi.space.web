@@ -229,7 +229,7 @@ function mount(parent,opt){
       put(more,(high>0?T('Звезда всегда стоит на высоте {x}°.',{x:T.num(high)}):T('Звезда здесь никогда не восходит.'))+(w.periodDays?' '+T('Оборот вокруг звезды: {t}.',{t:span(w.periodDays*24)}):''));return;}
     const t=face(h);put(clock,t);room(clock,[t]);knob.setAttribute('aria-valuetext',t.slice(0,5));
     // What the panel says at an hour x with the star y degrees high: the same line for now and for the room it needs all day.
-    const whole=D&&T(own?'Сутки: {t}':'Сутки: {t} (допущение)',{t:span(D)}),even=lit>0&&lit<24,left=x=>part(ahead(x)),count=x=>counted(ahead(x)/24*D);
+    const whole=D&&T(own||w.cat&&w.cat.seen&&w.cat.seen.hours?'Сутки: {t}':'Сутки: {t} (допущение)',{t:span(D)}),even=lit>0&&lit<24,left=x=>part(ahead(x)),count=x=>counted(ahead(x)/24*D);
     const next=(x,y)=>lit>=24?T('полярный день'):lit<=0?T('полярная ночь'):!D?T(y>0?'сейчас день':'сейчас ночь'):T(own?day(x)?'до заката {t}':'до восхода {t}':day(x)?'до захода звезды {t}':'до восхода звезды {t}',{t:left(x)});
     const first=(x,y)=>!D?T('Тело кувыркается, постоянных суток у него нет'):whole+(even?', '+T('день {a}, ночь {b}',{a:part(lit),b:part(24-lit)}):' · '+next(x,y));
     const then_=(x,y)=>[...(D&&!even?[]:[next(x,y)]),T(own?y>0?'Солнце на высоте {x}°':'Солнце под горизонтом, {x}°':y>0?'Звезда на высоте {x}°':'Звезда под горизонтом, {x}°',{x:T.num(Math.abs(y))}),...(D&&Math.abs(D/24-1)>.02?[T('местный час длится {t}, местная секунда {s} с',{t:span(D/24),s:T.num(D/24,D<240?2:0)})]:[]),...(s<0?[T(own?'планета вращается в обратную сторону, восход на западе':'планета вращается в обратную сторону, звезда восходит на западе')]:[])].join(' · ');

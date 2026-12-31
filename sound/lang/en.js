@@ -118,5 +118,8 @@ GENESIS_LANG({
 "Шумят её вентиляторы, а после пуска двигатель ракеты. Громкость падает с расстоянием и с высотой, где воздух реже.":"Its fans roar, and after the release the engine of the rocket. It grows fainter with distance and with height, where the air is thinner.",
 "Пар гонит сани":"Steam drives the sledge",
 "Шипит пар, который поршни выталкивают из труб, потом включается двигатель ракеты. Звук приходит с опозданием на расстояние.":"Steam hisses as the pistons push it out of the tubes, then the engine of the rocket starts. The sound comes late by the distance.",
-"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"A black hole rings only when something falls into it. Here it has nothing to catch."
+"Чёрная дыра звенит, только когда в неё что-то падает. Здесь ей нечего поймать.":"A black hole rings only when something falls into it. Here it has nothing to catch.",
+"Радиоголос Беты Живописца b":"The radio voice of Beta Pictoris b",
+"Радиовсплески":"Radio bursts",
+"Радиовсплески этой планеты, телескоп MeerKAT, 31 мая 2025 года. Громкость повторяет их измеренную силу, 11 часов сжаты в 40 секунд. Частота понижена в миллион раз, само шипение синтезировано. Самые сильные всплески разделяют примерно 8 часов, почти один оборот планеты.":"Radio bursts of this planet, MeerKAT telescope, 31 May 2025. The loudness follows their measured strength, 11 hours are squeezed into 40 seconds. The frequency is lowered a million times, the hiss itself is synthesised. The strongest bursts are about 8 hours apart, almost one turn of the planet."
 });

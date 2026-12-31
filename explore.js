@@ -553,7 +553,13 @@ function descend(run){
   const s=scene&&active()===scene?scene.state():null;descent={w:now,part:paper.at,sun:!!(s&&s.sun&&s.sun.real),jd:s&&scene.view.jd};const mine=descent;history.scrollRestoration='manual';tab(false);descent=mine;descent.steps=history.length;descent.hash=shownAt();homeward();run();
 }
 function ascend(){if(!descent||descent.going)return;descent.going=true;if(history.length===descent.steps&&shownAt()===descent.hash)history.back();else if(ground(now)!==descent.w)route('#atlas/'+descent.w.id);else tab(true);}
-$('#home').addEventListener('click',()=>{if(descent)return ascend();const v=active();if(v){v.rise?v.rise():v.home();if(v.wake)v.wake();}});
+$('#home').addEventListener('click',()=>{
+  if(descent)return ascend();
+  const v=active();if(!v)return;
+  const c=window.GenesisCraft&&window.GenesisCraft.fleet;
+  if(c&&c.scene===v&&!c.panel.hidden)c.close();
+  if(v.rise)v.rise();else v.home();if(v.wake)v.wake();
+});
 addEventListener('keydown',e=>{if((e.key==='Escape'||descent&&e.code==='KeyO'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))&&!$('#home').hidden)$('#home').click();});
 
 // ---- places and satellites: where to look on this body --------------------------------
@@ -606,8 +612,13 @@ async function wonders(w){      // four at most where creatures live: those come
   w.highlights=list.filter(v=>VISTAS[v.kind]&&!kinds.has(v.kind)&&kinds.add(v.kind)).sort((a,b)=>rank(b)-rank(a)).slice(0,w.living||w.set==='films'?4:9).flatMap(v=>{const {kind,lat,lon,distance,tilt,heading,sun}=v,[title,text]=kind==='cone'?volcano(v):VISTAS[kind];return [{title,text,say:VISTAS[kind][1],lat,lon,fair:kind==='braids'?'fog':'clear',go:{lat,lon,distance,tilt,heading,...(sun?{sun}:kind==='gate'?{}:{hour:v.fire?17:10})},...(kind==='gate'?{gates}:{})},...v.lake&&!lively(w)?[{title:"Озеро лавы",text:"Плиты тёмной корки плавают по расплаву, расходятся светящимися трещинами и тонут у стен.",lat:v.lake[0],lon:v.lake[1],fair:'clear',go:{lat:v.lake[0],lon:v.lake[1],distance:v.lake[2]*2,tilt:50,heading,hour:17}}]:[]];});
   if(green){const {kind,lat,lon,distance,tilt,heading}=green,[title,text]=LIVELY[kind];w.highlights.unshift({title,text,lat,lon,life:kind,fair:'clear',go:{lat,lon,distance,tilt,heading,hour:12}});}      // first of all: it is what one comes for
   if(w.town)w.highlights.unshift(...[w.town].flat());
+  meeting(w);
   if(ground(now)===w){const p=$('#story'),told=p?p.textContent:'';places(w);if(told)say(told);if(landed===w)pins(w);}
 }
+// The other planet of the same star in this one's sky, on the day when it shines brightest there. Only where telescopes have timed both (`transit`), so the day is a true one.
+function meeting(w){const m=scene.view.meets&&scene.view.meets(w.id),o=m&&(top(w).kids||worlds).find(k=>k.id===m.id)||m&&worlds.find(k=>k.id===m.id);if(!o)return;
+  const day=new Date((m.jd-2440587.5)*864e5).toLocaleDateString(T.locale,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  w.highlights.unshift({title:"Соседка в небе",text:T('Яркая точка в ночном небе, это планета {name}. Ширина её диска {m} угловых минут, у нашей Луны 31. Ярче всего она {day}, до неё тогда {km} млн км, и так каждые {n}. День посчитан по измеренным прохождениям, орбиты приняты круглыми.',{name:o.real&&o.title.replace(/\s/g,' ')!==o.real?o.title+' ('+o.real.replace(/ (?=\S+$)/,'\u00a0')+')':o.title,m:T.num(m.minutes,m.minutes<10?1:0),day,km:T.num(m.km/1e6,1),n:T.n(Math.round(m.again),'день')}),jd:m.jd,near:m.id,go:{lat:m.lat,lon:m.lon,distance:30,tilt:102,heading:(m.heading+5)%360}});}
 // The settlement of its people stands first among the places of a planet (towns.js).
 addEventListener('genesis:town',e=>{const {world:w,place}=e.detail,had=(w.highlights||[]).some(h=>h.town);w.town=place;if(!place&&!had)return;w.highlights=(w.highlights||[]).filter(h=>!h.town);if(place)w.highlights.unshift(...[place].flat());if(ground(now)!==w)return;const p=$('#story'),told=p?p.textContent:'';places(w);if(told)say(told);if(landed===w)pins(w);});
 function places(w){
@@ -633,12 +644,16 @@ let then=null;const back2=()=>{if(then&&scene)scene.view.time(then[0]);then=null
 const fair=h=>{const w=now,t=performance.now();(function look(){if(now!==w||performance.now()-t>40000||story!==T(h.text))return;const s=scene.state();if(s.body===w.id&&s.altitude<30000&&Math.abs(s.lat-h.lat)<.3)scene.sky(h.fair);else setTimeout(look,400);})();};
 // Whoever is over a place is likely to press it: its ground is asked for then, and the camera finds it there (Course::expect).
 for(const n of ['pointerover','pointerdown'])spots.addEventListener(n,e=>{const b=e.target.closest('[data-i]'),h=b&&now&&!now.swarm&&now.highlights&&now.highlights[+b.dataset.i];if(!h||h.dive||h.aside||!scene||!scene.scout||active()!==scene)return;const q=h.go||h;if(q.lat!=null)scene.scout({...q,distance:h.go?q.distance:(h.distanceKm||now.radiusKm)*1000});},{passive:true});
-spots.addEventListener('click',e=>{const v=active(),k=e.target.closest('[data-kind]');if(k){kind=+k.dataset.kind;kinds();return;}const to=e.target.closest('[data-to]');if(to){step=true;choose(worlds.find(w=>w.id===to.dataset.to));return;}const b=e.target.closest('[data-i]');if(!b||!v)return;
+spots.addEventListener('click',e=>{const v=active(),k=e.target.closest('[data-kind]');if(k){kind=+k.dataset.kind;kinds();return;}const to=e.target.closest('[data-to]');if(to){step=true;choose(worlds.find(w=>w.id===to.dataset.to));return;}const lens=e.target.closest('[data-near]');if(lens){const on=lens.getAttribute('aria-pressed')!=='true';lens.setAttribute('aria-pressed',on);scene.view.tele(on?lens.dataset.near:null,.6,5);return;}      // the camera stays, a long lens draws the neighbour near
+  const b=e.target.closest('[data-i]');if(!b||!v)return;
   const was=b.getAttribute('aria-pressed')==='true';for(const x of spots.querySelectorAll('[data-i],[data-film]'))x.setAttribute('aria-pressed',x===b);
   if(now.swarm){v.filter(CRAFT[+b.dataset.i][0]);if(!$('#home').hidden)v.rise?v.rise():v.home();return;}
   const h=now.highlights[+b.dataset.i];if(h.asks)dispatchEvent(new CustomEvent('genesis:spot',{detail:{world:now,place:h}}));if(h.gates){const g=h.gates.find(g=>!scene.view.free||scene.view.free(now.id,g,g.sun)>.98);if(g){const {lat,lon,distance,tilt,heading,sun}=g;h.lat=lat;h.lon=lon;h.go={lat,lon,distance,tilt,heading,...(sun?{sun}:{})};}}      // moons have gone on since the list was made
   if(v.maybe)v.maybe(!!h.maybe&&!was);if(h.maybe&&was){b.setAttribute('aria-pressed','false');say(story='');return;}      // what is not confirmed is drawn only while it is chosen
   say(story=T(h.text));for(const x of spots.querySelectorAll('[data-to]'))x.remove();if(h.to&&worlds.some(w=>w.id===h.to)){const x=document.createElement('button');x.type='button';x.dataset.to=h.to;x.textContent=T('Выйти у сестры');b.after(x);return;}
+  for(const x of spots.querySelectorAll('[data-near]'))x.remove();if(h.near&&scene.view.tele){const x=document.createElement('button');x.type='button';x.dataset.near=h.near;x.setAttribute('aria-pressed',false);x.textContent=T('Приблизить');b.after(x);}
+  if(h.near&&scene.view.prepareNeighbour)scene.view.prepareNeighbour(h.near);
+  if(window.GenesisLamp)GenesisLamp.site.hush(!!h.near);      // a planet in the sky is looked for in the dark
   if(h.jd&&scene&&v===scene){then??=[scene.view.jd,now.id];scene.view.time(h.jd);}else back2();      // another moment: a comet beside the Sun
   if(h.aside)soon(()=>{const s=scene.state().sun;v.go({lat:12,lon:s?s.lon+100:0,distance:h.go.distance});});      // from the side, so that the tail lies across the picture
   else if(h.dive&&v.dive)v.dive();else if(h.go){v.go(h.go);if(h.fair)fair(h);}else if(h.lat!=null)v.go({lat:h.lat,lon:h.lon,distance:(h.distanceKm||now.radiusKm)*1000,hour:11});
@@ -858,8 +873,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!tick)tic
 // A world somebody made up says so under its name and has nothing measured to tell of: no «Что измерено» there. A real one says first when it was discovered; a world of
 // «Неземная жизнь» that stands on a real planet (solar/found.json, `far`, by its id) says that, and that its ground and life are modelled.
 const made=w=>!!w.invented||w.set==='mine'||/hypothetical/.test(w.id);
+// Nobody has measured the air, the water or the life of a rocky planet of another star: where the model gives it these, the line names what is assumed and says that this is the best of what may be; where only air, that it is ours. Those TOLD of in stars.js have had telescopes on them and words of their own.
+const guessed=w=>{if((w.guessed||w.cat&&w.cat.best)&&!w.nation)return '';const p=w.cat||w.atlas&&w.set==='far'&&w.atlas||(w.real||w.name)&&w.calculated&&w;if(!p||made(w)&&p!==w||p.told)return '';const climate=p.climate||(w.atlas&&p.environment.oceanPermille>0?'temperate':'');
+  if(/^(temperate|frozen)$/.test(climate)){const beasts=(w.living||[]).length||p.stageNo>3||p.stage==='animals',alive=beasts||p.stageNo>1||/plants|microbial|subsurface/.test(p.stage);
+    return T(w.nation?'Воздух, вода, животные и народ здесь не подтверждены измерениями: показан лучший вариант из возможных.':beasts?'Воздух, вода и животные здесь не подтверждены измерениями: показан лучший вариант из возможных.':alive?'Воздух, вода и жизнь здесь не подтверждены измерениями: показан лучший вариант из возможных.':'Воздух и вода здесь не подтверждены измерениями: показан лучший вариант из возможных.');}
+  return /^(dry|runaway)$/.test(climate)&&(w.cat?p.solid:(p.pressurePa||0)>1e3)?T('Воздух здесь не подтверждён измерениями, он наше предположение.'):'';};
+addEventListener('genesis:nation',e=>{const w=e.detail&&e.detail.world;if(w&&w===now)$('#stage').textContent=openly(w);});
 const openly=w=>{const day=seen_&&(!made(w)||w.invented)?seen_.line(w):'';
-  return w.invented||w.moonlet?(day?day+' '+T('Поверхность и жизнь смоделированы.')+' ':(w.made||T(w.kids?'Смоделированная система':w.moonlet?'Смоделированный спутник':'Смоделированный мир'))+'. ')+w.line:[day,w.why||w.line].filter(Boolean).join(' ');};
+  return w.invented||w.moonlet?(day?day+' '+T('Поверхность и жизнь смоделированы.')+' ':(w.made||T(w.kids?'Смоделированная система':w.moonlet?'Смоделированный спутник':'Смоделированный мир'))+'. ')+[w.line&&w.line.replace(/([^.!?。])$/,guessed(w)?'$1.':'$1'),guessed(w)].filter(Boolean).join(' '):[day,w.why||w.line,guessed(w)].filter(Boolean).join(' ');};
 const name=w=>{$('#h1').textContent=w.title;$('#stage').textContent=openly(w);hide($('#about'),made(w));};
 // A planet of the archive that «Неземная жизнь» holds has its page there, and so have its star and the planets beside it: they take their places in the list once that tab has loaded.
 const held=w=>!!(S.alien&&seen_&&w&&w.set==='far'&&(w.cat||w.kids&&w.host)&&seen_.taken(w.cat?w.cat.host:w.host));let swap=0;

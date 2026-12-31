@@ -22,7 +22,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),two=x=>T.num(x,Math.max(0,2-Math.floor(Math.log10(Math.abs(x)||1))-1));
 const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 // catalog/measured.json: what was seen of some planets and the archive's table has no column for, and the second suns of planets that go round two.
-const [r,seen]=await Promise.all([fetch('catalog/planets.json'+(window.GENESIS_V||'')),fetch('catalog/measured.json'+(window.GENESIS_V||'')).then(r=>r.ok?r.json():null).catch(()=>null).then(q=>q||{planets:{},suns:{}})]);if(!r.ok)throw new Error('catalog: '+r.status);
+// catalog/best.json: the air we assume on the planets where life is possible, so that animals can live there, and what comes of it (tools/world/best.py).
+const [r,seen,best]=await Promise.all([fetch('catalog/planets.json'+(window.GENESIS_V||'')),fetch('catalog/measured.json'+(window.GENESIS_V||'')).then(r=>r.ok?r.json():null).catch(()=>null).then(q=>q||{planets:{},suns:{}}),fetch('catalog/best.json'+(window.GENESIS_V||'')).then(r=>r.ok?r.json():null).catch(()=>null).then(q=>q||{})]);if(!r.ok)throw new Error('catalog: '+r.status);
 // Keep each slice short even when a busy browser ran the previous continuation late.
 // A scheduler task lets input and painting run without the delay of nested timers.
 const nextTurn=()=>window.scheduler?.yield?window.scheduler.yield():new Promise(ok=>setTimeout(ok));
@@ -49,7 +50,7 @@ if(first){
   await nextTurn();began=performance.now();
 }
 for(let i=0;i<doc.count;i++){if(wait=rest())await wait;const p={};for(const k of keys)p[k]=C[k][i];p.id=slug(p.name);p.stageNo=C.zone[i]||p.stage<2?Math.max(0,p.stage):0;p.seen=seen.planets[p.id];const b=seen.suns[p.host];if(b){p.sun2=b;const k=1+b.radiusSun**2*(b.kelvin/5772)**4/(p.lum||p.rstar**2*(p.teff/5772)**4);if(p.flux)p.flux=+(p.flux*k).toPrecision(3);if(p.model)p.model=Math.round(p.model*k**.25);}
-  for(const k of ENUM)p[k]=p[k]<0?null:doc.lists[k][p[k]];all.push(p);}
+  for(const k of ENUM)p[k]=p[k]<0?null:doc.lists[k][p[k]];const q=best[p.id];if(q)Object.assign(p,{best:q.how,stageNo:4,stage:'animals',climate:'temperate',ground:q.ground,warm:q.warm,night:q.night,pa:q.pa,ocean:q.ocean});all.push(p);}
 const KIND={giant:'Газовый гигант',neptune:'Планета типа Нептуна',mini:'Мини-нептун',ocean:'Планета-океан',rock:'Каменная планета',none:'Размер неизвестен'};
 // The archive writes "bet Pic" and "KOI-351"; people look for "beta Pic" and "Kepler-90".
 const GREEK={alf:'alpha',bet:'beta',gam:'gamma',gam1:'gamma',del:'delta',eps:'epsilon',zet:'zeta',tet:'theta',iot:'iota',kap:'kappa',lam:'lambda',ksi:'xi',omi:'omicron',sig:'sigma',ups:'upsilon',ome:'omega'};
@@ -105,8 +106,18 @@ const linesOf=new Map([...own].map(([id,w])=>[w,all.find(p=>p.id===id)]));
 // Why life could be there, for the line under the name: nobody found any, and what is seen is a model.
 // Between the careful edge of the habitable zone and the wide one (Kopparapu et al. 2014) water stays only under a certain air: the line says which one the model has there.
 const edge=p=>p.zone==='optimistic'&&p.flux>.8&&p.pa;
-const why=p=>p.stageNo<2?'':edge(p)?T('Горячий край зоны обитаемости: вода удержится при давлении воздуха ×{n} земного и густых облаках на дневной стороне.',{n:T.num(p.pa/101325,1)})+' '+T(byId.get(p.id).peopled?'Жизнь возможна, но не найдена, это модель.':'Жизнь возможна, но её не нашли.'):T(p.stageNo<3?'По расчёту здесь может быть жидкая вода, поэтому возможны микробы, но их не нашли.':byId.get(p.id).peopled?'По расчёту здесь есть жидкая вода и свет для растений, поэтому жизнь возможна. Её не нашли, показана наша модель.':'По расчёту здесь есть жидкая вода и свет для растений, поэтому жизнь возможна, но её не нашли.');
-function mark(){for(const p of all)if(p.stageNo>1){const w=byId.get(p.id);if(w.cat)w.line=(p.told?T(p.told)+' ':'')+why(p);else w.why=why(p);if(w.peopled)w.sub=T('Жизнь смоделирована');}}
+const why=p=>p.stageNo<2?'':p.best?T('С воздухом, который мы предположили, здесь есть жидкая вода и могли бы жить животные. Жизнь здесь не нашли, показана наша модель.'):edge(p)?T('Горячий край зоны обитаемости: вода удержится при давлении воздуха ×{n} земного и густых облаках на дневной стороне.',{n:T.num(p.pa/101325,1)})+' '+T(byId.get(p.id).peopled?'Жизнь возможна, но не найдена, это модель.':'Жизнь возможна, но её не нашли.'):T(p.stageNo<3?'По расчёту здесь может быть жидкая вода, поэтому возможны микробы, но их не нашли.':byId.get(p.id).peopled?'По расчёту здесь есть жидкая вода и свет для растений, поэтому жизнь возможна. Её не нашли, показана наша модель.':'По расчёту здесь есть жидкая вода и свет для растений, поэтому жизнь возможна, но её не нашли.');
+function mark(){
+  for(const p of all)if(p.stageNo>1){
+    const w=byId.get(p.id);
+    if(w.cat)w.line=(p.told?T(p.told)+' ':'')+why(p);
+    else {
+      w.why=why(p);
+      if(p.best)w.line=w.why;  // the atlas article opens with line, the scene with why
+    }
+    if(w.peopled)w.sub=T('Жизнь смоделирована');
+  }
+}
 function words(w){const p=w.cat;w.title=p.name;w.sub=T(KIND[p.type]);w.line=say(p);w.caption=p.type==='none'?T('Вид неизвестен'):T('Вид рассчитан, снимков планеты нет');
   w.notes={heat:p.solid&&p.ground?T('расчёт GENESIS'):p.teq&&!p.est.includes('t')?T('по публикации'):T('оценка'),size:T(how(p,'r')),mass:T(how(p,'m'))};
   w.massText=p.mass&&limit(p,'m')+T('×{x} Земли',{x:two(p.mass)});w.massName=T(p.kind==='msini'?'Масса, не меньше':'Масса');w.found=method(p);}
@@ -186,7 +197,7 @@ const second=w=>{const b=w.cats&&w.cats[0].sun2;return b?{id:w.id+'-second',name
 function system(w){
   if(!w.host)return null;const planets=[],mate=second(w);
   for(const p of w.cats){const m=p.mass,r=p.radius||m&&(m<2.04?m**.279:Math.min(.808*m**.589,12)),au=p.au||p.period&&(w.massSun*(p.period/365.25)**2)**(1/3),days=p.period||au&&365.25*Math.sqrt(au**3/w.massSun);if(!r||!au)continue;
-    const it=byId.get(p.id),o={id:it.id,name:p.name,radiusEarth:r,au,days,e:Math.min(.97,p.ecc||0)};if(it.atlas)o.globe=it.id;
+    const it=byId.get(p.id),o={id:it.id,name:p.name,radiusEarth:r,au,days,e:Math.min(.97,p.ecc||0),...(p.seen&&p.seen.transit&&{transit:p.seen.transit})};if(it.atlas)o.globe=it.id;
     else{const gas=airOf(p);if(gas)o.gas=gas;}
     if(p.stageNo>1){o.guessed=slug(p.name);if(p.stageNo>3)o.animals=true;}      // the model lets microbes, plants or animals be there: the scene makes them from the numbers, the page says that nobody found any
     planets.push(o);}
@@ -207,7 +218,7 @@ const whole=p=>{for(let i=p.find.indexOf(want.q);i>=0;i=p.find.indexOf(want.q,i+
 const free=()=>!want.q&&!want.on.size&&!classes.size,mine=w=>{const p=linesOf.get(w);return p?fits(p)||want.q&&!want.on.size&&w.title.toLowerCase().includes(want.q):free()||!want.on.size&&w.title.toLowerCase().includes(want.q);};
 // Where life could be, is modelled and can be seen.
 const lightYears=w=>w.ly??linesOf.get(w)?.ly??1e9;
-const GREEN=10,peopled=all.filter(p=>p.stageNo>2&&p.green>=GREEN).map(p=>byId.get(p.id)).filter(w=>w&&(w.atlas||w.flies)).sort((a,b)=>lightYears(a)-lightYears(b));for(const w of peopled)w.peopled=true;mark();
+const GREEN=10,peopled=all.filter(p=>p.best||p.stageNo>2&&p.green>=GREEN).map(p=>byId.get(p.id)).filter(w=>w&&(w.atlas||w.flies)).sort((a,b)=>lightYears(a)-lightYears(b));for(const w of peopled)w.peopled=true;mark();
 const lively=w=>w.id==='earth'||(p=>!!p&&p.stageNo>2)(all.find(p=>p.name===w.real)),inhabited=async()=>{const made=(await alive(lend)).filter(lively);return living=[...new Set([...made,...peopled].map(w=>lent.get(w)||w))];},dream=w=>!w.host&&(w.kids||[]).some(k=>/hypothetical/.test(k.id));
 let list=[],living=[],guest=null;       // guest: a world that stands in the list though the filters leave it out, until they change
 let choose=()=>{const got=worlds.filter(w=>fits(w.cat)),k=new Map(got.map(w=>[w,want.q?whole(w.cat):0]));
@@ -288,6 +299,9 @@ sky.addEventListener('wheel',e=>{if(!view.shown)return;e.preventDefault();view.z
 const EARTH={id:'earth-like',surface:'rocky',climate:'temperate',radius:1,ground:288,warm:300,night:270,pa:101325,ocean:700,stageNo:4,stage:4,teff:5772};
 const STAGE=['','Жизнь возможна под поверхностью','Условия допускают микробов','Условия допускают растения','Условия допускают животных'];
 const SHOWN=['','Снаружи её не было бы видно.','Суша там не оттаивает или скрыта океаном, поэтому следов не видно.','Те, что видны в сцене, вывела модель из чисел планеты.','Тех, кого видно в сцене, вывела модель из чисел планеты.'];
+// What is assumed so that animals can live there; by itself the model gives none of these planets oxygen.
+const BEST={oxygen:'Это лучший вариант: мы предположили в воздухе кислород, остальное посчитала модель.',carbon:'Это лучший вариант: мы предположили в воздухе кислород и немного углекислого газа, остальное посчитала модель.',
+  air:'Это лучший вариант: состав и давление воздуха и размер океана мы предположили, климат посчитала модель.',tolerant:'Это лучший вариант: состав и давление воздуха и размер океана мы предположили. Тепло здесь держит углекислый газ, его больше, чем выносят земные животные; мы считаем, что местные к нему привыкли.'};
 function rows(p){
   const s=p.seen||{},out=[],MOD='расчёт GENESIS',row=(name,value,tag)=>out.push(`<div><dt>${T(name)}</dt>${value==null||value===''||value===false?`<dd class="blank">${T('неизвестно')}</dd>`:`<dd>${value}${tag?`<small${/^(измерено|измерен только предел|по публикации)$/.test(tag)?' class="got"':''}>${T(tag)}</small>`:''}</dd>`}</div>`);
   row('Радиус',p.radius&&limit(p,'r')+T('×{x} Земли',{x:two(p.radius)}),how(p,'r'));
@@ -339,7 +353,7 @@ function dress(el){
 }
 function paper(el,w){
   if(w.kids||w.sun)return sheet(el,w);const p=w.cat,page=((window.SITE||{}).pages||{})[p.id],link=p.link&&(Array.isArray(p.link)?doc.links[p.link[0]]+'/'+p.link[1]:''),zone={conservative:'Планета в зоне обитаемости: с подходящей атмосферой вода на ней могла бы быть жидкой.',optimistic:'Планета у края зоны обитаемости.'}[p.type==='giant'||p.type==='neptune'?0:p.zone];      // nothing to pour water on there
-  el.innerHTML=`<section class="far-paper"><p class="kind">${T(KIND[p.type])}</p><h2>${esc(w.title)}</h2><p>${esc(say(p))}${zone?' '+T(zone):''}</p>${p.doubt?`<p class="fine">${T('Планета под вопросом: часть астрономов сомневается, что она существует.')}</p>`:''}${p.stageNo?`<p class="fine">${T(STAGE[p.stageNo])}. ${T(SHOWN[p.stageNo])} ${T('Это предположение нашей модели: жизни там никто не находил.')}</p>`:''}
+  el.innerHTML=`<section class="far-paper"><p class="kind">${T(KIND[p.type])}</p><h2>${esc(w.title)}</h2><p>${esc(say(p))}${zone?' '+T(zone):''}</p>${p.doubt?`<p class="fine">${T('Планета под вопросом: часть астрономов сомневается, что она существует.')}</p>`:''}${p.stageNo?`<p class="fine">${T(STAGE[p.stageNo])}. ${T(SHOWN[p.stageNo])} ${p.best?T(BEST[p.best])+' ':''}${T('Это предположение нашей модели: жизни там никто не находил.')}</p>`:''}
 <div class="tale"></div><dl>${rows(p)}</dl>${swing(p)}${family(p)}<p class="fine">${T('Данные: архив экзопланет NASA, выгрузка {d}. «Измерено» значит взято из научной статьи; «оценка» получена из других величин, а не наблюдением.',{d:new Date(doc.retrieved+'T12:00:00Z').toLocaleDateString(T.locale,{day:'numeric',month:'long',year:'numeric'})})}</p>
 <p class="ways">${page?`<a href="${page}">${T('Подробная страница')}</a>`:''}${link?`<a href="${esc(link)}">${T('Статья')}: ${esc(p.ref)}</a>`:''}${(READ[p.id]||[]).filter(([t])=>!link||t!==p.ref).map(([t,u])=>`<a href="${esc(u)}">${esc(t)}</a>`).join('')}<a href="https://exoplanetarchive.ipac.caltech.edu/overview/${encodeURIComponent(p.name)}">${T('Страница NASA')}</a><a href="catalog/archive.csv" download>${T('Скачать таблицу CSV')}</a></p>
 <p class="fine" lang="en">This research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program.</p></section>`;

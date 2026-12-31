@@ -413,7 +413,8 @@
      "au": 0.1642,
      "days": 37.4235,
      "e": 0.042,
-     "globe": "toi-700d"
+     "globe": "toi-700d",
+     "transit": 2460763.01612
     },
     {
      "id": "toi-700-e",
@@ -421,7 +422,10 @@
      "radiusEarth": 0.919,
      "au": 0.1336,
      "days": 27.8101,
-     "e": 0.059
+     "e": 0.059,
+     "guessed": "toi-700-e",
+     "animals": true,
+     "transit": 2460772.46343
     }
    ]
   },
@@ -447,7 +451,9 @@
      "au": 0.04848,
      "days": 11.1846,
      "e": 0,
-     "globe": "proxima-b"
+     "globe": "proxima-b",
+     "guessed": "proxima-cen-b",
+     "animals": true
     },
     {
      "id": "proxima-cen-d",
@@ -541,7 +547,9 @@
      "radiusEarth": 1.045,
      "au": 0.03849,
      "days": 9.20754,
-     "e": 0.01007
+     "e": 0.01007,
+     "guessed": "trappist-1-f",
+     "animals": true
     },
     {
      "id": "trappist-1-g",
@@ -549,7 +557,9 @@
      "radiusEarth": 1.129,
      "au": 0.04683,
      "days": 12.3524,
-     "e": 0.00208
+     "e": 0.00208,
+     "guessed": "trappist-1-g",
+     "animals": true
     },
     {
      "id": "trappist-1-h",
@@ -656,6 +666,10 @@
       "hours": 9.0,
       "estimated": [],
       "ownK": 1612
+     },
+     "radio": {
+      "gauss": 1250,
+      "starWind": 0.55
      }
     },
     {

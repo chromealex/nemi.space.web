@@ -34,7 +34,7 @@ function fit(m, r, gas) {
 }
 /// Mass, size, air and water of one world out of whatever the page has of it: facts of the Solar System, a line of the archive, or the numbers of an invented one.
 function made(w, facts, row) {
-  const f = facts || {}, q = row || {}, c = w.cat || {}, lone = w.rogue || {}, gas = q.gas || {}, n = q.numbers, moon = w.kind === 'moon';
+  const f = facts || {}, q = row || {}, c = w.cat || {}, lone = w.rogue || {}, gas = q.gas || {}, n = q.numbers || q.preview, moon = w.kind === 'moon';
   let r = c.radius || lone.radiusEarth || w.radiusKm / O.RE || 0, m = f.massKg / EARTH || q.massEarth || gas.massEarth || c.mass || lone.massEarth || 0; if (!m && w.gravity > 0 && r) m = w.gravity * r * r;
   if (!m && !r) return null; if (!r) r = O.radius(m, m < 2.04 ? 'rock' : 'gas'); if (!m) m = moon ? O.moonMass(r * O.RE) : usual(r);
   // Nobody has weighed it, only a limit or a guess is known: no heavier than planets of this size are, and with an envelope of gas light enough to have one.
@@ -52,7 +52,7 @@ function from(w, { worlds = [], raw = [], up = () => null }) {
   if (w.set === 'films' && !w.gravity) return null;      // a station or a ship
   const star = (() => { let h = w; for (let i = 0; h && !h.system && i < 4; i++) h = up(h); return h && h.system ? h : null; })(), told = star && star.system(), rows = told ? told.planets.flatMap(p => [p, ...(p.moons || [])]) : [];
   const one = w => made(w, (raw.find(b => b.id === w.id) || {}).facts, rows.find(p => p.id === w.id) || w.moonlet), got = one(w); if (!got) return null;
-  const near = star && star.kids || [], all = [...worlds, ...near.filter(k => !worlds.includes(k))], tilt = w => { const f = (raw.find(b => b.id === w.id) || {}).facts, q = rows.find(p => p.id === w.id); return f ? f.tiltDeg : q && (q.numbers || q).tiltDeg; };
+  const near = star && star.kids || [], all = [...worlds, ...near.filter(k => !worlds.includes(k))], tilt = w => { const f = (raw.find(b => b.id === w.id) || {}).facts, q = rows.find(p => p.id === w.id); return f ? f.tiltDeg : q && (q.numbers || q.preview || q).tiltDeg; };
   const orbit = (w, b) => ({ ...b, a: w.orbitKm || 4e5, e: Math.min(w.ecc || 0, .6), f: w.M0 || 0 }), whole = (w, got) => {      // a planet with what it turns with; how it turns under its new star the model says where the old one had stopped it
     const q = rows.find(p => p.id === w.id), t = tilt(w); return { ...got.b, e: Math.min(w.ecc || 0, .9), ring: w.id === 'saturn' || q && q.rings ? 1 : 0, day: w.locked ? 0 : clamp(w.dayHours || 0, 0, 5000), ...(t != null && { tilt: t }), moons: [] };
   };

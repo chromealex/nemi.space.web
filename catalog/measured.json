@@ -1,6 +1,8 @@
 {
-"why":"What telescopes saw of planets of the catalogue and the archive's table has no column for (docs/catalog.md). albedo: geometric, one number or red, green, blue; day, night: K; quartz: grains of it seen in the air. suns: the second star of planets that go round two; est: numbers nobody measured, worked out from the mass.",
+"why":"What telescopes saw of planets of the catalogue and the archive's table has no column for (docs/catalog.md). albedo: geometric, one number or red, green, blue; day, night: K; quartz: grains of it seen in the air. transit: day (BJD) of a passing before the star, which says where on its orbit the planet is. suns: the second star of planets that go round two; est: numbers nobody measured, worked out from the mass.",
 "planets":{"hd-189733-b":{"albedo":[0.04,0.076,0.226],"seen":0.076,"quartz":1,"day":1220,"sources":[["Krenn et al. 2023","https://arxiv.org/abs/2301.07731"],["Inglis et al. 2024","https://arxiv.org/abs/2409.11395"]]},
+ "toi-700-d":{"transit":2460763.01612,"sources":[["JWST 2026","https://arxiv.org/abs/2604.05235"]]},
+ "toi-700-e":{"transit":2460772.46343,"sources":[["JWST 2026","https://arxiv.org/abs/2604.05235"]]},
  "hd-209458-b":{"albedo":0.096,"sources":[["Brandeker et al. 2022","https://arxiv.org/abs/2202.11516"]]},
  "tres-2-b":{"albedo":0.01,"sources":[["Morris et al. 2024; Kipping & Spiegel 2011","https://arxiv.org/abs/1108.2297"]]},
  "wasp-121-b":{"albedo":0.26,"sources":[["Delrez et al. 2016","https://arxiv.org/abs/1506.02471"],["Hellard et al. 2020","https://arxiv.org/abs/1912.05889"],["Mikal-Evans et al. 2022","https://arxiv.org/abs/2202.09884"]]},
@@ -11,6 +13,7 @@
  "kepler-41-b":{"albedo":0.13,"sources":[["Measured albedos, collected 2026","https://arxiv.org/abs/2603.02409"]]},
  "kepler-76-b":{"albedo":0.148,"sources":[["Measured albedos, collected 2026","https://arxiv.org/abs/2603.02409"]]},
  "wasp-189-b":{"albedo":0.202,"sources":[["Measured albedos, collected 2026","https://arxiv.org/abs/2603.02409"]]},
+ "bet-pic-b":{"hours":9.0,"sources":[["Zhou et al. 2026","https://arxiv.org/abs/2607.13133"]]},
  "hd-80606-b":{"hours":93,"sources":[["de Wit et al. 2016","https://arxiv.org/abs/1606.01105"],["Sikora et al. 2024","https://arxiv.org/abs/2407.12456"]]},
  "kepler-51-b":{"sources":[["Masuda et al. 2024","https://arxiv.org/abs/2410.01625"]]},
  "kepler-16-b":{"sources":[["Georgakarakos et al. 2021","https://www.frontiersin.org/journals/astronomy-and-space-sciences/articles/10.3389/fspas.2021.640830/full"]]},
