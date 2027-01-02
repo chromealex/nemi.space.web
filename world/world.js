@@ -545,7 +545,7 @@ function ahead(gl) {
   // Phones often have no way to ask whether a program is ready (Galaxy A05s): each one holds the page, for up to six seconds. There one is built in a picture, and nothing ahead.
   // While the eye moves even that is felt: then one in two and a half seconds, the rest waits until it stands (gl.calm).
   const later = gl.getExtension('KHR_parallel_shader_compile'), waits = new Map(); let built = -1, ended = -1e9; gl.blunt = later ? 0 : 1; gl.calm = 1;
-  const raw = {}, texts = new WeakMap(), made = new Map(); let want = null, real = null;
+  const raw = {}, texts = new WeakMap(), made = new Map(), deep = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); let want = null, real = null;
   // Direct3D builds the longest programs for a minute and more (its compiler writes every call of a function out in full), and a card that is kept waiting for one is taken away from the page.
   // So there nothing is built before it is drawn, and what has a short form for phones (#ifdef LEAN) is drawn with it until the long one is ready, or for good if that is refused.
   // Of the grains under the lens two sorts are left out there: those of wrecks, whose program is built a second time at its first drawing and held the page for 40 s, and the skin of solid rock (MC_PLAIN).
@@ -582,12 +582,12 @@ function ahead(gl) {
   };
   const alone = q => { const w = q.twin; if (!w) return; q.twin = null; if (real === w.p) { raw.useProgram(null); real = null; } raw.deleteProgram(w.p); };
   // In the picture itself (gl.patient) a thing whose program is not built yet comes a moment later instead of holding everything for it.
-  const use = () => { const q = made.get(want); if (q && !q.done) { if (gl.trial && !gl.patient) q.must = true; const can = gl.patient || gl.trial || slow && q.long; if (later && can && !full(q)) { short(q); if (!q.twin || q.twin.bad || instead(q)) send(want, q); } if (later ? can && (slow && !q.sent || gl.trial || !raw.getProgramParameter(want, later.COMPLETION_STATUS_KHR)) : (gl.patient || q.long) && (built === document.timeline.currentTime || !gl.calm && performance.now() - ended < 2500)) { gl.late = (gl.late || 0) + 1; return instead(q); } settle(want, q); ended = performance.now(); } if (q && q.broken) return instead(q); if (real !== want) { raw.useProgram(want); real = want; } return true; };
+  const use = () => { const q = made.get(want); if (q && !q.done) { q.idle = false; if (gl.trial && !gl.patient) q.must = true; const can = gl.patient || gl.trial || slow && q.long; if (later && can && !full(q)) { short(q); if (!q.twin || q.twin.bad || instead(q)) send(want, q); } if (later ? can && (slow && !q.sent || gl.trial || !raw.getProgramParameter(want, later.COMPLETION_STATUS_KHR)) : (gl.patient || q.long) && (built === document.timeline.currentTime || !gl.calm && performance.now() - ended < 2500)) { gl.late = (gl.late || 0) + 1; return instead(q); } settle(want, q); ended = performance.now(); } if (q && q.broken) return instead(q); if (real !== want) { raw.useProgram(want); real = want; } return true; };
   // The scene has no grid of fixed lamps (StaticLightGrid.h of the engine), so its code goes: it is half of what the shader of a craft is built from, and the compiler of Direct3D
   // now and then breaks on it, "X8000 Internal Compiler Error: Index Dimension 1 out of range" (cloud Windows, Dec 25 2026: two runs of four; none of three without it).
   own('shaderSource', (s, t) => { t = spare(t).replace(/if ?\(useStaticLightGrid\(\)\)/g, 'if (false)'); if (slow) t = t.replace(/^#define HLSL 0$/m, '#define HLSL 1'); if (gl.slim) t = slim(t, gl.slim); texts.set(s, t); raw.shaderSource(s, t); });
   own('getShaderParameter', (s, k) => k === gl.COMPILE_STATUS && texts.has(s) ? true : raw.getShaderParameter(s, k));
-  own('attachShader', (p, s) => { const q = made.get(p) || { names: new Set(), parts: [], units: new Map(), blocks: [], done: false }; made.set(p, q); q.parts.push(s); q.heft = (q.heft || 0) + (texts.get(s) || '').length; q.long = q.long || (texts.get(s) || '').length > 6e4; waits.set(s, {}); for (const n of (texts.get(s) || '').match(/\btex\d+\b/g) || []) q.names.add(n); raw.attachShader(p, s); });
+  own('attachShader', (p, s) => { const q = made.get(p) || { names: new Set(), parts: [], units: new Map(), blocks: [], done: false }; made.set(p, q); q.parts.push(s); q.heft = (q.heft || 0) + (texts.get(s) || '').length; q.long = q.long || (texts.get(s) || '').length > 6e4; q.plain = q.plain || deep && /^#define AIVERSE_HDR 0$/m.test(texts.get(s) || '') && /\brts(Encode|Decode|Tone)Scene\(|\brtsDisplay\(/.test((texts.get(s) || '').split('\n}\n').slice(6).join('\n}\n')); waits.set(s, {}); for (const n of (texts.get(s) || '').match(/\btex\d+\b/g) || []) q.names.add(n); raw.attachShader(p, s); });
   own('getProgramParameter', (p, k) => { const q = open(p); if (q && k === gl.LINK_STATUS) { if (!gl.demand) return true; settle(p, q); return !q.broken; }
     // Is it ready? One that was never sent has nothing to wait for, so the driver would say yes, and the next question would hold the page until it is built.
     if (q && later && k === later.COMPLETION_STATUS_KHR) { send(p, q); return raw.getProgramParameter(p, k); } if (q && k === gl.ACTIVE_UNIFORMS) return q.names.size; return raw.getProgramParameter(p, k); });
@@ -616,11 +616,22 @@ function ahead(gl) {
     return (gl.late | 0) === before && real === want && q?.done && q.drawn && !q.broken ? 1 : 0;
   };
   gl.building = () => { let n = 0; if (later) for (const [p, q] of made) if (q.must && !q.done && q.sent && !raw.getProgramParameter(p, later.COMPLETION_STATUS_KHR)) n++; return n; };
+  // Direct3D builds a long program for one to three minutes (an RTX 5080 and an i9, Jan 2 2027), so the longest are begun behind the first picture, while nothing else is being built, one at a time and never
+  // a second beside one the picture waits for. First those of the ground and of towns: who comes down meets them first. What has a short form gets it before, so that it can be drawn meanwhile.
+  // ?early=0 leaves them until they are drawn.
+  const begun = slow && !/[?&]early=0/.test(location.search), near_ = q => /v_left\+v_haze\),?1\.0?\)|v_left\+v_haze; o_color/.test((texts.get(q.parts.at(-1)) || '').slice(-200)) ? 0 : 1;
+  const early = () => {
+    if (!begun) return 0; let next = null; for (const [p, q] of made) if (!q.done && !q.sent && !q.plain && q.long && (!next || near_(q) < near_(next[1]) || near_(q) === near_(next[1]) && q.heft > next[1].heft)) next = [p, q];
+    if (!next) return 0; const [p, q] = next; short(q); const w = q.twin; if (w && !w.bad && !raw.getProgramParameter(w.p, later.COMPLETION_STATUS_KHR)) return 1; q.idle = true; send(p, q); return 1;
+  };
+  gl.idle = () => { let n = 0; for (const q of made.values()) if (q.idle && !q.done && q.sent) n++; return n; };      // begun for later: nobody waits for these
   // At most `most` are with the driver at a time. How many are left.
+  // Of a program that colours things the engine makes two: this one for a picture of eight bits, and its twin for the deep one the scene is drawn in, when it is first drawn there. Built ahead, the first
+  // was two hundred programs that nobody ever drew with. It is built when something is drawn with it after all.
   return most => {
     if (!later) return 0; let busy = 0, left = 0;
-    for (const [p, q] of made) if (!q.done && q.sent) { if (raw.getProgramParameter(p, later.COMPLETION_STATUS_KHR)) settle(p, q); else busy++; } if (slow) return busy;
-    for (const [p, q] of made) if (!q.done) { left++; if (!q.sent && busy < most) { send(p, q); busy++; } }
+    for (const [p, q] of made) if (!q.done && q.sent) { if (raw.getProgramParameter(p, later.COMPLETION_STATUS_KHR)) settle(p, q); else busy++; } if (slow) return most && !busy ? busy + early() : busy;
+    for (const [p, q] of made) if (!q.done && !(q.plain && !q.sent)) { left++; if (!q.sent && busy < most) { send(p, q); busy++; } }
     return left;
   };
 }
@@ -2592,7 +2603,7 @@ async function mount(canvas, o) {
     /// No clouds over a place and `km` round it, whatever the age: { body, lat, lon, km }; null: the sky as it is.
     fair(q) { const w = q || this.fair_; if (w) M._world_fair(names.indexOf(w.body), w.lat, w.lon, q ? (q.km || 190) * 1e3 : 0); this.fair_ = q; return this; },
     /// How many programs the card is still building or has built and not drawn with yet: what they draw is not seen yet.
-    get building() { const g = canvas.getContext('webgl2'); return g && g.diary ? g.diary().building.length + (g.held || 0) : 0; },
+    get building() { const g = canvas.getContext('webgl2'); return g && g.diary ? g.diary().building.length - (g.idle ? g.idle() : 0) + (g.held || 0) : 0; },
     /// The camera of a film over the common scene: a place for each picture, without the cut that go() makes.
     /// The same through the clouds of a giant and its rings, where no place of the ground is looked at: eye in radii of the equator from the middle, look and up, all in the axes of the planet (y its pole). sun: the Sun stands so many degrees north over longitude 0.
     /// False: that body is not there. It holds till ride(), go() or place().
